@@ -130,6 +130,8 @@ sit two side by side (since 2026-12-23). A record that would wrap takes a full l
 complete rows fit on a 390 × 844 phone screen (it was one). The "…" menu button
 is named "More for _team_". Grid style is unchanged: it stays art-first.
 
+Every card shows its division on a badge here.
+
 **By Division** draws one collapsible section per division, each headed with the
 division's name and the number of teams in it, and **only one can be open at a
 time** — opening a second closes the first. Opening a section scrolls it to just
@@ -140,6 +142,10 @@ One division starts open, as soon as the teams have loaded. Which one is not
 chosen: it is whichever non-empty division happens to come first, which follows
 from the alphabetical order the teams arrive in. A visitor who closes it is not
 overruled — the page does not re-open it.
+
+A card does not repeat its section's heading (2026-12-30): when the heading names
+the same division, the badge is not drawn, and a screen reader still hears the
+division on the card. A badge that says something else than the heading stays.
 
 Sorting applies inside each division as well as across the whole list. Power
 Score sorts by power score, highest first, treating a team with no power score as
@@ -154,18 +160,19 @@ Nothing is submitted. This page only reads.
 Two write actions exist on the cards and both are **admin only**: **Edit** and
 **Delete**, in the "…" menu on each card. They belong to
 [`admin/manage-teams-and-divisions.md`](../admin/manage-teams-and-divisions.md).
-The menu itself is drawn for everyone; for a visitor or a player it contains one
-item, **View Details**.
+Only an admin sees the menu, with **View Details** as its last item. A visitor or
+a player has no menu (2026-12-30; before, theirs held View Details alone, the same
+link as the team's name and picture).
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                                                                                                                                                                                                                                      | Changed while editing                                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| The user's role      | Decides only what is inside each card's "…" menu. An admin gets Edit and Delete above View Details; everyone else gets View Details alone. The list itself is identical for all three roles.                                                                                                        | Admin granted or revoked elsewhere reaches this page as soon as the profile reloads, and the menu items appear or disappear under the cursor. |
-| The record's state   | A hidden team is not listed at all. A team with no players, no matches, or no power score is listed like any other.                                                                                                                                                                                 | A team hidden elsewhere stays on screen until this page refetches.                                                                            |
-| The season's state   | The list is not filtered by season; it is every team the league has, minus hidden ones. Records and power scores on the cards are the active season's; a team with none shows last season (see the simple case).                                                                                    | A season changeover changes every record on the page at the next refetch, with no sign that it has happened.                                  |
-| Viewport             | Decides the first-ever grouping default, the card layout, and whether Sort can be changed at all. On a phone a **grid** card shows only the logo, the name, and the record; the division badge, the power score, and the "…" menu are all dropped. A **list** card keeps everything, menu included. | Re-flows on rotation. The stored preferences do not change, so a window resized past the breakpoint keeps the grouping it had.                |
-| Keys the app honours | No shortcuts. Tab reaches the preference buttons, then each card's picture, name, and menu in turn.                                                                                                                                                                                                 | Enter opens the focused link. Escape closes an open preference dropdown or card menu.                                                         |
+| Modifier             | Set at arrival                                                                                                                                                                                                                                                                                      | Changed while editing                                                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| The user's role      | Decides only whether each card has a "…" menu. An admin gets Edit, Delete and View Details; everyone else has no menu. The list itself is identical for all three roles.                                                                                                                            | Admin granted or revoked elsewhere reaches this page as soon as the profile reloads, and the menus appear or disappear under the cursor. |
+| The record's state   | A hidden team is not listed at all. A team with no players, no matches, or no power score is listed like any other.                                                                                                                                                                                 | A team hidden elsewhere stays on screen until this page refetches.                                                                       |
+| The season's state   | The list is not filtered by season; it is every team the league has, minus hidden ones. Records and power scores on the cards are the active season's; a team with none shows last season (see the simple case).                                                                                    | A season changeover changes every record on the page at the next refetch, with no sign that it has happened.                             |
+| Viewport             | Decides the first-ever grouping default, the card layout, and whether Sort can be changed at all. On a phone a **grid** card shows only the logo, the name, and the record; the division badge, the power score, and the "…" menu are all dropped. A **list** card keeps everything, menu included. | Re-flows on rotation. The stored preferences do not change, so a window resized past the breakpoint keeps the grouping it had.           |
+| Keys the app honours | No shortcuts. Tab reaches the preference buttons, then each card's name, and for an admin its menu.                                                                                                                                                                                                 | Enter opens the focused link. Escape closes an open preference dropdown or card menu.                                                    |
 
 ## Cancel and interrupt
 
@@ -221,8 +228,9 @@ before they can edit or delete. Grouping defaults to By Division on a first
 visit. Each division header bar is 44 pixels tall on a phone (it was 40), and the
 team name on a card is a link with a 32-pixel box (it was 20); the scan read about 26 pixels of it answering a tap, because the text below takes the rest.
 
-**Accessibility.** Each card's picture, name, and menu are separate links, so
-every team is reached three times by Tab. Each division header is a single
+**Accessibility.** Tab reaches each team once, at its name, and an admin also
+reaches the card's menu. The picture is a second link for a mouse or a finger, out
+of the Tab order. Each division header is a single
 button carrying the division's name and team count, its expanded state, and the
 identity of the list it opens, so it can be reached by Tab and a screen reader
 is told when a section opens or closes. The smooth scroll on opening a division

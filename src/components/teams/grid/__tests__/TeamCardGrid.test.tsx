@@ -276,14 +276,12 @@ describe('TeamCardGrid', () => {
   });
 
   describe('the actions menu', () => {
-    it('offers only View Details to a visitor', async () => {
+    // It held one item for a visitor: View Details, the link of the card itself.
+    it('is left out for a visitor', () => {
       renderCard({ onEdit: vi.fn(), onDelete: vi.fn() });
 
-      await openRadixTrigger(screen.getByRole('button', { name: 'Open menu' }));
-
-      expect(await screen.findByRole('menuitem', { name: /View Details/ })).toBeInTheDocument();
-      expect(screen.queryByRole('menuitem', { name: /Edit/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('menuitem', { name: /Delete/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Bag Fumblers' })).toBeInTheDocument();
     });
 
     it('offers Edit and Delete to an admin, and hands back the right team', async () => {
@@ -294,6 +292,7 @@ describe('TeamCardGrid', () => {
       renderCard({ onEdit, onDelete });
 
       await openRadixTrigger(screen.getByRole('button', { name: 'Open menu' }));
+      expect(await screen.findByRole('menuitem', { name: /View Details/ })).toBeInTheDocument();
       await user.click(await screen.findByRole('menuitem', { name: /Edit/ }));
       expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
 
