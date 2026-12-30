@@ -59,15 +59,21 @@ const RowBody: React.FC<{ row: ResultRow }> = ({ row }) => (
       )}
       {/* With very large text the parts stack, so a name keeps whole words. */}
       <span className="min-w-[min(100%,6rem)] flex-1 space-y-0.5">
-        {row.round && <span className="paper-mono block text-xs">{row.round}</span>}
+        {/* The seed stands over the name it belongs to, so a short name keeps one line. */}
+        {(row.round || row.seed) && (
+          <span className="paper-mono block text-xs">
+            {row.round}
+            {row.round && row.seed && ' '}
+            {row.seed && <span className="whitespace-nowrap">{row.seed}</span>}
+          </span>
+        )}
         <span className="block text-sm font-semibold leading-tight [overflow-wrap:anywhere]">
-          {row.seed && <span className="font-normal">{row.seed} </span>}
           <span className={cn(row.href && 'underline underline-offset-2')}>{row.opponentName}</span>
         </span>
       </span>
       {/* The side of the card's own team: what it did, never the opponent. */}
-      <span className="shrink-0 text-right">
-        <span className="flex items-center justify-end gap-x-2">
+      <span className="max-w-full shrink-0 text-right">
+        <span className="flex flex-wrap items-center justify-end gap-x-2">
           <span className="text-sm">{row.verb}</span>
           {row.score && (
             <span

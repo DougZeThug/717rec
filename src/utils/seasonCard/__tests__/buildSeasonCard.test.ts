@@ -779,10 +779,10 @@ describe('a title from the lower half of the seeds', () => {
     });
     const { rows } = presentCard(card, lead(card));
     expect(rows.map((row) => [row.seed, row.prize, row.score, row.isDecider])).toEqual([
-      ['No. 1 seed', null, '2–0', false],
-      ['No. 2 seed', null, '2–0', false],
-      ['No. 3 seed', null, '2–0', false],
-      ['No. 4 seed', 'for the title', '2–1', true],
+      ['vs No. 1', null, '2–0', false],
+      ['vs No. 2', null, '2–0', false],
+      ['vs No. 3', null, '2–0', false],
+      ['vs No. 4', 'for the title', '2–1', true],
     ]);
     expect(rows[3].spoken).toBe(
       'Grand Final: Corn Kitties beat No. 4 seed Smooth Sliders 2–1 for the title.'

@@ -15,7 +15,7 @@ export interface ResultRow {
   isNamed: boolean;
   /** "Grand Final", as the bracket page calls it. */
   round: string | null;
-  /** "No. 2 seed", the opponent's: it stands with its name. */
+  /** "vs No. 2", the opponent's seed: it stands over its name. */
   seed: string | null;
   /** "Won" or "Lost": this team's side of the score. */
   verb: string;
@@ -23,6 +23,8 @@ export interface ResultRow {
   prize: string | null;
   /** The match that decided the story. */
   isDecider: boolean;
+  /** A match the words turn on: the picture keeps it. */
+  isKey: boolean;
   /** "2–0", or null when no score is stored. */
   score: string | null;
   /** The whole row as one sentence. */
@@ -67,9 +69,11 @@ const SCORE_VERBS = { W: 'Won', L: 'Lost', T: 'Tied' } as const;
 const toRow = (teamName: string, match: NamedMatch, option: SeasonCardOption): ResultRow => {
   const prize = option.prizes?.[match.id] ?? null;
   const place = option.seeds?.[match.opponentId ?? ''];
-  const seed = place ? `No. ${place} seed` : null;
+  const seed = place ? `vs No. ${place}` : null;
   const score = match.games ? `${match.games[0]}–${match.games[1]}` : null;
-  const opponent = [seed, match.opponentName ?? 'another team'].filter(Boolean).join(' ');
+  const opponent = [place && `No. ${place} seed`, match.opponentName ?? 'another team']
+    .filter(Boolean)
+    .join(' ');
   // The team is the subject, so no word about the win can go to the other one.
   const sentence = [teamName, RESULT_VERBS[match.result], opponent, score, prize];
   return {
@@ -82,6 +86,7 @@ const toRow = (teamName: string, match: NamedMatch, option: SeasonCardOption): R
     verb: SCORE_VERBS[match.result],
     prize,
     isDecider: option.deciderId === match.id,
+    isKey: option.keyIds?.includes(match.id) ?? false,
     score,
     spoken: `${match.roundName ? `${match.roundName}: ` : ''}${sentence.filter(Boolean).join(' ')}.`,
     href: match.matchHref,

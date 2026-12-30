@@ -101,7 +101,7 @@ The team picks what the card says, from a list. One of them is on when the page 
 | Choice                         | Offered when                                                                                                                                                                                                                                                                                                                                                                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The answer                     | Every playoff opponent (two or more) had won every regular-season match with the team 2–0, each on a stored date, and the team won all its playoff matches and the title. "In our words" comes first: "They both swept us. We beat both for the title."                                                                                                                                                 |
-| The run from a low seed        | The team came from the lower half of the seeds and won the title without a playoff loss. Every team of that bracket must have its seed stored. "Seeded seventh. Finished first." Each playoff opponent shows with its seed (2026-12-29). The line under it is short: "Four sweeps, then a 2–1 final."                                                                                                   |
+| The run from a low seed        | The team came from the lower half of the seeds and won the title without a playoff loss. Every team of that bracket must have its seed stored. "Seeded seventh. Finished first." Each playoff opponent shows with its seed, beside the round: "Grand Final vs No. 4" (2026-12-30). The line under it is short: "Four sweeps, then a 2–1 final."                                                         |
 | The title                      | The team won its division. The count holds the titles up to that season, never later ones. A title won through a bracket reset says so (see below).                                                                                                                                                                                                                                                     |
 | Game 3 record                  | Three or more regular-season matches went to Game 3 and the team won all of them.                                                                                                                                                                                                                                                                                                                       |
 | First win                      | The season began with three or more losses and then a win. "In our words" is added only when the beaten team has a confirmed title that season, and it comes first then (2026-12-29).                                                                                                                                                                                                                   |
@@ -144,7 +144,8 @@ matches share one. A final gets a label in three stories only:
 Any other title is the simple one, with no label on its final.
 
 **Two sides of a result (2026-12-29).** The left side is the opponent: the round, the seed
-when the story is about seeds, and the name ("No. 4 seed Wrong Hole"). The right side is the
+when the story is about seeds, and the name. The seed stands beside the round, over the
+name, so a short name keeps one line (2026-12-30). The right side is the
 team of the card: "Won 2–1", and under it what the win was worth. Before, "No. 4 seed. Won
 the title" stood under the opponent's name, as if the opponent had won. A screen reader
 hears the team first: "Sweat Bandits beat No. 4 seed Wrong Hole 2–1 for the title."
@@ -201,7 +202,12 @@ rename); without a recap they are today's names.
 **Save picture** makes a 1080 × 1350 picture. **Share** opens the phone's own share
 sheet with the picture, the words and the link; it is there only when the browser can
 share. **Copy text and link** works without a picture. Nothing is posted for the team.
-The page, the words for a screen reader and the picture hold the same facts. **The copied
+The page, the words for a screen reader and the picture hold the same facts. **The picture
+has room for five lines** (2026-12-30). A longer run keeps, in this order, its last match, a
+match with a label ("for the title"), a loss and its rematch, and then the first matches.
+The lines stay in the order they were played. The others share one line in their own place,
+with their results: "2 more wins: Smooth Sliders 2–1 and Happy Valley Hole Hunters 2–0".
+The page always has every match. **The copied
 text is short** (2026-12-29): the team and the season, the headline with at most one fact,
 and the link. The scores are on the card that the link opens. For example, "Sweat Bandits ·
 Fall 2026" on the first line and "Seeded seventh. Finished first. Four sweeps, then a 2–1

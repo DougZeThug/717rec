@@ -57,6 +57,8 @@ export interface SeasonCardOption {
   prizes?: Record<string, string>;
   /** The seeds of the opponents, by team id, when the story is about seeds. */
   seeds?: Record<string, number>;
+  /** The matches the words turn on: a loss and its rematch. The picture keeps them. */
+  keyIds?: string[];
   /** The match that decided the story: its score is printed in orange. */
   deciderId?: string;
   /**
