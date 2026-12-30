@@ -92,13 +92,16 @@ vi.mock('@/components/teams/LastSeasonCards', () => ({
     error,
     onRetry,
     fallback,
+    story,
   }: {
     seasons: { seasonName: string }[] | undefined;
     error: unknown;
     onRetry: () => void;
     fallback: React.ReactNode;
+    story?: (seasonId: string) => React.ReactNode;
   }) => (
     <div>
+      {story?.('fall')}
       <p>Last Season Cards {seasons?.map((season) => season.seasonName).join(', ')}</p>
       {Boolean(error) && (
         <button type="button" onClick={onRetry}>
@@ -107,6 +110,13 @@ vi.mock('@/components/teams/LastSeasonCards', () => ({
       )}
       <div data-testid="last-season-fallback">{fallback}</div>
     </div>
+  ),
+}));
+vi.mock('@/components/teams/seasonCard/LastSeasonStory', () => ({
+  default: ({ seasonId, cardPath }: { seasonId: string; cardPath: string }) => (
+    <p>
+      Story of {seasonId}, card at {cardPath}
+    </p>
   ),
 }));
 vi.mock('@/components/teams/seasonCard/TeamSeasonCard', () => ({
@@ -303,6 +313,23 @@ describe('TeamDetails page', () => {
     // With no card to show, the normal figures are back.
     renderPage('/teams/falcons?card=02572002-9c31-467c-99db-bd3bbf2cdf7c');
     expect(await screen.findByText(/^Last Season Cards/)).toBeInTheDocument();
+  });
+
+  it('tells last season’s story between seasons, and opens its card as another page', async () => {
+    mockUseTeamDetails.mockReturnValue({
+      team: { id: 't-1', name: 'Falcons', wins: 0, losses: 0, power_score: null, players: [] },
+      isLoading: false,
+    });
+    const byName = renderPage('/teams/falcons');
+    expect(await screen.findByText('Story of fall, card at /teams/t-1')).toBeInTheDocument();
+    byName.unmount();
+    const byId = renderPage('/teams/t-1');
+    expect(await screen.findByText('Story of fall, card at /teams/falcons')).toBeInTheDocument();
+    byId.unmount();
+    // Not on the page of a card that cannot be shown: this is the same card.
+    renderPage('/teams/falcons?card=02572002-9c31-467c-99db-bd3bbf2cdf7c');
+    expect(await screen.findByText(/^Last Season Cards/)).toBeInTheDocument();
+    expect(screen.queryByText(/^Story of/)).not.toBeInTheDocument();
   });
 
   it('passes route param into slug resolver and renders success module wiring', () => {

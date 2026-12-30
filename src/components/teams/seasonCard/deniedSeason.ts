@@ -5,11 +5,11 @@ import type { TeamBadgeEvent } from '@/types/badges';
 import type { PlayoffFinish } from '@/utils/career/types';
 
 /**
- * The season whose stored place the season card on this page does not take over,
+ * The season whose stored place the season card (or its headline) on this page does not take over,
  * because the bracket denies it: a final was corrected after the season closed.
  * The rest of the page must not tell that title again lower down, so it holds
  * the place back too ("Place under review"). Every other season stays as stored.
- * Null without a card, and on every page that has no provider.
+ * Null when neither has been read, and on every page that has no provider.
  */
 export const DeniedSeasonContext = createContext<string | null>(null);
 

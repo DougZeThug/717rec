@@ -77,8 +77,10 @@ const TeamReportCard = lazy(() => import('@/components/teams/TeamReportCard'));
 const TeamCareerPowerScoreChart = lazy(
   () => import('@/components/teams/TeamCareerPowerScoreChart')
 );
-// Behind its own link until three teams have tried it (`?card=last`).
+// Only on its own link (`?card=...`), which the headline below opens.
 const TeamSeasonCard = lazy(() => import('@/components/teams/seasonCard/TeamSeasonCard'));
+// The words of the season card. Its code loads only between seasons.
+const LastSeasonStory = lazy(() => import('@/components/teams/seasonCard/LastSeasonStory'));
 const ChartFallback = () => <Skeleton className="h-48 w-full" />;
 
 type TeamDetail = NonNullable<ReturnType<typeof useTeamDetails>['team']>;
@@ -386,11 +388,16 @@ interface TeamFiguresColumnProps {
   refetchMatches: TeamMatches['refetchMatches'];
   seasonResults: ReturnType<typeof useTeamSeasonResults>;
   currentCards: ReactNode;
+  /** Where this team's season card opens. */
+  cardPath: string;
   /** On a season card's page: the whole top is the Overview section, not this part. */
   isOnCardPage?: boolean;
   /** A season card stands above, with its record: last season is not told twice. */
   isUnderCard?: boolean;
 }
+
+/** One line of headline and its link: most phones need no more. */
+const STORY_PLACE = <Skeleton className="h-[4.75rem] w-full" />;
 
 /** The right-hand column at the top of the page: the next match and the figures. */
 const TeamFiguresColumn = ({
@@ -402,6 +409,7 @@ const TeamFiguresColumn = ({
   refetchMatches,
   seasonResults,
   currentCards,
+  cardPath,
   isOnCardPage = false,
   isUnderCard = false,
 }: TeamFiguresColumnProps) => (
@@ -438,6 +446,21 @@ const TeamFiguresColumn = ({
               seasonResults.refetch().catch(() => undefined);
             }}
             fallback={currentCards}
+            // Not on a card's own page: when that card could not be shown, neither can this.
+            story={
+              isOnCardPage
+                ? undefined
+                : (seasonId) => (
+                    <Suspense fallback={STORY_PLACE}>
+                      <LastSeasonStory
+                        teamId={teamId}
+                        seasonId={seasonId}
+                        cardPath={cardPath}
+                        placeholder={STORY_PLACE}
+                      />
+                    </Suspense>
+                  )
+            }
           />
         )}
       </section>
@@ -473,8 +496,9 @@ const TeamDetailsPage = () => {
   });
 
   const cardSeason = readCardSeason(searchParams.get('card'));
-  // A place that the bracket denies is not on the season card: no section repeats it.
-  const deniedSeason = useDeniedSeasonOfCard(teamId, cardSeason);
+  // A place that the bracket denies is not on the season card, nor in its headline on
+  // this page: no section repeats it. Without either, nothing was read and nothing is denied.
+  const deniedSeason = useDeniedSeasonOfCard(teamId, cardSeason ?? 'last');
 
   // Back and Forward land where the reader was, not at the section a link named.
   const isReturnVisit = useIsReturnVisit(`team:${teamParam}`);
@@ -672,6 +696,9 @@ const TeamDetailsPage = () => {
       refetchMatches={refetchMatches}
       seasonResults={seasonResults}
       currentCards={currentCards}
+      // The team's other address (its id, or its name), so the card is a page of its own to
+      // the scroll and focus rules, which go by the path.
+      cardPath={teamParam === team.id ? canonicalPath : `/teams/${team.id}`}
       {...card}
     />
   );

@@ -317,6 +317,8 @@ const statRows = (team: string) => {
       runner_up: place === 2,
       playoff_rank: place,
       division_name: division,
+      // Not copied from the league: a spec that shows it sets it.
+      power_score: null as number | null,
       seasons: season('Fall 2026', '2026-10-01'),
     },
     ...EARLIER_TITLES.filter(([name]) => name === team).map(([, name, start, division_name]) => ({
@@ -327,6 +329,7 @@ const statRows = (team: string) => {
       runner_up: false,
       playoff_rank: 1,
       division_name,
+      power_score: null,
       seasons: season(name, start),
     })),
   ];

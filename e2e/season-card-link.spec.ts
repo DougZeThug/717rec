@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 
 import {
+  correctedFinal,
   FALL_2026,
   fall2026Tables,
   findMatch,
@@ -14,9 +15,9 @@ import {
 } from './helpers/fall2026';
 
 /**
- * The link the three pilot teams get, in a real browser: what the first screen
- * shows, how a choice gets into the address, and what leaves the page. The
- * results are Fall 2026 as stored.
+ * The season card in a real browser, and the headline that leads to it from the
+ * team page: what the first screen shows, how a choice gets into the address,
+ * and what leaves the page. The results are Fall 2026 as stored.
  */
 
 const CUZZO = "Cuzzo's Clinic";
@@ -40,6 +41,54 @@ const picker = (page: Page) => page.getByLabel('What the card says');
 const headline = (page: Page, words: string) =>
   page.getByRole('article').getByText(words, { exact: true });
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
+
+test.describe('the headline on the team page', () => {
+  const story = (page: Page) => page.getByRole('link', { name: /See the season card$/ });
+
+  test('stands over last season’s figures, opens its card, and Back returns to it', async ({
+    page,
+  }) => {
+    const words = 'Our first win? We swept the champs.';
+    for (const viewport of [{ width: 320, height: 640 }, PHONE, WIDE]) {
+      await page.setViewportSize(viewport);
+      await stubFall2026(page, KITTIES);
+      const address = `/teams/${teamId(KITTIES)}`;
+      await page.goto(address);
+      await expect(story(page)).toBeVisible();
+      await expect(story(page)).toContainText(words);
+      const [line, power] = await Promise.all([
+        story(page).boundingBox(),
+        page.locator('#performance').getByText('Power Score').boundingBox(),
+      ]);
+      if (!line || !power) throw new Error('nothing to measure');
+      expect(line.y + line.height).toBeLessThanOrEqual(power.y);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        viewport.width
+      );
+
+      await story(page).click();
+      const card = page.getByRole('article', { name: KITTIES });
+      await expect(card).toBeVisible();
+      expect(params(page).card).toBe(FALL_2026);
+      await expect(card).toContainText(words);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+      await page.goBack();
+      await expect(page).toHaveURL(address);
+      await expect(story(page)).toBeFocused();
+    }
+  });
+
+  test('does not tell a title that a corrected final took away', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    const tables = { ...fall2026Tables(CUZZO), playoffs: correctedFinal() };
+    await stubFall2026(page, CUZZO, { tables });
+    await page.goto(`/teams/${teamId(CUZZO)}`);
+    await expect(page.getByText('Last season · Fall 2026 · Place under review')).toBeVisible();
+    await expect(story(page)).toBeVisible();
+    await expect(story(page)).not.toContainText(/title/i);
+  });
+});
 
 test.describe('the story', () => {
   test('tells the two finals of a bracket reset apart', async ({ page }) => {
