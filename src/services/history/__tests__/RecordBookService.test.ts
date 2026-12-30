@@ -70,8 +70,10 @@ describe('fetchRecordBookSource', () => {
     expect(selectOf('team_season_stats')).toBe(
       'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
     );
-    expect(selectOf('matches')).toBe('id, season_id, date, team1_id, team2_id, winner_id');
-    expect(selectOf('matches_archive')).toBe('id, season_id, date, team1_id, team2_id, winner_id');
+    const matchColumns =
+      'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins';
+    expect(selectOf('matches')).toBe(matchColumns);
+    expect(selectOf('matches_archive')).toBe(matchColumns);
     expect(selectOf('playoff_matches')).toBe(
       'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id'
     );
@@ -101,6 +103,8 @@ describe('fetchRecordBookSource', () => {
       team1_id: 'a',
       team2_id: 'b',
       winner_id: 'a',
+      team1_game_wins: 2,
+      team2_game_wins: 0,
     }));
     pages = {
       matches_archive: [
@@ -146,6 +150,7 @@ describe('fetchRecordBookSource', () => {
       team1Id: 'a',
       team2Id: 'b',
       winnerId: null,
+      isLevel: false,
     });
     expect(calls.get('matches_archive')).toContainEqual(['range', [1000, 1999]]);
     // A null flag reads as "no": not active, not champion.
@@ -187,6 +192,27 @@ describe('fetchRecordBookSource', () => {
       ['m2', 'a'],
       ['m3', 'a'],
     ]);
+  });
+
+  it('tells a tie with level games from a score that is missing', async () => {
+    const row = (id: string, team1_game_wins: number | null, team2_game_wins: number | null) => ({
+      id,
+      season_id: 's1',
+      date: '2026-10-16T00:30:00Z',
+      team1_id: 'a',
+      team2_id: 'b',
+      winner_id: null,
+      team1_game_wins,
+      team2_game_wins,
+    });
+    pages = {
+      matches: [ok([row('tie', 1, 1), row('nil-nil', 0, 0), row('missing', null, null)])],
+      matches_archive: [ok([row('uneven', 2, 1), row('half', 1, null)])],
+    };
+
+    const { regularMatches } = await fetchRecordBookSource();
+
+    expect(regularMatches.filter(({ isLevel }) => isLevel).map(({ id }) => id)).toEqual(['tie']);
   });
 
   it('asks for the first two archived-match pages together, not one after the other', async () => {

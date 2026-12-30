@@ -15,6 +15,12 @@ const WIDE = { width: 1440, height: 900 };
 const champions = (page: Page) =>
   page.locator('section', { has: page.getByRole('heading', { level: 2, name: 'Champions' }) });
 
+const records = (page: Page) =>
+  page.locator('section', { has: page.getByRole('heading', { level: 2, name: 'Records' }) });
+/** The entry with this label, such as "Match wins". */
+const recordOf = (page: Page, label: string) =>
+  records(page).getByRole('listitem').filter({ hasText: label });
+
 test('gives every champion one line, after the ten seasons', async ({ page }) => {
   await stubFall2026History(page);
   for (const size of [PHONE, WIDE]) {
@@ -32,6 +38,9 @@ test('gives every champion one line, after the ten seasons', async ({ page }) =>
     await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('The top title');
     await expect(page.getByText('8 of 10 Competitive titles.')).toBeVisible();
     await expect(page.getByText(/broke the run\./)).toBeVisible();
+
+    await expect(recordOf(page, 'Match wins')).toContainText('15');
+    await expect(records(page).getByText(/Under review/u)).toHaveCount(0);
 
     // The season cards are still a pilot: no link here leads to one.
     await expect(page.locator('a[href*="card="]')).toHaveCount(0);
@@ -63,6 +72,11 @@ test.describe('after the last Competitive final is corrected, with the season re
       await expect(race.getByText(/One result is under review\./u)).toBeVisible();
       await expect(race.getByRole('listitem')).toHaveCount(10);
       await expect(race.getByRole('listitem').last()).toHaveText('Fall 2026: Under review');
+
+      // The season record still says 15–4. The results hold 14 wins.
+      await expect(recordOf(page, 'Match wins')).toContainText('14');
+      await expect(recordOf(page, 'Match wins')).toContainText("Cuzzo's Clinic");
+      await expect(records(page).getByText('15', { exact: true })).toHaveCount(0);
       await expect(page.getByText(/Who can stop|8 of 10|"T" Baggers took/u)).toHaveCount(0);
       const scrolls = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth

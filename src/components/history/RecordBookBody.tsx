@@ -336,11 +336,17 @@ const StreakRecord: React.FC<{ record: LeagueRecord<StreakHolder> | null }> = ({
   );
 };
 
-const PowerScoreRecord: React.FC<{ record: LeagueRecord<PowerScoreHolder> | null }> = ({
-  record,
-}) => {
+const PowerScoreRecord: React.FC<{
+  record: LeagueRecord<PowerScoreHolder> | null;
+  isInReview: boolean;
+}> = ({ record, isInReview }) => {
   const title = 'Highest season Power Score';
-  if (!record) return <EmptyRecord place="column" title={title} text="No completed season yet." />;
+  if (!record) {
+    const text = isInReview
+      ? 'Under review. A result changed after its season closed.'
+      : 'No completed season yet.';
+    return <EmptyRecord place="column" title={title} text={text} />;
+  }
   return (
     <RecordEntry
       place="column"
@@ -478,7 +484,7 @@ const RecordBookBody: React.FC = () => {
           onRetry={refetch}
         />
         <StreakRecord record={book.streak} />
-        <PowerScoreRecord record={book.powerScore} />
+        <PowerScoreRecord record={book.powerScore} isInReview={book.isPowerScoreInReview} />
       </ol>
       <HowCounted book={book} />
     </>

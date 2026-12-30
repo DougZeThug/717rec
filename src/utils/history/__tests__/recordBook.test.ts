@@ -493,6 +493,7 @@ describe('records from incomplete or unusual rows', () => {
       careerWins: null,
       streak: null,
       powerScore: null,
+      isPowerScoreInReview: false,
       coverage: {
         seasonCount: 0,
         firstSeasonName: null,

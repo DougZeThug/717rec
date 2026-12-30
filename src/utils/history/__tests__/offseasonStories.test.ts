@@ -148,6 +148,7 @@ describe('which seasons count', () => {
       titleRace: null,
       rivalries: null,
       numbers: [],
+      numbersInReview: [],
       gains: [],
       thirdGames: null,
     });

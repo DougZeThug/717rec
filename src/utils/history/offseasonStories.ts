@@ -19,9 +19,9 @@ import {
   type TitleUnderReview,
   titleUnderReview,
 } from './champions';
+import { isDecided } from './isDecided';
 import {
   buildRecordBook,
-  isDecided,
   makeTeamRef,
   type RecordBookSource,
   type RecordSeason,
@@ -31,6 +31,7 @@ import {
   type TeamRef,
 } from './recordBook';
 import { verifiedStats } from './verifiedTitles';
+import { type CheckedTotals, checkTotals, scoreRange } from './verifiedTotals';
 
 /** One finished season with its team rows. */
 interface Season extends Pick<RecordSeason, 'id' | 'name'> {
@@ -47,6 +48,10 @@ interface Shelf {
   seasons: Season[];
   last: Season;
   previous: Season | undefined;
+  /** Titles that a newer read denies: `source` is older than their season's results. */
+  alsoDoubted: DoubtedTitles;
+  /** What the results make of one stored row. */
+  totalsOf: (row: RecordSeasonStat) => CheckedTotals;
 }
 
 /** Titles that some results deny: a team and a season. */
@@ -55,7 +60,10 @@ type DoubtedTitles = readonly Pick<RecordSeasonStat, 'teamId' | 'seasonId'>[];
 interface ChampionsStory {
   seasonId: string;
   headline: string;
-  champions: (SeasonChampion<SeasonTeamRow & TeamRef & { record: string }> & { note: string })[];
+  /** `record` is null while the results prove the stored one wrong and do not give another. */
+  champions: (SeasonChampion<SeasonTeamRow & TeamRef & { record: string | null }> & {
+    note: string;
+  })[];
   /** One line for each title the results deny. */
   underReview: TitleUnderReview[];
 }
@@ -74,6 +82,8 @@ export interface Rivalry {
   second: TeamRef;
   firstWins: number;
   secondWins: number;
+  /** Matches without a winner whose stored games are level. They decide nothing. */
+  ties: number;
 }
 
 interface NumberToBeat {
@@ -108,16 +118,17 @@ export interface OffseasonStories {
   titleRace: TitleRaceStory | null;
   rivalries: { headline: string; pairs: Rivalry[] } | null;
   numbers: NumberToBeat[];
+  /** The records that name nobody: a corrected season could hold them. */
+  numbersInReview: string[];
   gains: PowerScoreGain[];
   thirdGames: ThirdGamesStory | null;
 }
 
 const SHOWN_TITLES = 10;
 const SHOWN = 3;
-const MIN_MEETINGS = 10;
+const MIN_DECISIONS = 10;
 const MIN_MATCHES = 8;
 
-const recordOf = (row: RecordSeasonStat): string => `${row.matchWins}–${row.matchLosses}`;
 const matchesOf = (row: RecordSeasonStat): number => row.matchWins + row.matchLosses;
 const byName = (a: TeamRef, b: TeamRef): number => a.teamName.localeCompare(b.teamName);
 
@@ -139,15 +150,32 @@ const readShelf = (
   const last = seasons.at(-1);
   if (!last) return null;
   const teams = new Map(source.teams.map((team) => [team.id, team]));
-  return { source, teams, seasons, last, previous: seasons.at(-2) };
+  return {
+    source,
+    teams,
+    seasons,
+    last,
+    previous: seasons.at(-2),
+    alsoDoubted,
+    totalsOf: checkTotals(source, alsoDoubted),
+  };
 };
 
-const tellChampions = ({ seasons, teams, last, previous }: Shelf): ChampionsStory | null => {
+const printRecord = ({ record }: CheckedTotals): string | null =>
+  record && `${record.wins}–${record.losses}`;
+
+const tellChampions = ({
+  seasons,
+  teams,
+  last,
+  previous,
+  totalsOf,
+}: Shelf): ChampionsStory | null => {
   const rows = last.rows.map((row) => ({
     ...makeTeamRef(teams, row.teamId),
     divisionName: row.divisionName,
     champion: row.champion,
-    record: recordOf(row),
+    record: printRecord(totalsOf(row)),
   }));
   const picked = pickChampions(rows, previous?.rows ?? []);
   const underReview = last.doubted.map((row) => titleUnderReview(row.teamId, row.divisionName));
@@ -247,21 +275,23 @@ const tellTitleRace = ({ seasons, teams, last }: Shelf): TitleRaceStory | null =
   };
 };
 
-/** Every decided match of the league, regular season and playoffs, with its season. */
+/** Every match of the league, regular season and playoffs, with its season. */
 const allMeetings = ({ regularMatches, playoffMatches, brackets }: RecordBookSource) => {
   const bracketSeason = new Map(brackets.map((bracket) => [bracket.id, bracket.seasonId]));
   return [
     ...regularMatches,
     ...playoffMatches.map((match) => ({
       ...match,
+      isLevel: false,
       seasonId: bracketSeason.get(match.bracketId ?? '') ?? null,
     })),
-  ].flatMap((match) => (isDecided(match) ? [match] : []));
+  ];
 };
 
 interface Meetings {
   ids: [string, string];
   wins: [number, number];
+  ties: number;
   /** The place of the newest season they met in; -1 when no season is known. */
   newest: number;
 }
@@ -272,12 +302,17 @@ const countMeetings = ({ source, last }: Shelf): Meetings[] => {
   );
   const place = new Map(sortSeasons(source.seasons).map((season, index) => [season.id, index]));
   const pairs = new Map<string, Meetings>();
-  for (const { team1Id, team2Id, winnerId, seasonId } of allMeetings(source)) {
-    if (!playing.has(team1Id) || !playing.has(team2Id)) continue;
+  for (const match of allMeetings(source)) {
+    const { team1Id, team2Id, winnerId, seasonId, isLevel } = match;
+    if (!team1Id || !team2Id || !playing.has(team1Id) || !playing.has(team2Id)) continue;
+    const isTie = winnerId === null && isLevel === true;
+    // No winner and no level games: a score that is missing, not a tie.
+    if (!isTie && !isDecided(match)) continue;
     const ids: [string, string] = team1Id < team2Id ? [team1Id, team2Id] : [team2Id, team1Id];
     const key = ids.join('|');
-    const pair = pairs.get(key) ?? { ids, wins: [0, 0], newest: -1 };
-    pair.wins[winnerId === ids[0] ? 0 : 1] += 1;
+    const pair = pairs.get(key) ?? { ids, wins: [0, 0], ties: 0, newest: -1 };
+    if (isTie) pair.ties += 1;
+    else pair.wins[winnerId === ids[0] ? 0 : 1] += 1;
     pair.newest = Math.max(pair.newest, place.get(seasonId ?? '') ?? -1);
     pairs.set(key, pair);
   }
@@ -288,8 +323,8 @@ const RIVALRY_HEADLINES = ['Dead even', 'Too close to call'];
 
 const tellRivalries = (shelf: Shelf): OffseasonStories['rivalries'] => {
   const pairs = countMeetings(shelf)
-    .filter(({ wins }) => wins[0] + wins[1] >= MIN_MEETINGS)
-    .map(({ ids, wins, newest }) => {
+    .filter(({ wins }) => wins[0] + wins[1] >= MIN_DECISIONS)
+    .map(({ ids, wins, ties, newest }) => {
       // The team ahead first; level teams by name.
       const [ahead, behind] = ids
         .map((id, index) => ({ team: makeTeamRef(shelf.teams, id), wins: wins[index] }))
@@ -300,6 +335,7 @@ const tellRivalries = (shelf: Shelf): OffseasonStories['rivalries'] => {
         second: behind.team,
         firstWins: ahead.wins,
         secondWins: behind.wins,
+        ties,
       };
     })
     .sort(
@@ -331,30 +367,53 @@ const groupHolders = (holders: readonly SeasonHolder[]): NumberToBeat['holders']
   return [...byTeam.values()];
 };
 
-const tellNumbers = ({ source, teams, seasons }: Shelf): NumberToBeat[] => {
-  const { streak, powerScore } = buildRecordBook(source);
-  const rows = seasons.flatMap((season) => season.rows.map((row) => ({ season, row })));
-  const mostWins = Math.max(...rows.map(({ row }) => row.matchWins));
+const tellNumbers = ({
+  source,
+  teams,
+  seasons,
+  alsoDoubted,
+  totalsOf,
+}: Shelf): Pick<OffseasonStories, 'numbers' | 'numbersInReview'> => {
+  const { streak, powerScore, isPowerScoreInReview } = buildRecordBook(
+    source,
+    undefined,
+    alsoDoubted
+  );
+  const rows = seasons.flatMap((season) =>
+    season.rows.map((row) => ({ season, teamId: row.teamId, totals: totalsOf(row) }))
+  );
+  const mostWins = Math.max(...rows.map(({ totals }) => totals.record?.wins ?? 0));
+  const isWinsInReview = rows.some(
+    ({ totals }) => !totals.record && totals.mostWins > 0 && totals.mostWins >= mostWins
+  );
+  // The run is counted from the results, so it is as good as they are.
+  const isStreakInReview = streak?.holders.some((holder) =>
+    rows.some(
+      ({ season, teamId, totals }) =>
+        season.id === holder.seasonId && teamId === holder.teamId && !totals.record
+    )
+  );
 
   const numbers: NumberToBeat[] = [];
+  const numbersInReview: string[] = [];
   const add = (value: string, label: string, scope: string, holders: SeasonHolder[]) =>
     numbers.push({ value, label, scope, holders: groupHolders(holders) });
 
-  if (streak) add(`${streak.value}`, 'Straight wins', 'In one season', streak.holders);
-  if (powerScore) {
+  if (isStreakInReview) numbersInReview.push('Straight wins');
+  else if (streak) add(`${streak.value}`, 'Straight wins', 'In one season', streak.holders);
+  if (isPowerScoreInReview) numbersInReview.push('Power Score');
+  else if (powerScore) {
     const score = (powerScore.value * 100).toFixed(1);
     add(score, 'Power Score', 'In one season, under current weights', powerScore.holders);
   }
-  if (mostWins > 0) {
+  if (isWinsInReview) numbersInReview.push('Match wins');
+  else if (mostWins > 0) {
     const holders = rows
-      .filter(({ row }) => row.matchWins === mostWins)
-      .map(({ season, row }) => ({
-        ...makeTeamRef(teams, row.teamId),
-        seasonName: season.name,
-      }));
+      .filter(({ totals }) => totals.record?.wins === mostWins)
+      .map(({ season, teamId }) => ({ ...makeTeamRef(teams, teamId), seasonName: season.name }));
     add(`${mostWins}`, 'Match wins', 'In one season, playoffs included', holders);
   }
-  return numbers;
+  return { numbers, numbersInReview };
 };
 
 const shownScore = (row: RecordSeasonStat): number | null =>
@@ -368,30 +427,39 @@ const shownScore = (row: RecordSeasonStat): number | null =>
  */
 const storedDivision = (row: RecordSeasonStat) => row.divisionName?.trim().toLowerCase();
 
-const tellGains = ({ teams, last, previous }: Shelf): PowerScoreGain[] =>
-  last.rows
-    .flatMap((row) => {
-      const old = previous?.rows.find((candidate) => candidate.teamId === row.teamId);
-      // No label: Hidden, or no division at all.
-      if (!old || !divisionLabel(row.divisionName)) return [];
-      if (storedDivision(old) !== storedDivision(row)) return [];
-      const after = shownScore(row);
-      const before = shownScore(old);
-      if (after === null || before === null) return [];
-      return [
-        {
-          team: makeTeamRef(teams, row.teamId),
-          before: before.toFixed(1),
-          after: after.toFixed(1),
-          // The difference of the two printed numbers, so the sum on the page is right.
-          gain: Number((after - before).toFixed(1)),
-          record: recordOf(row),
-        },
-      ];
-    })
-    .filter(({ gain }) => gain > 0)
+/** Empty too when a corrected season could be one of the biggest: nobody moves up in its place. */
+const tellGains = ({ teams, last, previous, totalsOf }: Shelf): PowerScoreGain[] => {
+  const pairs = last.rows.flatMap((row) => {
+    const old = previous?.rows.find((candidate) => candidate.teamId === row.teamId);
+    // No label: Hidden, or no division at all.
+    if (!old || !divisionLabel(row.divisionName)) return [];
+    if (storedDivision(old) !== storedDivision(row)) return [];
+    const after = shownScore(row);
+    const before = shownScore(old);
+    if (after === null || before === null) return [];
+    const [now, then] = [totalsOf(row), totalsOf(old)];
+    return [
+      {
+        isStale: now.isStale || then.isStale,
+        mostGain: (scoreRange(row, now).high - scoreRange(old, then).low) * 100,
+        team: makeTeamRef(teams, row.teamId),
+        before: before.toFixed(1),
+        after: after.toFixed(1),
+        // The difference of the two printed numbers, so the sum on the page is right.
+        gain: Number((after - before).toFixed(1)),
+        record: `${row.matchWins}–${row.matchLosses}`,
+      },
+    ];
+  });
+  const shown = pairs
+    .filter(({ gain, isStale }) => gain > 0 && !isStale)
     .sort((a, b) => b.gain - a.gain || byName(a.team, b.team))
     .slice(0, SHOWN);
+  const toBeat = shown.length < SHOWN ? 0 : shown[SHOWN - 1].gain;
+  return pairs.some(({ isStale, mostGain }) => isStale && mostGain > 0 && mostGain >= toBeat)
+    ? []
+    : shown;
+};
 
 /** ", the highest share since Spring 2025". Empty when there is no such claim to make. */
 const shareClaim = (seasons: ThirdGamesStory['seasons'], isLast: boolean): string => {
@@ -408,13 +476,15 @@ const shareClaim = (seasons: ThirdGamesStory['seasons'], isLast: boolean): strin
  * two per match is a loser's one: a match that went to a third game. A tie has
  * no winner, so a season with one cannot be counted this way and is left out.
  * So is a season with fewer than none or more than one third game per match:
- * its stored games cannot be right.
+ * its stored games cannot be right. A season with a corrected result has old games,
+ * and with that season out, no share is called the highest.
  */
-const tellThirdGames = ({ source, seasons, last }: Shelf): ThirdGamesStory | null => {
+const tellThirdGames = ({ source, seasons, last, totalsOf }: Shelf): ThirdGamesStory | null => {
   const tied = new Set(
     source.regularMatches.filter((match) => !match.winnerId).map((match) => match.seasonId)
   );
-  const shown = seasons
+  const settled = seasons.filter(({ rows }) => !rows.some((row) => totalsOf(row).isStale));
+  const shown = settled
     .map(({ id, name, rows }) => {
       const matches = rows.reduce((sum, row) => sum + row.matchWins, 0);
       const games = rows.reduce((sum, row) => sum + row.gameWins, 0);
@@ -427,7 +497,8 @@ const tellThirdGames = ({ source, seasons, last }: Shelf): ThirdGamesStory | nul
     .reverse();
   if (shown.length === 0) return null;
   const [newest] = shown;
-  const claim = shareClaim(shown, newest.seasonId === last.id);
+  const claim =
+    settled.length === seasons.length ? shareClaim(shown, newest.seasonId === last.id) : '';
   return {
     headline: `${Math.round((newest.third / newest.matches) * 100)}% went the distance`,
     text: `In ${newest.seasonName}, ${newest.third} of ${newest.matches} matches went to a third game${claim}.`,
@@ -459,7 +530,7 @@ export const buildOffseasonStories = (
     champions: tellChampions(shelf),
     titleRace: tellTitleRace(shelf),
     rivalries: tellRivalries(shelf),
-    numbers: tellNumbers(shelf),
+    ...tellNumbers(shelf),
     gains: tellGains(shelf),
     thirdGames: tellThirdGames(shelf),
   };

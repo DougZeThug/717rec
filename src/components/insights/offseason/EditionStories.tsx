@@ -87,9 +87,11 @@ const ChampionsStory: React.FC<{
             </h4>
             <HowItWasWon champion={champion} lines={lines} />
           </div>
-          <p className="paper-display ml-auto text-[26px] whitespace-nowrap tabular-nums md:text-[56px]">
-            {champion.record}
-          </p>
+          {champion.record && (
+            <p className="paper-display ml-auto text-[26px] whitespace-nowrap tabular-nums md:text-[56px]">
+              {champion.record}
+            </p>
+          )}
         </li>
       ))}
       {story.underReview.map(({ teamId, label }) => (
@@ -157,10 +159,13 @@ const RivalrySide: React.FC<{ team: TeamRef; big: boolean }> = ({ team, big }) =
   </span>
 );
 
-/** The ticket's lower line, under the tear. */
-const TicketStub: React.FC<{ matches: number }> = ({ matches }) => (
+/** The ticket's lower line, under the tear. A tie decides nothing, so it stands apart. */
+const TicketStub: React.FC<{ decisions: number; ties: number }> = ({ decisions, ties }) => (
   <span className={cn('paper-mono flex flex-wrap justify-between px-3 pb-3 text-xs', INK)}>
-    <span>{matches} matches</span>{' '}
+    <span>
+      {decisions} decisions
+      {ties > 0 && ` · ${ties} ${ties === 1 ? 'tie' : 'ties'}`}
+    </span>{' '}
     <span>
       Compare <span aria-hidden="true">→</span>
     </span>
@@ -172,7 +177,7 @@ const TicketStub: React.FC<{ matches: number }> = ({ matches }) => (
  * printed words are its spoken name, so there is no aria-label to keep in step.
  */
 const Ticket: React.FC<{ rivalry: Rivalry; big: boolean }> = ({ rivalry, big }) => {
-  const { first, second, firstWins, secondWins } = rivalry;
+  const { first, second, firstWins, secondWins, ties } = rivalry;
   return (
     <li className={cn('paper-match relative p-[1.5px]', big && 'md:col-span-2')}>
       <Link
@@ -197,7 +202,7 @@ const Ticket: React.FC<{ rivalry: Rivalry; big: boolean }> = ({ rivalry, big }) 
           <RivalrySide team={second} big={big} />
         </span>{' '}
         <span className="paper-tear" />
-        <TicketStub matches={firstWins + secondWins} />
+        <TicketStub decisions={firstWins + secondWins} ties={ties} />
       </Link>
     </li>
   );
@@ -217,12 +222,15 @@ const RivalriesStory: React.FC<{ story: NonNullable<OffseasonStories['rivalries'
       ))}
     </ul>
     <p className="px-3 pt-3 text-xs text-muted-foreground">
-      All-time matches, playoffs included. At least 10 played.
+      All-time, playoffs included. At least 10 matches with a winner.
     </p>
   </Story>
 );
 
-const NumbersStory: React.FC<{ numbers: OffseasonStories['numbers'] }> = ({ numbers }) => (
+const NumbersStory: React.FC<{
+  numbers: OffseasonStories['numbers'];
+  inReview: OffseasonStories['numbersInReview'];
+}> = ({ numbers, inReview }) => (
   <Story
     label="Records"
     action={{ to: '/history', label: 'Open the Record Book' }}
@@ -261,6 +269,11 @@ const NumbersStory: React.FC<{ numbers: OffseasonStories['numbers'] }> = ({ numb
         </li>
       ))}
     </ul>
+    {inReview.length > 0 && (
+      <p className="px-3 pt-3 text-sm md:text-lg">
+        Under review: {inReview.join(', ')}. A result changed after its season closed.
+      </p>
+    )}
   </Story>
 );
 
@@ -348,14 +361,17 @@ const EditionStories: React.FC<{
   /** How each champion won its title, by team id. Undefined while it is read. */
   titleLines: TitleLines | undefined;
 }> = ({ stories, titleLines }) => {
-  const { seasonName, champions, titleRace, rivalries, numbers, gains, thirdGames } = stories;
+  const { seasonName, champions, titleRace, rivalries, gains, thirdGames } = stories;
+  const { numbers, numbersInReview } = stories;
   return (
     <div className="mx-auto flex max-w-[1280px] flex-col gap-12 pt-8 md:gap-20 md:px-5 md:pt-12">
       {/* First, because Home already leads with the champions' headline. */}
       {titleRace && <TitleRaceStory story={titleRace} />}
       {champions && <ChampionsStory story={champions} seasonName={seasonName} lines={titleLines} />}
       {rivalries && <RivalriesStory story={rivalries} />}
-      {numbers.length > 0 && <NumbersStory numbers={numbers} />}
+      {numbers.length + numbersInReview.length > 0 && (
+        <NumbersStory numbers={numbers} inReview={numbersInReview} />
+      )}
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">
         {gains.length > 0 && <GainsStory gains={gains} seasonName={seasonName} />}
         {thirdGames && <ThirdGamesStory story={thirdGames} />}

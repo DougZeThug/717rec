@@ -7,8 +7,8 @@
 import type { LastMeeting } from '@/types/headToHead';
 import { leagueNightKey } from '@/utils/leagueNight';
 
+import { isDecided } from './isDecided';
 import {
-  isDecided,
   makeTeamRef,
   type RecordBookSource,
   type RecordSeason,
