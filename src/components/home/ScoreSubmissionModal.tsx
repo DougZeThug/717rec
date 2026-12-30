@@ -261,6 +261,7 @@ interface ScoreSubmissionFormProps {
   state: SendState;
   isBlocked: boolean;
   notice: React.ReactNode;
+  onStop: () => void;
   onCancel: () => void;
 }
 
