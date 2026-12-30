@@ -20,6 +20,9 @@ import { isAdminConsolePath } from '@/utils/adminPath';
 import { prefetchRoute } from '@/utils/routePrefetch';
 import { confirmLeavingClick } from '@/utils/unsavedChanges';
 
+/** The desktop links that show their names at every width. */
+const KEEPS_NAME = new Set(['/teams', '/schedule', '/stats']);
+
 interface NavLinksProps {
   isMobile?: boolean;
   onLinkClick?: () => void;
@@ -31,22 +34,25 @@ const NavLinks: React.FC<NavLinksProps> = React.memo(({ isMobile = false, onLink
   const activeClass = 'bg-white/20 text-white';
   // Held back until the profile has loaded, so Admin does not appear late.
   const showAdminLink = isAdminAccessGranted && !adminCheckLoading;
-  // The row holds nine links, three account controls, the search button and —
-  // for an admin — Admin, inside a container that stops growing at 1368px, and
-  // the brand keeps its full width beside it. Full pills (px-3, label and icon)
-  // need about 1320px. With Admin they would overflow the container by 11px even
-  // at the widest window, so Admin keeps px-2 at every width. Short of about
-  // 1280 (1340 with Admin) only the icon shows, with the label left for screen
-  // readers: at 1024 the row ran 244px past the window and pushed Sign in, the
-  // theme toggle and search out of sight. Each class is written out whole so
-  // that Tailwind finds it.
+  // The row holds nine links, three account controls, the search button and, for
+  // an admin, Admin, inside a container that stops growing at 1368px. Teams,
+  // Schedule and Standings always show their names (KEEPS_NAME). The other names
+  // need about 1280px, and 1400 with Admin: until then only the icon shows, with
+  // the name left for screen readers and the tooltip. Wide padding needs 1400,
+  // and never fits with Admin. Rem widths, so a larger browser text size moves
+  // the steps with the text. Each class is written out whole so that Tailwind
+  // finds it.
   const desktopFit = showAdminLink
     ? {
         padding: 'px-2',
-        icon: 'min-[1340px]:mr-2',
-        label: 'max-[1340px]:sr-only',
+        icon: 'min-[87.5rem]:mr-2',
+        label: 'max-[87.5rem]:sr-only',
       }
-    : { padding: 'px-2 min-[1320px]:px-3', icon: 'xl:mr-2', label: 'max-xl:sr-only' };
+    : { padding: 'px-2 min-[87.5rem]:px-3', icon: 'xl:mr-2', label: 'max-xl:sr-only' };
+  const parts = (href: string) => {
+    if (isMobile) return { icon: 'mr-3', label: 'text-base' };
+    return KEEPS_NAME.has(href) ? { icon: 'mr-2', label: undefined } : desktopFit;
+  };
   const baseClass = isMobile
     ? 'flex items-center w-full px-4 py-3 text-sm font-medium text-white hover:bg-white/10 rounded-md transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-cornhole-navy'
     : `inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:bg-accent hover:text-muted-foreground h-9 ${desktopFit.padding}`;
@@ -115,9 +121,9 @@ const NavLinks: React.FC<NavLinksProps> = React.memo(({ isMobile = false, onLink
               <item.icon
                 size={ICON_SIZES.md}
                 strokeWidth={isActive ? ICON_STROKE.bold : ICON_STROKE.normal}
-                className={isMobile ? 'mr-3' : desktopFit.icon}
+                className={parts(item.href).icon}
               />
-              <span className={isMobile ? 'text-base' : desktopFit.label}>{item.label}</span>
+              <span className={parts(item.href).label}>{item.label}</span>
             </>
           )}
         </NavLink>
