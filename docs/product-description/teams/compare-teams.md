@@ -234,6 +234,9 @@ button that opened it.
   not loaded", and says "This record could not be loaded. It does not mean the
   teams have never played." Until B-73 both reasons read the same, so a failed
   read told two teams with a long history that they had never met.
+- **Two teams that only tied have no decided match, and the tie can still be opened
+  (2026-12-29).** The ticket reads "No series yet". A link to that one match opens the match
+  list with the tie marked. A link to all the matches opens no list.
 - **Match Record, Playoff Record and the three division records are compared on
   win percentage.** 2-0 in the playoffs is marked ahead of 3-9. A team with no games
   in a division tier rates 0 on that row, so it never wins it, and two records

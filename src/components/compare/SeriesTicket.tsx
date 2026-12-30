@@ -103,6 +103,7 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
   // open list is part of the address until the reader closes it.
   const [searchParams, setSearchParams] = useSearchParams();
   const isLinked = searchParams.get(MATCHES_PARAM) === ALL_MATCHES;
+  const linkedMatch = isLinked ? searchParams.get(MATCH_PARAM) : null;
   const closeMatches = () => {
     setIsOpen(false);
     if (!isLinked) return;
@@ -154,8 +155,10 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
           </p>
         )}
       </div>
-      {/* A link to a series that could not be read: the list says so, with Try again. */}
-      {(button ? isOpen || isLinked : isLinked && !series) && (
+      {/* Without the button, two links still open the list. A series that could not be
+          read: the list says so, with Try again. One match: it can be a tie, and the
+          teams can have no decided match. */}
+      {(button ? isOpen || isLinked : isLinked && (!series || linkedMatch)) && (
         <DeferredForm loader={matchList} name="match list" onDismiss={closeMatches}>
           {(OpponentHistoryModal) => (
             <OpponentHistoryModal
@@ -163,7 +166,7 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
               onClose={closeMatches}
               opener={button}
               hasOwnAddress={isLinked}
-              linkedMatch={isLinked ? searchParams.get(MATCH_PARAM) : null}
+              linkedMatch={linkedMatch}
               teamId={team1.id}
               teamName={team1.name}
               opponentId={team2.id}

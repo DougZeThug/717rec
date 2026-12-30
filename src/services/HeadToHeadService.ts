@@ -14,6 +14,18 @@ import { fetchLastMeetings } from './lastMeetings';
 
 type HistoryMatch = OpponentHistory['matches'][number];
 
+/** Two teams with no decided match. */
+const NO_RECORD = {
+  opponent_name: '',
+  matches_played: 0,
+  wins: 0,
+  losses: 0,
+  game_wins: 0,
+  game_losses: 0,
+  win_pct: 0,
+  last_met: null,
+};
+
 /**
  * Marks the playoff matches with their season and round, and puts them after
  * the regular season matches (which keep their newest-first order).
@@ -152,12 +164,6 @@ export const HeadToHeadService = {
 
         const summary = headToHeadRecords.find((record) => record.opponent_id === opponentId);
 
-        // Returns null when no data exists yet (not an error) — caller renders an empty state.
-        if (!summary) {
-          matchLog('No head-to-head summary found');
-          return null;
-        }
-
         // Use the new database function to get all match history
         const { data: matchHistory, error } = await supabase.rpc('get_opponent_match_history', {
           p_team_id: teamId,
@@ -170,6 +176,8 @@ export const HeadToHeadService = {
 
         // Type generation now includes team1_id/team2_id/winner_id.
         let matches: HistoryMatch[] = matchHistory ?? [];
+        // Returns null when no data exists yet (not an error) — caller renders an empty state.
+        if (!summary && matches.length === 0) return null;
         try {
           matches = await addPlayoffInfo(matches);
         } catch (playoffError) {
@@ -179,7 +187,8 @@ export const HeadToHeadService = {
 
         return {
           matches,
-          summary,
+          // The record counts decided matches only: teams that only tied have none.
+          summary: summary ?? { ...NO_RECORD, team_id: teamId, opponent_id: opponentId },
         };
       },
       matchLog,

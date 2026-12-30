@@ -190,11 +190,28 @@ describe('HeadToHeadService.getOpponentHistory', () => {
   });
 
   it('returns null when no head-to-head record exists for that opponent', async () => {
-    // getTeamHeadToHead returns empty — no record for opponent
-    mockRpc.mockResolvedValueOnce({ data: [], error: null });
+    // getTeamHeadToHead returns empty — no record for opponent, and no match either
+    mockRpc
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [], error: null });
 
     const result = await HeadToHeadService.getOpponentHistory('team-1', 'opponent-1');
     expect(result).toBeNull();
+  });
+
+  // The record counts decided matches only.
+  it('returns the matches of two teams that only tied', async () => {
+    const tie = { ...makeMatchHistory('team-1', 'opponent-1'), winner_id: null };
+    mockRpc
+      .mockResolvedValueOnce({ data: [], error: null })
+      .mockResolvedValueOnce({ data: [tie], error: null });
+    mockFrom.mockReturnValueOnce({
+      select: () => ({ in: () => Promise.resolve({ data: [], error: null }) }),
+    });
+
+    const result = await HeadToHeadService.getOpponentHistory('team-1', 'opponent-1');
+    expect(result?.matches).toEqual([{ ...tie, playoff: null }]);
+    expect(result?.summary).toMatchObject({ opponent_id: 'opponent-1', wins: 0, losses: 0 });
   });
 
   it('returns match history and summary when records exist', async () => {

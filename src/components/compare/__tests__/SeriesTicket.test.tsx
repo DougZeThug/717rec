@@ -139,17 +139,15 @@ describe('SeriesTicket', () => {
     expect(router.state.location.search).toBe('?team1=a&team2=b');
   });
 
-  // The list has its own message and Try again; the ticket has none.
+  const undecided = series({ team1Wins: 0, team2Wins: 0, lastMet: null });
   it.each([
-    ['opens the list when the series could not be read', null, 1],
-    [
-      'opens no list for two teams that never met',
-      series({ team1Wins: 0, team2Wins: 0, lastMet: null }),
-      0,
-    ],
-  ])('%s, from such a link', async (_name, value, dialogs) => {
+    // The list has its own message and Try again; the ticket has none.
+    ['opens the list when the series could not be read', null, '', 1],
+    ['opens no list for two teams that never met', undecided, '', 0],
+    ['opens the list at a tie between teams with no decided match', undecided, '&match=m1', 1],
+  ])('%s, from such a link', async (_name, value, match, dialogs) => {
     render(
-      <MemoryRouter initialEntries={['/compare?team1=a&team2=b&matches=all']}>
+      <MemoryRouter initialEntries={[`/compare?team1=a&team2=b&matches=all${match}`]}>
         <SeriesTicket team1={side('Alpha')} team2={side('Beta')} series={value} />
       </MemoryRouter>
     );
