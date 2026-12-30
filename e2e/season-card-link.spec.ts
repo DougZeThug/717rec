@@ -79,6 +79,28 @@ test.describe('the headline on the team page', () => {
     }
   });
 
+  test('opens at the top, and Back returns, also when another team has the same name', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 420 });
+    await stubFall2026(page, KITTIES, { hasNamesake: true });
+    const address = `/teams/${teamId(KITTIES)}`;
+    await page.goto(address);
+    await expect(story(page)).toBeVisible();
+    await expect(story(page)).toHaveAttribute('href', new RegExp(`^${address}/\\?card=`));
+    await story(page).evaluate((link) => link.scrollIntoView({ block: 'start' }));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    // The page notes its scroll a moment later.
+    await page.waitForTimeout(150);
+    await story(page).press('Enter');
+    await expect(page.getByRole('article', { name: KITTIES })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.goBack();
+    await expect(page).toHaveURL(address);
+    await expect(story(page)).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  });
+
   test('does not tell a title that a corrected final took away', async ({ page }) => {
     await page.setViewportSize(PHONE);
     const tables = { ...fall2026Tables(CUZZO), playoffs: correctedFinal() };

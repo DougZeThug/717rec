@@ -370,6 +370,8 @@ interface Stub {
   tables?: Fall2026Tables;
   /** The address of a team's art, or null for initials. */
   logoOf?: (name: string) => string | null;
+  /** An older team with the same name, which the readable address then opens. */
+  hasNamesake?: boolean;
 }
 
 /** The teams as the app lists them, one team when the read asks for one. */
@@ -404,7 +406,7 @@ const teamView = (url: URL, logoOf: (name: string) => string | null = () => null
 export const stubFall2026 = async (
   page: Page,
   team: string,
-  { tables = fall2026Tables(team), logoOf = () => null }: Stub = {}
+  { tables = fall2026Tables(team), logoOf = () => null, hasNamesake = false }: Stub = {}
 ) => {
   await stubSupabase(page);
   const answer = (path: RegExp, rows: (url: URL) => unknown) =>
@@ -415,7 +417,14 @@ export const stubFall2026 = async (
           : jsonResponse(rows(new URL(route.request().url())))
       )
     );
-  await answer(/\/rest\/v1\/v_team_details/, (url) => teamView(url, logoOf));
+  await answer(/\/rest\/v1\/v_team_details/, (url) => {
+    const teams = teamView(url, logoOf);
+    const isList = !url.searchParams.has('team_id');
+    const [own] = teams.filter(({ team_id }) => team_id === idOf(team));
+    return hasNamesake && isList
+      ? [{ ...own, team_id: '00000000-0000-4000-8000-000000000001' }, ...teams]
+      : teams;
+  });
   await answer(/\/rest\/v1\/team_season_stats/, (url) =>
     url.searchParams.has('team_id') ? tables.stats : tables.field
   );

@@ -492,7 +492,7 @@ const TeamDetailsPage = () => {
   // The section a link named, read once at arrival. The sticky nav writes the
   // address as the reader moves down the page, and re-reading that would keep
   // reopening sections under them. UX audit T-03.
-  const { hash: arrivalHash, key: locationKey } = useLocation();
+  const { hash: arrivalHash, key: locationKey, pathname } = useLocation();
   const [linkedSection] = useState(() => {
     const section = arrivalHash.replace('#', '');
     return LINKABLE_SECTIONS.includes(section) ? section : null;
@@ -689,6 +689,13 @@ const TeamDetailsPage = () => {
     />
   );
 
+  // Another address of this team, so its card is a page of its own to the scroll and focus
+  // rules, which go by the path. A team whose name leads to another team has only its id:
+  // there the last slash makes the difference.
+  const idPath = `/teams/${team.id}`;
+  const cardPath =
+    [idPath, canonicalPath, `${idPath}/`].find((path) => path !== pathname) ?? idPath;
+
   const figures = (card: Pick<TeamFiguresColumnProps, 'isOnCardPage' | 'isUnderCard'> = {}) => (
     <TeamFiguresColumn
       team={team}
@@ -699,9 +706,7 @@ const TeamDetailsPage = () => {
       refetchMatches={refetchMatches}
       seasonResults={seasonResults}
       currentCards={currentCards}
-      // The team's other address (its id, or its name), so the card is a page of its own to
-      // the scroll and focus rules, which go by the path.
-      cardPath={teamParam === team.id ? canonicalPath : `/teams/${team.id}`}
+      cardPath={cardPath}
       {...card}
     />
   );

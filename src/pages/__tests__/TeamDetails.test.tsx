@@ -326,6 +326,16 @@ describe('TeamDetails page', () => {
     const byId = renderPage('/teams/t-1');
     expect(await screen.findByText('Story of fall, card at /teams/falcons')).toBeInTheDocument();
     byId.unmount();
+    // Its name leads to an older team, so the id is the only address: the card still gets another.
+    mockUseTeamsQuery.mockReturnValue({
+      data: [
+        { id: 't-0', name: 'Falcons' },
+        { id: 't-1', name: 'Falcons' },
+      ],
+    });
+    const sharedName = renderPage('/teams/t-1');
+    expect(await screen.findByText('Story of fall, card at /teams/t-1/')).toBeInTheDocument();
+    sharedName.unmount();
     // Not on the page of a card that cannot be shown: this is the same card.
     renderPage('/teams/falcons?card=02572002-9c31-467c-99db-bd3bbf2cdf7c');
     expect(await screen.findByText(/^Last Season Cards/)).toBeInTheDocument();
