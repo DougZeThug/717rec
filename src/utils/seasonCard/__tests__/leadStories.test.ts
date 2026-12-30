@@ -251,6 +251,15 @@ describe('the choice of the first story', () => {
     expect(readMoment(card, null).option.key).toBe('night-2026-10-08');
   });
 
+  it('ties the winning run to its first match, also with no score, but never to a hidden team', () => {
+    const run = [1, 2, 3, 4, 5].map((day) => match('W 2-0 t1', day));
+    run[0].games = null;
+    const eventOfRun = () => option(build(source([...run, match('L 0-2 t2', 8)])), 'streak').event;
+    expect(eventOfRun()).toBe(run[0].id.slice(0, 8));
+    run[0].opponentId = null;
+    expect(eventOfRun()).toBeUndefined();
+  });
+
   it('keeps the plain record in front of a season with no story', () => {
     const card = build(source([match('L 0-2 t2', 1), match('W 2-1 t3', 8), match('L 0-2 t4', 15)]));
     expect(card.lead).toBe('record');
