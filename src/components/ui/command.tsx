@@ -27,12 +27,13 @@ const Command = React.forwardRef<
 ));
 Command.displayName = CommandPrimitive.displayName;
 
-/** `shouldFilter` is false when the caller filters its own list. */
-type CommandDialogProps = DialogProps &
-  Pick<
-    React.ComponentPropsWithoutRef<typeof CommandPrimitive>,
-    'shouldFilter' | 'value' | 'onValueChange'
-  >;
+/** The menu inside a CommandDialog, with larger rows. */
+const CommandDialogMenu = (props: React.ComponentPropsWithoutRef<typeof CommandPrimitive>) => (
+  <Command
+    className="**:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 **:[[cmdk-group]]:px-2 [&_[data-cmdk-input-wrapper]_svg]:h-5 [&_[data-cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+    {...props}
+  />
+);
 
 /**
  * Back to where the reader was when the dialog opened. Radix gives the focus
@@ -53,13 +54,7 @@ const useReturnFocus = () => {
 };
 
 // The dialog's own hard edge and the mono group headings stay (paper-overlay.ts).
-const CommandDialog = ({
-  children,
-  shouldFilter,
-  value,
-  onValueChange,
-  ...props
-}: CommandDialogProps) => {
+const CommandDialog = ({ children, ...props }: DialogProps) => {
   const returnFocus = useReturnFocus();
   return (
     <Dialog {...props}>
@@ -70,14 +65,7 @@ const CommandDialog = ({
         <DialogDescription className="sr-only">
           Search for a team, a page, or an action.
         </DialogDescription>
-        <Command
-          shouldFilter={shouldFilter}
-          value={value}
-          onValueChange={onValueChange}
-          className="**:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 **:[[cmdk-group]]:px-2 [&_[data-cmdk-input-wrapper]_svg]:h-5 [&_[data-cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
-        >
-          {children}
-        </Command>
+        {children}
       </DialogContent>
     </Dialog>
   );
@@ -173,6 +161,7 @@ CommandItem.displayName = CommandPrimitive.Item.displayName;
 export {
   Command,
   CommandDialog,
+  CommandDialogMenu,
   CommandEmpty,
   CommandGroup,
   CommandInput,

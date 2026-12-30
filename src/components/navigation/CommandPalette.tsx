@@ -16,12 +16,13 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import {
   CommandDialog,
+  CommandDialogMenu,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -31,6 +32,7 @@ import {
 import { useAuth } from '@/contexts/auth-context';
 import { useTeamsQuery } from '@/hooks/teams';
 import { cn } from '@/lib/utils';
+import type { Team } from '@/types';
 import { toTeamSlug } from '@/utils/teamSlug';
 import { confirmDiscardUnsavedWork } from '@/utils/unsavedChanges';
 
@@ -65,70 +67,48 @@ const signIn = { name: 'Sign in', icon: LogIn, path: '/auth' };
 /** The most teams on the list at one time. The search itself reads every team. */
 const TEAMS_SHOWN = 10;
 
-interface PaletteListProps {
-  teamsQuery: ReturnType<typeof useTeamsQuery>;
-  onGo: (path: string) => void;
-  /** Marks the row that Enter opens. Undefined leaves it to cmdk. */
-  onMark: (row: string | undefined) => void;
-}
+type TeamsQuery = ReturnType<typeof useTeamsQuery>;
 
-/**
- * The search field and what it finds. Mounted while the palette is open, so
- * each opening starts with an empty field. It filters the list itself (not
- * cmdk): cmdk can only search the rows that are drawn.
- */
-const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo, onMark }) => {
-  const [typed, setTyped] = useState('');
-  const text = typed.trim();
-  const { data: teams, isError, isFetching, isPaused, refetch } = teamsQuery;
-  const { user } = useAuth();
+/** What there is to say about the teams, or nothing. */
+const noteOf = ({ data: teams, isError, isFetching, isPaused }: TeamsQuery, hasRows: boolean) => {
+  if (teams?.length === 0) return 'No teams are listed yet.';
+  if (teams) return hasRows ? '' : 'No team or page matches this text.';
+  if (isError && !isFetching) return 'The teams did not load.';
+  if (isPaused) return 'You are offline. The teams load when you are back online.';
+  return 'Loading teams...';
+};
 
-  const pages = (user ? quickActions : [...quickActions, signIn])
-    .map((action) => ({ action, score: defaultFilter(action.name, text) }))
-    .filter(({ score }) => !text || score > 0);
-  if (text) pages.sort((a, b) => b.score - a.score);
-  const { found, best } = text ? searchTeams(teams ?? [], text) : { found: teams ?? [], best: 0 };
-  const hasFailed = !teams && isError && !isFetching;
-
-  let note = '';
-  if (hasFailed) note = 'The teams did not load.';
-  else if (!teams && isPaused) note = 'You are offline. The teams load when you are back online.';
-  else if (!teams) note = 'Loading teams...';
-  else if (teams.length === 0) note = 'No teams are listed yet.';
-  else if (pages.length + found.length === 0) note = 'No team or page matches this text.';
-
-  const isTeamFirst = best > (pages[0]?.score ?? 0);
-  const firstRow = isTeamFirst ? found[0]?.id : pages[0]?.action.path;
-  // cmdk keeps its marked row while others arrive above it. When the teams come after the
-  // typing, the first row is marked again: Enter then opens the best match, not a page. Not
-  // when the reader has moved the mark with the arrow keys: that row is their own choice.
-  const isTypedEarly = useRef(false);
-  useEffect(() => {
-    if (!teams) isTypedEarly.current = text !== '';
-    else if (isTypedEarly.current) {
-      isTypedEarly.current = false;
-      onMark(firstRow);
-    }
-  }, [teams, text, firstRow, onMark]);
-  useEffect(() => () => onMark(undefined), [onMark]);
-
-  const pageGroup = pages.length > 0 && (
-    <CommandGroup key="pages" heading="Quick Actions">
-      {pages.map(({ action }) => (
+const PageRows: React.FC<{ pages: typeof quickActions; onGo: (path: string) => void }> = ({
+  pages,
+  onGo,
+}) => {
+  if (pages.length === 0) return null;
+  return (
+    <CommandGroup heading="Quick Actions">
+      {pages.map((page) => (
         <CommandItem
-          key={action.path}
-          value={action.path}
-          onSelect={() => onGo(action.path)}
+          key={page.path}
+          value={page.path}
+          onSelect={() => onGo(page.path)}
           className="cursor-pointer"
         >
-          <action.icon className="mr-2 size-4" />
-          <span>{action.name}</span>
+          <page.icon className="mr-2 size-4" />
+          <span>{page.name}</span>
         </CommandItem>
       ))}
     </CommandGroup>
   );
-  const teamGroup = (found.length > 0 || hasFailed) && (
-    <CommandGroup key="teams" heading="Teams">
+};
+
+const TeamRows: React.FC<{
+  found: readonly Team[];
+  query: TeamsQuery;
+  onGo: (path: string) => void;
+}> = ({ found, query: { data: teams, isError, isFetching, refetch }, onGo }) => {
+  const hasFailed = !teams && isError && !isFetching;
+  if (found.length === 0 && !hasFailed) return null;
+  return (
+    <CommandGroup heading="Teams">
       {found.slice(0, TEAMS_SHOWN).map((team) => (
         <CommandItem
           key={team.id}
@@ -160,34 +140,82 @@ const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo, onMark }) =
       )}
     </CommandGroup>
   );
+};
 
+/** The pages and the teams that match the text, best first. All of them for no text. */
+const searchAll = (pages: typeof quickActions, teams: readonly Team[], text: string) => {
+  if (!text) return { pages, found: teams, isTeamFirst: false };
+  const scored = pages
+    .map((page) => ({ page, score: defaultFilter(page.name, text) }))
+    .filter(({ score }) => score > 0)
+    .sort((a, b) => b.score - a.score);
+  const { found, best } = searchTeams(teams, text);
+  return {
+    pages: scored.map(({ page }) => page),
+    found,
+    isTeamFirst: best > (scored[0]?.score ?? 0),
+  };
+};
+
+interface PaletteListProps {
+  teamsQuery: TeamsQuery;
+  onGo: (path: string) => void;
+}
+
+/**
+ * The search field and what it finds. Mounted while the palette is open, so
+ * each opening starts with an empty field. It filters the list itself (not
+ * cmdk): cmdk can only search the rows that are drawn.
+ */
+const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
+  const [typed, setTyped] = useState('');
+  const { user } = useAuth();
+  const { data: teams } = teamsQuery;
+  const { pages, found, isTeamFirst } = searchAll(
+    user ? quickActions : [...quickActions, signIn],
+    teams ?? [],
+    typed.trim()
+  );
+
+  // cmdk keeps its marked row while others arrive above it. When the teams come after the
+  // typing, the first row is marked again: Enter then opens the best match, not a page. Not
+  // when the reader has moved the mark with the arrow keys: that row is their own choice.
+  const [marked, setMarked] = useState<string>();
+  const [isTypedEarly, setIsTypedEarly] = useState(false);
+  if (teams && isTypedEarly) {
+    setIsTypedEarly(false);
+    setMarked(isTeamFirst ? found[0]?.id : pages[0]?.path);
+  }
+
+  const pageRows = <PageRows key="pages" pages={pages} onGo={onGo} />;
+  const teamRows = <TeamRows key="teams" found={found} query={teamsQuery} onGo={onGo} />;
   return (
-    <>
+    <CommandDialogMenu shouldFilter={false} value={marked} onValueChange={setMarked}>
       <CommandInput
         placeholder="Search teams, pages, or actions..."
         value={typed}
-        onValueChange={setTyped}
+        onValueChange={(next) => {
+          setTyped(next);
+          setIsTypedEarly(!teams && next.trim() !== '');
+        }}
         onKeyDown={({ key }) => {
-          if (key.startsWith('Arrow')) isTypedEarly.current = false;
+          if (key.startsWith('Arrow')) setIsTypedEarly(false);
         }}
       />
       <CommandList>
         {/* Enter takes the first row, so the group with the best match goes first. */}
-        {isTeamFirst
-          ? [teamGroup, pageGroup]
-          : [pageGroup, <CommandSeparator key="line" />, teamGroup]}
+        {isTeamFirst ? [teamRows, pageRows] : [pageRows, <CommandSeparator key="line" />, teamRows]}
       </CommandList>
       <p role="status" className="px-4 text-center text-sm not-empty:py-4">
-        {note}
+        {noteOf(teamsQuery, pages.length + found.length > 0)}
       </p>
-    </>
+    </CommandDialogMenu>
   );
 };
 
 /** Cmd/Ctrl+K command palette for jumping to pages and teams. */
 const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, onOpenChange }) => {
   const [internalOpen, setInternalOpen] = useState(false);
-  const [marked, setMarked] = useState<string>();
   const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
   const teamsQuery = useTeamsQuery();
@@ -253,14 +281,8 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, o
         <span className="sr-only">Search</span>
       </Button>
 
-      <CommandDialog
-        open={open}
-        onOpenChange={setOpen}
-        shouldFilter={false}
-        value={marked}
-        onValueChange={setMarked}
-      >
-        <PaletteList teamsQuery={teamsQuery} onGo={handleSelect} onMark={setMarked} />
+      <CommandDialog open={open} onOpenChange={setOpen}>
+        <PaletteList teamsQuery={teamsQuery} onGo={handleSelect} />
       </CommandDialog>
     </>
   );
