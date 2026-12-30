@@ -81,6 +81,16 @@ describe('SeasonCardGraphic', () => {
     expect(drawn).toHaveLength(rows);
   });
 
+  it('draws no list that only the page can open', () => {
+    const matchIds = matches.map(({ id }) => id);
+    show(7, {
+      treatment: 'strip',
+      proof: { label: 'See the seven wins', parts: [{ title: null, matchIds }] },
+    });
+    expect(screen.queryByText('See the seven wins')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
   it('keeps the last match of a long run, with its score in orange', () => {
     show(7, { treatment: 'title', deciderId: 'm6' });
     const names = screen.getAllByText(/^Team \d$/).map((name) => name.textContent);

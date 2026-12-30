@@ -59,6 +59,10 @@ export interface SeasonCardOption {
   seeds?: Record<string, number>;
   /** The matches the words turn on: a loss and its rematch. The picture keeps them. */
   keyIds?: string[];
+  /** What the one marked match of a strip was: "First win". */
+  mark?: string;
+  /** The matches behind a story of many, for the reader who asks to see them. */
+  proof?: { label: string; parts: Array<{ title: string | null; matchIds: string[] }> };
   /** The match that decided the story: its score is printed in orange. */
   deciderId?: string;
   /**
