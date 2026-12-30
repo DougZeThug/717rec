@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
+import { readEntryNote, writeEntryNote } from '@/utils/historyEntry';
 import { linkedPartFromHash, RECORD_BOOK_ID } from '@/utils/historyLinks';
 
 /**
@@ -30,21 +31,21 @@ import { linkedPartFromHash, RECORD_BOOK_ID } from '@/utils/historyLinks';
  * position and the link they pressed win, as on every other page. The first
  * page the tab opens is also a POP, but it has no earlier position to keep, so
  * a shared link still lands on its season. That entry has the router's
- * "default" key; once a season has been scrolled to, a later Back to the same
- * entry is a return and is skipped.
+ * "default" key; once a season has been scrolled to, the entry says so, and a
+ * later Back to it, or a reload of it, is a return and is skipped.
  */
-let landedOnSeason = false;
+const LANDED = 'landed';
 
 /**
  * Is this arrival on /history a return (Back, Forward or a reload onto an
  * entry this visit made)? The tab's first page is a POP too, with the
  * router's "default" key. It is a fresh arrival until a season has been
- * scrolled to on it, and a return after that.
+ * scrolled to on it, and a return after that, also when it is loaded again.
  */
 export const isReturnToHistory = (
   key: string,
   navigationType: ReturnType<typeof useNavigationType>
-): boolean => navigationType === 'POP' && !(key === 'default' && !landedOnSeason);
+): boolean => navigationType === 'POP' && !(key === 'default' && !readEntryNote(LANDED));
 
 /** How long the heading is held in place while the cards above it load. */
 const SETTLE_MS = 4000;
@@ -160,7 +161,7 @@ export const useScrollToLinkedSeason = (seasonsReady: boolean): void => {
         const heading = document.getElementById(partId);
         if (!heading) return;
         handledKey.current = key;
-        landedOnSeason = true;
+        writeEntryNote(LANDED, true);
         stopHolding.current?.();
         const active = document.activeElement;
         const clicked = clickedLink.current;

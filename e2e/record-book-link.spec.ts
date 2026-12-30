@@ -46,6 +46,22 @@ for (const [name, viewport] of [
       await expect(book(page)).toHaveAttribute('aria-expanded', 'true');
     });
 
+    test('a reload of its own address keeps the place the reader scrolled to', async ({ page }) => {
+      await stubFall2026History(page);
+      await page.goto('/history#record-book');
+      await expectOpenBook(page);
+      const linked = await page.evaluate(() => window.scrollY);
+      await page.mouse.move(viewport.width / 2, viewport.height / 2);
+      await page.mouse.wheel(0, 500);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(linked + 500);
+      await page.reload();
+      await expect(book(page)).toHaveAttribute('aria-expanded', 'true');
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(linked + 500);
+      // The link's own scroll would come a moment later.
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => window.scrollY)).toBe(linked + 500);
+    });
+
     test('opens the book from its own address, and leaves it closed by hand', async ({ page }) => {
       await stubFall2026History(page);
       await page.goto('/history#record-book');
