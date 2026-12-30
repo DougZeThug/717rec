@@ -268,6 +268,12 @@ describe('what the stored rows cannot prove is not said', () => {
     );
   });
 
+  it('gives no first time to a team it met in a season with no record', () => {
+    const lost = match('L 0-2 t2', 1, { seasonId: 'spring' });
+    const card = build(source([lost, ...winless()]));
+    expect(option(card, 'first-meeting').headline).toBe('First time against Double Trouble.');
+  });
+
   it('skips a team it met before with no stored score, and does not miscount it', () => {
     const matches = winless();
     matches[0].games = null;

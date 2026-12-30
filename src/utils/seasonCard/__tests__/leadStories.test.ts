@@ -208,6 +208,10 @@ describe('every match with the later champions', () => {
       'a match belongs to no season',
       [before('W 2-0 t1'), match('W 2-0 t2', 1, { seasonId: null })],
     ],
+    [
+      'a loss belongs to a season with no record of the team',
+      [before('W 2-0 t1'), match('L 0-2 t1', 1, { seasonId: 'spring' })],
+    ],
   ])('tells this season only when %s', (_why, past, totals) => {
     expect(buildBoth(past, totals).lead).toBe('champions');
   });

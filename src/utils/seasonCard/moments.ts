@@ -1,4 +1,4 @@
-import type { CardSeason, SeasonCardSource } from '@/types/seasonCard';
+import type { CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
 
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
 import { findFinalRun } from './finalRun';
@@ -123,6 +123,10 @@ const findFirstWin = ({
 const pastSeasons = (source: SeasonCardSource, season: CardSeason): CardSeason[] =>
   source.seasons.filter(({ startDate }) => (startDate ?? '') < (season.startDate ?? ''));
 
+/** A match of no season, or of one the team has no record for: it can be from any time. */
+const hasNoSeason = (source: SeasonCardSource, { seasonId }: CardMatch): boolean =>
+  !source.seasons.some(({ id }) => id === seasonId);
+
 /** True when the matches of every earlier season add up to its stored totals. */
 const hasWholePast = (source: SeasonCardSource, season: CardSeason): boolean =>
   pastSeasons(source, season).every(({ id, matchWins, matchLosses }) => {
@@ -149,7 +153,7 @@ const findSeries = (
   { source, season, teamName, matches }: MomentInput,
   match: Shown
 ): Pick<SeasonCardOption, 'headline' | 'text' | 'share'> | null => {
-  if (!hasWholePast(source, season) || source.matches.some(({ seasonId }) => !seasonId))
+  if (!hasWholePast(source, season) || source.matches.some((other) => hasNoSeason(source, other)))
     return null;
   const past = pastSeasons(source, season).flatMap(({ id, name }) =>
     source.matches
@@ -280,7 +284,7 @@ const findPlainFacts = ({
   const earlierIds = new Set(earlier.map(({ id }) => id));
   const metBefore = new Set(
     source.matches
-      .filter(({ seasonId }) => !seasonId || earlierIds.has(seasonId))
+      .filter((match) => hasNoSeason(source, match) || earlierIds.has(match.seasonId ?? ''))
       .map(({ opponentId }) => opponentId)
   );
   const first = matches.find(
