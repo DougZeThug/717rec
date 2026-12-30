@@ -9,6 +9,7 @@ import {
   RECREATIONAL,
   stubFall2026,
   stubFall2026Bracket,
+  stubFall2026Series,
   teamId,
 } from './helpers/fall2026';
 
@@ -46,8 +47,8 @@ test.describe('the story', () => {
     const card = await openCard(page, CUZZO);
     await expect(card).toContainText('Eight titles. This one took two finals.');
     await expect(card.getByRole('listitem')).toHaveText([
-      /Grand Final: beat "T" Baggers 2–0\. Forced the reset\./,
-      /Bracket reset: beat "T" Baggers 2–0\. Won the title\./,
+      /Grand Final: Cuzzo's Clinic beat "T" Baggers 2–0 to force a reset\./,
+      /Bracket reset: Cuzzo's Clinic beat "T" Baggers 2–0 for the title\./,
     ]);
     // The story and its evidence are in the first screen, over the bottom bar.
     const bar = await page.getByRole('navigation', { name: 'Main sections' }).boundingBox();
@@ -64,9 +65,9 @@ test.describe('the story', () => {
     const card = await openCard(page, DOGS);
     await expect(card).toContainText('They both swept us. We beat both for the title.');
     await expect(card.getByRole('listitem')).toHaveText([
-      /Winners Semi-Final: beat Corn Kitties 2–0\./,
-      /Winners Final: beat Here for Fireball 2–0\./,
-      /Grand Final: beat Here for Fireball 2–1\. Won the title\./,
+      /Winners Semi-Final: Hole Enchilada Dogs beat Corn Kitties 2–0\./,
+      /Winners Final: Hole Enchilada Dogs beat Here for Fireball 2–0\./,
+      /Grand Final: Hole Enchilada Dogs beat Here for Fireball 2–1 for the title\./,
     ]);
     await expect(card.getByRole('definition')).toHaveText(['4–8', '3–0', '7–8']);
     await expect(card.getByRole('link', { name: 'See the bracket' })).toHaveAttribute(
@@ -81,11 +82,11 @@ test.describe('the story', () => {
     const card = await openCard(page, BANDITS);
     await expect(card).toContainText('Seeded seventh. Finished first.');
     await expect(card.getByRole('listitem')).toHaveText([
-      /The Undigestibles 2–0\. No\. 10 seed\./,
-      /Baggin Rights 2–0\. No\. 2 seed\./,
-      /Happy Valley Hole Hunters 2–0\. No\. 3 seed\./,
-      /Toss D\.Bag 2–0\. No\. 8 seed\./,
-      /Grand Final: beat Wrong Hole 2–1\. No\. 4 seed\. Won the title\./,
+      /beat No\. 10 seed The Undigestibles 2–0\./,
+      /beat No\. 2 seed Baggin Rights 2–0\./,
+      /beat No\. 3 seed Happy Valley Hole Hunters 2–0\./,
+      /beat No\. 8 seed Toss D\.Bag 2–0\./,
+      /Grand Final: Sweat Bandits beat No\. 4 seed Wrong Hole 2–1 for the title\./,
     ]);
     const orange = await card
       .getByRole('listitem')
@@ -94,6 +95,11 @@ test.describe('the story', () => {
         scores.map((score) => getComputedStyle(score).backgroundColor !== 'rgba(0, 0, 0, 0)')
       );
     expect(orange).toEqual([false, false, false, false, true]);
+    // The last row is over the bottom bar, at the normal text size.
+    const bar = await page.getByRole('navigation', { name: 'Main sections' }).boundingBox();
+    const last = await card.getByRole('listitem').last().boundingBox();
+    if (!bar || !last) throw new Error('nothing to measure');
+    expect(last.y + last.height).toBeLessThanOrEqual(bar.y);
   });
 
   test('leads with the team’s own words for a first win over the champions', async ({ page }) => {
@@ -134,20 +140,22 @@ test.describe('the story', () => {
     await expect(history.getByText('Champion', { exact: true }).first()).toBeVisible();
   });
 
-  test('offers a runner-up its run to the final', async ({ page }) => {
+  test('leads with the run of a runner-up to the final', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await stubFall2026(page, FIREBALL);
     const card = await openCard(page, FIREBALL);
-    // A win still leads: over the team that took the title later.
-    await expect(picker(page)).toHaveValue('champions');
-    await picker(page).selectOption({ label: 'The run to the final' });
+    await expect(picker(page)).toHaveValue('final-run');
     await expect(card).toContainText('One game from forcing a reset.');
+    await expect(card).toContainText('They still needed another win for the title.');
     await expect(card.getByRole('listitem')).toHaveText([
-      /Winners Semi-Final: beat Burning Holes & Taking Souls 2–0\./,
-      /Winners Final: lost to Hole Enchilada Dogs 0–2\./,
-      /Losers Final: beat Burning Holes & Taking Souls 2–0\./,
-      /Grand Final: lost to Hole Enchilada Dogs 1–2\./,
+      /Winners Semi-Final: Here for Fireball beat Burning Holes & Taking Souls 2–0\./,
+      /Winners Final: Here for Fireball lost to Hole Enchilada Dogs 0–2\./,
+      /Losers Final: Here for Fireball beat Burning Holes & Taking Souls 2–0\./,
+      /Grand Final: Here for Fireball lost to Hole Enchilada Dogs 1–2\./,
     ]);
+    // The win over the later champions is still there to pick.
+    await picker(page).selectOption({ label: 'Win over the champions' });
+    await expect(card).toContainText('Here for Fireball swept the Recreational champions.');
   });
 
   test('starts the second sentence on line two, on the page and in the picture', async ({
@@ -274,6 +282,24 @@ test.describe('the address', () => {
     await expect(page.getByText('The first win was a sweep.')).toBeVisible();
     await expect(picker(page)).toHaveValue('first-win');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(spot);
+  });
+
+  test('each score opens its own match, also two finals against one team', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await stubFall2026(page, CUZZO);
+    await stubFall2026Series(page);
+    const card = await openCard(page, CUZZO);
+    const address = page.url();
+    for (const [index, final] of ['Grand final', 'Bracket reset'].entries()) {
+      const link = card.getByRole('listitem').nth(index).getByRole('link');
+      await link.press('Enter');
+      const row = page.locator('[data-linked-match]');
+      await expect(row).toContainText(final);
+      await expect(row).toBeFocused();
+      await page.goBack();
+      await expect(link).toBeFocused();
+      expect(page.url()).toBe(address);
+    }
   });
 
   test('opens the team’s path in the bracket, and Back finds the card again', async ({ page }) => {

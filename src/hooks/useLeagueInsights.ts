@@ -1,7 +1,9 @@
 import { useCallback, useMemo } from 'react';
 
+import { useRankingsData } from '@/hooks/rankings/useRankingsData';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { useWeeklyPowerScoreTrends } from '@/hooks/useWeeklyPowerScoreTrends';
+import type { Match, Ranking } from '@/types';
 
 export interface DivisionStrength {
   division: string;
@@ -13,8 +15,11 @@ export interface DivisionStrength {
 
 export interface LeagueOverview {
   totalTeams: number;
-  /** Matches with a winner: a tie is in no team's wins or losses. */
-  decidedMatches: number;
+  /**
+   * Matches with a winner, each counted once: a tie is in no team's wins or
+   * losses. Null when the match list does not hold every result of these teams.
+   */
+  decidedMatches: number | null;
   avgPowerScore: number;
   avgWinPct: number;
   medianPowerScore: number;
@@ -65,6 +70,36 @@ function calculateMedian(values: number[]): number {
   return sorted.length % 2 !== 0 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+/**
+ * How many matches of this season have a winner, from the same matches that the
+ * records are made of. Not the wins and losses added up and halved: a team that
+ * dropped out is not in the list, so its matches would count as a half. A match
+ * against it still counts, and nothing here names it.
+ */
+const countDecided = (
+  matches: readonly Match[] | undefined,
+  teams: readonly Pick<Ranking, 'teamId' | 'wins' | 'losses'>[]
+): number | null => {
+  if (!matches) return null;
+  const decided = new Map(
+    matches
+      .filter(
+        ({ iscompleted, team1Id, team2Id, winnerId }) =>
+          iscompleted && team1Id && team2Id && (winnerId === team1Id || winnerId === team2Id)
+      )
+      .map((match) => [match.id, match])
+  );
+  const played = new Map<string, number>();
+  for (const { team1Id, team2Id } of decided.values()) {
+    for (const id of [team1Id, team2Id]) if (id) played.set(id, (played.get(id) ?? 0) + 1);
+  }
+  // A team with more results than the list holds: the list is not whole.
+  const isWhole = teams.every(
+    ({ teamId, wins, losses }) => (played.get(teamId) ?? 0) >= wins + losses
+  );
+  return isWhole ? decided.size : null;
+};
+
 export function useLeagueInsights(): LeagueInsightsData {
   const {
     rankings,
@@ -72,6 +107,8 @@ export function useLeagueInsights(): LeagueInsightsData {
     error: rankingsError,
     refetch: refetchRankings,
   } = useTeamRankings();
+  // The read that useTeamRankings already makes: one query, no second request.
+  const { latestMatches } = useRankingsData();
   const {
     data: risersData,
     isLoading: isLoadingRisers,
@@ -123,12 +160,11 @@ export function useLeagueInsights(): LeagueInsightsData {
 
     const powerScores = activeTeams.map((r) => r.powerScore);
     const avgPowerScore = powerScores.reduce((s, v) => s + v, 0) / powerScores.length;
-    const decidedMatches = activeTeams.reduce((s, r) => s + r.wins + r.losses, 0) / 2; // each match counted twice
 
     // === Overview ===
     const overview: LeagueOverview = {
       totalTeams: rankings.length,
-      decidedMatches: Math.round(decidedMatches),
+      decidedMatches: countDecided(latestMatches, activeTeams),
       avgPowerScore: Math.round(avgPowerScore * 10) / 10,
       avgWinPct:
         Math.round(
@@ -273,7 +309,7 @@ export function useLeagueInsights(): LeagueInsightsData {
       topPerformers,
       activeTeamIds: activeTeams.map((team) => team.teamId),
     };
-  }, [rankings, risersData, fallersData]);
+  }, [rankings, latestMatches, risersData, fallersData]);
 
   return {
     ...result,

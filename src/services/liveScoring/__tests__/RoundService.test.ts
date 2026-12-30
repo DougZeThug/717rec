@@ -266,7 +266,7 @@ describe('undoRound', () => {
     [
       'round 4 is saved',
       latest({ id: 'round-4', round_number: 4 }),
-      'Round 4 was saved after you asked. Nothing was removed.',
+      'Round 4 was saved. Nothing was removed.',
       false,
     ],
     [
@@ -284,10 +284,15 @@ describe('undoRound', () => {
     [
       'round 3 is gone',
       latest({ id: 'round-2', round_number: 2 }),
-      'Round 3 is already removed.',
+      'Round 3 is already removed. Nothing else was removed.',
       true,
     ],
-    ['no round is left', found(null), 'Round 3 is already removed.', true],
+    [
+      'no round is left',
+      found(null),
+      'Round 3 is already removed. Nothing else was removed.',
+      true,
+    ],
     ['the game is over', latest({}, 'completed'), 'Game 1 has ended. Nothing was removed.', false],
   ])('sends no delete when %s', async (_name, answer, reason, isGone) => {
     const sent = undoRequests(answer);
@@ -308,7 +313,7 @@ describe('undoRound', () => {
 
   // The league had another answer between the read and the delete.
   it.each([
-    ['is gone', null, 'Round 3 is already removed.', true],
+    ['is gone', null, 'Round 3 is already removed. Nothing else was removed.', true],
     [
       'has another score',
       round({ team1_score: 9 }),

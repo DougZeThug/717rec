@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import { uuid } from './helpers/leagueMocks';
@@ -32,6 +32,8 @@ test.use({ viewport: { width: 390, height: 844 } });
 const status = (page: Page) => page.getByTestId('round-status');
 const undoButton = (page: Page) => page.getByRole('button', { name: 'Undo last round' });
 const question = (page: Page) => page.getByRole('alertdialog', { name: 'Undo last round?' });
+/** What the question turns into when something overtakes it. */
+const outcome = (page: Page, name: string) => page.getByRole('alertdialog', { name });
 const yes = (page: Page) => question(page).getByRole('button', { name: 'Undo round' });
 const deletes = (league: League) =>
   league.roundWrites.filter(({ method }) => method === 'DELETE').map(({ url }) => url);
@@ -85,23 +87,20 @@ test.describe('undo is about the round the scorer saw', () => {
 
   test('round 4 arrives while the question is open', async ({ page }) => {
     const league = await open(page);
-    // It grows in; measured half way, everything in it would seem to move.
-    await question(page).evaluate((box) =>
-      Promise.all(box.getAnimations().map((fade) => fade.finished))
-    );
-    const before = await yes(page).boundingBox();
     otherPhoneSaves(league, savedRound(4, 0, 7));
 
-    await expect(question(page).getByRole('status')).toHaveText(
-      'Round 4 was saved after you asked. Nothing was removed. Close this and check the score.'
-    );
-    await expect(question(page)).toContainText('This removes round 3 (6–3) from Game 1.');
-    await expect(yes(page)).toBeDisabled();
-    // The warning has its own room: "Undo round" does not slide under the thumb.
-    expect(await yes(page).boundingBox()).toEqual(before);
+    const saved = outcome(page, 'Round 4 was saved.');
+    await expect(saved).toContainText('Nothing was removed.');
+    await expect(saved).not.toContainText('This removes');
+    await expect(saved.getByRole('button')).toHaveText(['Check score']);
     await page.screenshot({ path: join(SHOTS_DIR, 'undo-stopped-390.png') });
 
-    await question(page).getByRole('button', { name: 'Close' }).click();
+    // To the updated score, by keyboard too: the button has the focus already.
+    await page.keyboard.press('Enter');
+    await expect(saved).toHaveCount(0);
+    await expect(
+      page.getByRole('group', { name: `Game 1 score: ${HOME.name} 8, ${AWAY.name} 11` })
+    ).toBeFocused();
     await undoButton(page).click();
     await expect(question(page)).toContainText('This removes round 4 (0–7) from Game 1.');
     await yes(page).click();
@@ -112,10 +111,10 @@ test.describe('undo is about the round the scorer saw', () => {
   test('round 3 is removed and entered again with the same score', async ({ page }) => {
     const league = await open(page);
     otherPhoneRemoves(league, uuid(903));
-    await expect(question(page).getByRole('status')).toHaveText(/Round 3 is already removed\./);
+    await expect(outcome(page, 'Round 3 is already removed.')).toBeVisible();
     otherPhoneSaves(league, savedRound(3, 6, 3, { id: uuid(913) }));
-    await expect(question(page).getByRole('status')).toHaveText(/Round 3 was entered again\./);
-    await expect(yes(page)).toBeDisabled();
+    await expect(outcome(page, 'Round 3 was entered again.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Undo round' })).toHaveCount(0);
     expect(deletes(league)).toHaveLength(0);
     expect(league.rounds).toHaveLength(3);
   });
@@ -126,9 +125,7 @@ test.describe('undo is about the round the scorer saw', () => {
     await yes(page).click();
 
     await expect(page.getByText('The rounds changed', { exact: true })).toBeVisible();
-    await expect(
-      page.getByText(/Round 4 was saved after you asked\. Nothing was removed\./).first()
-    ).toBeVisible();
+    await expect(page.getByText(/Round 4 was saved\. Nothing was removed\./).first()).toBeVisible();
     await expect(page.getByText('Round 5', { exact: true })).toBeVisible();
     expect(deletes(league)).toHaveLength(0);
     expect(league.rounds).toHaveLength(4);
@@ -150,11 +147,12 @@ test.describe('undo is about the round the scorer saw', () => {
   test('no signal: nothing is sent, now or later', async ({ page, context }) => {
     const league = await open(page);
     await context.setOffline(true);
-    await expect(question(page).getByRole('status')).toHaveText(/^No signal\./);
-    await expect(yes(page)).toBeDisabled();
+    await expect(outcome(page, 'There is no signal.')).toContainText('Nothing was removed.');
     await context.setOffline(false);
-    await expect(yes(page)).toBeEnabled();
     await page.waitForTimeout(500);
+    // The signal is back, and "Undo round" does not come back under the thumb.
+    await expect(outcome(page, 'There is no signal.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Undo round' })).toHaveCount(0);
     expect(deletes(league)).toHaveLength(0);
   });
 
@@ -330,4 +328,145 @@ test.describe('End Game stays where it is', () => {
       expect(league.gameWrites).toHaveLength(0);
     });
   }
+});
+
+/**
+ * The open questions, not the page behind them: at 200% text the page fitted a
+ * 320 px phone while Undo ran 95 px and End Game 132 px past their own edge.
+ */
+test.describe('the open questions fit, and every word can be reached', () => {
+  const setText = (page: Page, size: number, scheme: 'light' | 'dark') =>
+    page.addInitScript(
+      ([percent, theme]) => {
+        localStorage.setItem('theme', theme);
+        addEventListener('DOMContentLoaded', () => {
+          document.documentElement.style.fontSize = percent;
+        });
+      },
+      [`${size}%`, scheme] as const
+    );
+
+  /** Every way the open box can hide something from the reader. */
+  const problems = (box: Locator) =>
+    box.evaluate(async (dialog) => {
+      // It grows in; measured half way, everything in it is smaller.
+      await Promise.all(dialog.getAnimations().map((fade) => fade.finished));
+      const found: string[] = [];
+      if (dialog.scrollWidth > dialog.clientWidth) {
+        found.push(`wider by ${dialog.scrollWidth - dialog.clientWidth}`);
+      }
+      const frame = dialog.getBoundingClientRect();
+      if (frame.left < 0 || frame.right > innerWidth) found.push('past the side of the screen');
+      if (frame.top < 0 || frame.bottom > innerHeight) found.push('past the top or bottom');
+      // Room for the focus outline: 2px wide, 2px out.
+      const edge = 4;
+      for (const part of dialog.querySelectorAll<HTMLElement>('h2, p, button, li span')) {
+        const at = part.getBoundingClientRect();
+        if (!at.width) continue;
+        if (part.scrollWidth > part.clientWidth + 1 && part.clientWidth) {
+          found.push(`cut: ${part.textContent}`);
+        }
+        if (at.left - edge < frame.left || at.right + edge > frame.right) {
+          found.push(`outside: ${part.textContent}`);
+        }
+        if (part.tagName === 'BUTTON') {
+          if (at.height < 44) found.push(`small: ${part.textContent}`);
+          part.scrollIntoView({ block: 'nearest' });
+          const now = part.getBoundingClientRect();
+          if (now.top < frame.top || now.bottom > frame.bottom) {
+            found.push(`not reachable: ${part.textContent}`);
+          }
+        }
+      }
+      dialog.scrollTop = 0;
+      return found;
+    });
+
+  const won = (side: 'HOME' | 'AWAY') =>
+    side === 'HOME'
+      ? [savedRound(1, 12, 0), savedRound(2, 9, 0)]
+      : [savedRound(1, 0, 12), savedRound(2, 0, 9)];
+
+  for (const { width, height } of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 1440, height: 900 },
+  ]) {
+    for (const size of [100, 150, 200]) {
+      const scheme = size === 150 ? 'dark' : 'light';
+      const shot = (page: Page, name: string) =>
+        page.screenshot({ path: join(SHOTS_DIR, `${name}-${width}-${size}.png`) });
+
+      test(`Undo and its outcome at ${width} px, ${size}% text`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await setText(page, size, scheme);
+        const league = await openMatch(page, { rounds: threeRounds(), isLive: true });
+        await expect(page.getByText('Live updates: on')).toBeVisible();
+        await undoButton(page).click();
+        await expect(question(page)).toBeVisible();
+        expect(await problems(question(page))).toEqual([]);
+        await shot(page, 'undo-open');
+
+        otherPhoneSaves(league, savedRound(4, 0, 7));
+        const saved = outcome(page, 'Round 4 was saved.');
+        await expect(saved).toBeVisible();
+        expect(await problems(saved)).toEqual([]);
+        await shot(page, 'undo-overtaken');
+      });
+
+      for (const side of ['HOME', 'AWAY'] as const) {
+        test(`End Game, ${side} won, at ${width} px, ${size}% text`, async ({ page, context }) => {
+          await page.setViewportSize({ width, height });
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await setText(page, size, scheme);
+          await openMatch(page, { rounds: won(side) });
+          await page.getByRole('button', { name: 'End Game 1' }).click();
+          const box = page.getByRole('alertdialog', { name: /^End Game 1\?/ });
+          await expect(box).toContainText('Next: set up Game 2.');
+          expect(await problems(box)).toEqual([]);
+          await shot(page, `end-game-${side}`);
+
+          // The warning has its own room: "End game" does not move under a thumb.
+          const end = box.getByRole('button', { name: 'End game' });
+          const before = await end.boundingBox();
+          await context.setOffline(true);
+          await expect(box.getByRole('status')).toHaveText('Waiting for a signal.');
+          expect(await end.boundingBox()).toEqual(before);
+          expect(await problems(box)).toEqual([]);
+          await shot(page, `end-game-${side}-no-signal`);
+        });
+      }
+    }
+  }
+
+  test('the other phone takes the win back while End Game is asked', async ({ page }) => {
+    const league = await openMatch(page, { rounds: won('HOME'), isLive: true });
+    await expect(page.getByText('Live updates: on')).toBeVisible();
+    await page.getByRole('button', { name: 'End Game 1' }).click();
+    await expect(page.getByRole('alertdialog')).toBeVisible();
+    otherPhoneRemoves(league, uuid(902));
+    await expect(
+      page.getByText('The question to end the game was closed. Check the score.').first()
+    ).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    expect(league.gameWrites).toHaveLength(0);
+  });
+
+  test('Reopen, after the match is decided, at 320 px and 200% text', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await setText(page, 200, 'light');
+    const over = (game: number) =>
+      storedGame(game, {
+        status: 'completed',
+        winner_team_id: AWAY.team_id,
+        team2_score: 21,
+        completed_at: '2026-01-01T00:20:00Z',
+      });
+    await openMatch(page, { games: [over(1), over(2)] });
+    await page.getByRole('button', { name: /^Reopen Game 2/ }).click();
+    const box = page.getByRole('alertdialog', { name: 'Reopen Game 2?' });
+    await expect(box).toBeVisible();
+    expect(await problems(box)).toEqual([]);
+  });
 });

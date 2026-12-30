@@ -104,8 +104,8 @@ describe('useCompareUrlState', () => {
 
   it('opens the match list for the pair of the link only', async () => {
     const user = userEvent.setup();
-    const { address } = open(['/compare?team1=a&team2=b&matches=all']);
-    expect(address()).toBe('/compare?team1=a&team2=b&matches=all');
+    const { address } = open(['/compare?team1=a&team2=b&matches=all&match=m1']);
+    expect(address()).toBe('/compare?team1=a&team2=b&matches=all&match=m1');
 
     await user.click(screen.getByRole('button', { name: 'Cuzzos on the left' }));
     await waitFor(() => expect(address()).toBe('/compare?team1=c&team2=b'));

@@ -14,14 +14,14 @@ interface TicketLive {
   liveProgress: ReadonlyMap<string, LiveProgress>;
   /** Which match gets the one prominent action. */
   focus: TicketFocus;
-  /** A match of the night is being scored now. */
-  isInPlay: boolean;
+  /** The one owed match whose report gets the colour, when no other action has it. */
+  leadReportId: string | null;
   /** Final matches scored here: their result opens the recorded games. */
   liveScoredIds: ReadonlySet<string>;
   /** Set when live scores could not be read and a match here may already be over. */
   failedCheck: LiveCheck | null;
-  /** The first read of the live scores is still out: ask for no report yet. */
-  isChecking: boolean;
+  /** The matches with an answer about live scores. Ask for no report of another one. */
+  checkedIds: ReadonlySet<string>;
 }
 
 /**
@@ -36,7 +36,7 @@ export const useTicketLive = (
   overdue: Match[] = NO_MATCHES
 ): TicketLive => {
   const openMatches = [...matches, ...overdue].filter(isMatchOpenForScoring);
-  const { liveProgress, failedCheck, isKnown, isChecking } = useLiveProgressCheck(
+  const { liveProgress, failedCheck, isKnown, checkedIds } = useLiveProgressCheck(
     openMatches.map((match) => match.id)
   );
   const { liveScoredIds } = useLiveScoredMatchIds(
@@ -53,15 +53,17 @@ export const useTicketLive = (
     liveProgress,
     isLiveKnown: isKnown,
   });
+  // One coloured action on a card: Resume, then the next match to play, then a
+  // report. With two reports owed, neither is ahead of the other.
+  const toReport = overdue.filter(({ id }) => !liveProgress.get(id)?.isDecided);
+  const isFree = isKnown && focus.primaryId === null && focus.conflictIds.length === 0;
   return {
     liveProgress,
     focus,
-    isInPlay:
-      focus.conflictIds.length > 0 ||
-      (focus.primaryId !== null && liveProgress.has(focus.primaryId)),
+    leadReportId: isFree && toReport.length === 1 ? toReport[0].id : null,
     liveScoredIds,
     // A match on a night still to come cannot be over.
     failedCheck: openMatches.some((match) => hasNightCome(match.date)) ? failedCheck : null,
-    isChecking,
+    checkedIds,
   };
 };

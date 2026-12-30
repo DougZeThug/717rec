@@ -18,6 +18,7 @@ vi.mock('../useLiveProgress', () => ({
       liveProgress: mocks.progress,
       failedCheck: mocks.failed ? { retry: vi.fn(), isRetrying: false } : null,
       isKnown: mocks.isKnown && !mocks.failed,
+      checkedIds: new Set(mocks.isKnown && !mocks.failed ? ids : []),
     };
   },
 }));
@@ -54,7 +55,7 @@ describe('useTicketLive', () => {
     expect(mocks.progressIds).toEqual([]);
     expect(night).toMatchObject({
       failedCheck: null,
-      isInPlay: false,
+      leadReportId: null,
       focus: { primaryId: null, upNextId: null, conflictIds: [] },
     });
   });
@@ -62,14 +63,12 @@ describe('useTicketLive', () => {
   it('names the first match to play tonight, which is not in play yet', () => {
     const night = read([match('m1'), match('m2')]);
     expect(night.focus).toMatchObject({ primaryId: 'm1', upNextId: 'm1' });
-    expect(night.isInPlay).toBe(false);
   });
 
   it('puts a live match first, whatever its time', () => {
     mocks.progress = new Map([['m2', started]]);
     const night = read([match('m1'), match('m2')]);
     expect(night.focus).toMatchObject({ primaryId: 'm2', upNextId: null });
-    expect(night.isInPlay).toBe(true);
   });
 
   it('asks which one when two are live', () => {
@@ -79,7 +78,6 @@ describe('useTicketLive', () => {
     ]);
     const night = read([match('m1'), match('m2')]);
     expect(night.focus).toMatchObject({ primaryId: null, conflictIds: ['m1', 'm2'] });
-    expect(night.isInPlay).toBe(true);
   });
 
   // At 11:00 AM on Friday the 7:00 match is 16 hours old, and the 8:30 one is not.
@@ -93,7 +91,6 @@ describe('useTicketLive', () => {
       mocks.progress = new Map([['early', started]]);
       const night = read([late], [lastWeek, early]);
       expect(night.focus).toMatchObject({ primaryId: 'early', upNextId: null });
-      expect(night.isInPlay).toBe(true);
     });
 
     it('is part of the question when both are being scored', () => {
@@ -111,7 +108,6 @@ describe('useTicketLive', () => {
       ]);
       const night = read([], [early, late]);
       expect(night.focus).toEqual({ primaryId: null, upNextId: null, conflictIds: [] });
-      expect(night.isInPlay).toBe(false);
     });
 
     it('is never next, and a match left open last week does not hold tonight back', () => {
@@ -120,6 +116,24 @@ describe('useTicketLive', () => {
         primaryId: 'late',
         upNextId: 'late',
       });
+    });
+  });
+
+  describe('the report that gets the colour', () => {
+    const owed = match('owed', { date: '2026-12-11T00:00:00.000Z' });
+    it('is the only owed one, when no match of the night comes first', () => {
+      expect(read([], [owed]).leadReportId).toBe('owed');
+      expect(read([match('m1', { date: NEXT_WEEK })], [owed]).leadReportId).toBe('owed');
+      expect(read([match('m1')], [owed]).leadReportId).toBeNull();
+    });
+
+    it('is none while a match is in play, with two owed, or before the answer', () => {
+      mocks.progress = new Map([['m1', started]]);
+      expect(read([match('m1')], [owed]).leadReportId).toBeNull();
+      mocks.progress = new Map();
+      expect(read([], [owed, { ...owed, id: 'owed-2' }]).leadReportId).toBeNull();
+      mocks.isKnown = false;
+      expect(read([], [owed]).leadReportId).toBeNull();
     });
   });
 

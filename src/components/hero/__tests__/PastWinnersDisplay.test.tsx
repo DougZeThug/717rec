@@ -123,6 +123,37 @@ describe('PastWinnersDisplay', () => {
     expect(screen.getByText('A & B')).toHaveClass('text-[36px]', 'md:text-[40px]');
   });
 
+  it('gives two pairs in first place the same type', () => {
+    render(
+      <PastWinnersDisplay
+        pastWinners={[
+          {
+            week: 3,
+            winners: [
+              { place: 1, names: 'Max & Sam' },
+              { place: 1, names: 'Jo & Pat' },
+              { place: 3, names: 'Lee & Kim' },
+            ],
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText('Max & Sam')).toHaveClass('paper-display');
+    expect(screen.getByText('Jo & Pat')).toHaveClass('paper-display');
+    expect(screen.getByText('Lee & Kim')).not.toHaveClass('paper-display');
+    expect(screen.getAllByText('1st place')).toHaveLength(2);
+  });
+
+  it('is one plain list when the title of the card names the winners', () => {
+    render(
+      <PastWinnersDisplay pastWinners={[week(1, 'A & B'), week(2, 'C & D', 'E & F')]} isTold />
+    );
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Past winners');
+    expect(listedWeeks()).toEqual(['Week 2', 'Week 1']);
+    expect(screen.getByText('C & D')).not.toHaveClass('paper-display');
+    expect(screen.getByText('E & F')).toBeInTheDocument();
+  });
+
   // The week label was 11px, under the 12px floor for text a reader needs.
   it('draws the labels at 12px', () => {
     render(<PastWinnersDisplay pastWinners={[week(1, 'A & B'), week(2, 'C & D')]} />);

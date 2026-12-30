@@ -5,6 +5,7 @@ import { formatOrdinal } from '@/utils/percentileUtils';
 
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
 import type { MomentInput } from './moments';
+import { bracketDenies, seasonMatches } from './trustBracket';
 import {
   canTell,
   capital,
@@ -22,8 +23,9 @@ import {
   titleName,
 } from './words';
 
-export const FORCED_RESET = 'Forced the reset';
-const WON_TITLE = 'Won the title';
+/** What a win was worth. It stands after "Won 2–0", so it is always this team's. */
+export const FORCED_RESET = 'to force a reset';
+const WON_TITLE = 'for the title';
 
 /** A stored place other than first says the flag may be wrong. */
 const isConfirmed = ({ isChampion, playoffRank }: CardSeason): boolean =>
@@ -53,8 +55,15 @@ const countTitles = ({ source, season }: MomentInput) => {
     inTier,
     isOnlyTier: inTier === titles.length,
     // An earlier title in a division nobody stored may belong to the count, and
-    // one beside another stored place may be no title.
-    canCount: titles.every((other) => tierOf(other.divisionName) !== null && isConfirmed(other)),
+    // one beside another stored place, or one that its own results deny, may be
+    // no title.
+    canCount: titles.every(
+      (other) =>
+        tierOf(other.divisionName) !== null &&
+        isConfirmed(other) &&
+        !other.isTitleInDoubt &&
+        !bracketDenies(other, seasonMatches(source, other.id))
+    ),
   };
 };
 
@@ -95,7 +104,12 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
   if (!tier) return [];
   const { inTier, isOnlyTier, canCount } = countTitles(input);
   const title = titleName(source, season.divisionName);
-  const shared = { key: 'title', label: 'The title', treatment: 'title' as const };
+  const shared = {
+    key: 'title',
+    label: 'The title',
+    treatment: 'title',
+    evidence: 'title',
+  } as const;
   const scope = isOnlyTier ? '' : `${TIER_NAMES[tier]} `;
   const nth = inTier === 1 ? `a first ${scope}title` : `${scope}title No. ${inTier}`;
   const prize = canCount ? nth : 'the title';
@@ -118,7 +132,7 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
         line: `Two finals for ${prize}.`,
         share: `Two ${isSweep(first) && isSweep(last) ? 'sweeps of' : 'wins over'} ${first.opponentName}.`,
         matchIds: [first.id, last.id],
-        roles: { [first.id]: FORCED_RESET, [last.id]: WON_TITLE },
+        prizes: { [first.id]: FORCED_RESET, [last.id]: WON_TITLE },
         link: bracketLink(input, first),
       },
     ];
@@ -175,7 +189,7 @@ const readUnbeatenRun = ({ matches }: MomentInput): Shown[] | null => {
  * must be stored for the whole bracket: a guess from the standings is no seed.
  */
 const findSeedRun = (input: MomentInput): SeasonCardOption[] => {
-  const { source, teamId, teamName, matches } = input;
+  const { source, teamId } = input;
   const run = readUnbeatenRun(input);
   const seeds = source.brackets[run?.[0].playoff?.bracketId ?? '']?.seeds ?? {};
   const seed = seeds[teamId];
@@ -183,30 +197,20 @@ const findSeedRun = (input: MomentInput): SeasonCardOption[] => {
   if (!run || !isKnown || !seed || seed * 2 <= Object.keys(seeds).length) return [];
 
   const final = run[run.length - 1];
-  const count = (result: string) =>
-    matches.filter((match) => !match.playoff && match.result === result).length;
-  const played = count('W') + count('L') > 0;
-  const lost = run.reduce((sum, match) => sum + match.games[1], 0);
-  const wonAll = `won ${run.length === 2 ? 'both' : `all ${inWords(run.length)}`} playoff matches`;
-  const games =
-    lost === 0 ? 'did not lose a game' : `lost ${inWords(lost)} game${lost === 1 ? '' : 's'}`;
-  const seedOf = (match: Shown) => `No. ${seeds[match.opponentId]} seed`;
   return [
     {
       key: 'title-seed',
       label: 'The run from a low seed',
       headline: `Seeded ${placeInWords(seed)}. Finished first.`,
-      text: `${teamName} ${played ? `went ${count('W')}–${count('L')} in the regular season, then ` : ''}${wonAll}. They ${games} there.`,
+      // The whole story in one line: the record and every score stand under it.
+      text: runInWords(run),
       share: runInWords(run),
       line: `Seeded ${placeInWords(seed)}. ${runInWords(run)}`,
       treatment: 'title',
+      evidence: 'title',
       matchIds: run.map((match) => match.id),
-      roles: Object.fromEntries(
-        run.map((match) => [
-          match.id,
-          match === final ? `${seedOf(match)}. ${WON_TITLE}` : seedOf(match),
-        ])
-      ),
+      prizes: { [final.id]: WON_TITLE },
+      seeds,
       deciderId: final.id,
       link: bracketLink(input, final),
     },
@@ -252,8 +256,9 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
     line: swept,
     text: `${they} swept ${teamName} ${isOneNight ? `on ${day(before[0])}` : 'in the regular season'}. In the playoffs, ${teamName} beat them ${all} to win ${titleName(source, season.divisionName)}.`,
     treatment: 'title' as const,
+    evidence: 'title' as const,
     matchIds: told.map((match) => match.id),
-    roles: { [final.id]: WON_TITLE },
+    prizes: { [final.id]: WON_TITLE },
     // The teams it was won against: with another one, it is another story.
     event: [...beaten.keys()].map(shortId).sort().join('-'),
     link: bracketLink(input, final),

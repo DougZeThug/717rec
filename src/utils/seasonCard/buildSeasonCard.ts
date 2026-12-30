@@ -8,6 +8,7 @@ import { compareMatchesHref } from '@/utils/compareLinks';
 import { bracketRoundName } from '@/utils/playoffs/roundName';
 import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
 
+import { chooseLead, type Evidence } from './chooseLead';
 import { findMoments } from './moments';
 import { recordOf, seasonMatches, trustBracket } from './trustBracket';
 
@@ -27,6 +28,8 @@ export interface NamedMatch extends CardMatch {
   opponentLogoUrl: string | null;
   /** What the bracket page calls this round, or null when that is not certain. */
   roundName: string | null;
+  /** This match in the list of the two teams, or null when Compare cannot show both. */
+  matchHref: string | null;
 }
 
 export interface SeasonCardOption {
@@ -44,12 +47,16 @@ export interface SeasonCardOption {
   share?: string;
   /** The title in one line, for a list of champions that names the team already. */
   line?: string;
+  /** What kind of story it is, for the choice of the first one. None: it never leads. */
+  evidence?: Evidence;
   /** How the results are drawn: in order, as scores, or as a title. */
   treatment: 'strip' | 'ledger' | 'title';
   /** The matches the headline is about. */
   matchIds: string[];
-  /** What stands beside a match, by match id: "Forced the reset", "No. 2 seed". */
-  roles?: Record<string, string>;
+  /** What a win was worth, by match id: "to force a reset", "for the title". */
+  prizes?: Record<string, string>;
+  /** The seeds of the opponents, by team id, when the story is about seeds. */
+  seeds?: Record<string, number>;
   /** The match that decided the story: its score is printed in orange. */
   deciderId?: string;
   /**
@@ -78,6 +85,8 @@ export interface SeasonCard {
   matches: NamedMatch[];
   /** Never empty: the plain record is always one of them. */
   options: SeasonCardOption[];
+  /** The key of the one the card opens with when its address names none. */
+  lead: string;
 }
 
 export type SeasonCardResult =
@@ -157,6 +166,9 @@ export const buildSeasonCard = (
   const teamName = nameOf(teamId);
   if (!teamName) return { kind: 'none' };
 
+  const hasCompare = (opponentId: string) =>
+    Boolean(today.get(teamId)?.isListed && today.get(opponentId)?.isListed);
+
   const mine = seasonMatches(source, season.id);
   // A row that is missing, or stored twice, would print a false pattern.
   const { addsUp, isDisputed, ...trusted } = trustBracket(source, season, mine);
@@ -165,7 +177,9 @@ export const buildSeasonCard = (
     const opponentName = id && !source.droppedOut.includes(id) ? nameOf(id) : null;
     const opponentLogoUrl = opponentName ? (today.get(id ?? '')?.logoUrl ?? null) : null;
     const roundName = roundNameOf(match, mine, source.brackets);
-    return { ...match, opponentName, opponentLogoUrl, roundName };
+    const matchHref =
+      id && opponentName && hasCompare(id) ? compareMatchesHref(teamId, id, match.id) : null;
+    return { ...match, opponentName, opponentLogoUrl, roundName, matchHref };
   });
   const playoffs = matches.filter((match) => match.playoff);
   const parts = addsUp
@@ -177,7 +191,7 @@ export const buildSeasonCard = (
   const total = asText({ wins: season.matchWins, losses: season.matchLosses });
 
   const compareLink = (opponentId: string) =>
-    today.get(teamId)?.isListed && today.get(opponentId)?.isListed
+    hasCompare(opponentId)
       ? {
           label: `Every match with ${nameOf(opponentId)}`,
           to: compareMatchesHref(teamId, opponentId),
@@ -233,6 +247,8 @@ export const buildSeasonCard = (
     }));
 
   const now = today.get(teamId)?.name.trim() ?? null;
+  const options =
+    moments.length > 0 ? [...moments, ...notes, record, ...plain] : [record, ...plain, ...notes];
   return {
     kind: 'card',
     card: {
@@ -246,7 +262,8 @@ export const buildSeasonCard = (
       parts,
       total,
       matches,
-      options: moments.length > 0 ? [...moments, ...notes, record] : [record, ...plain, ...notes],
+      options,
+      lead: chooseLead(options),
     },
   };
 };

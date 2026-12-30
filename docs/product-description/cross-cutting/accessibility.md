@@ -386,7 +386,8 @@ or sent anywhere.
 - **The app opens in dark mode on a device set to light**, because system
   preference is switched off.
 - **Back and forward move focus only to the link the reader pressed to leave the
-  page.** When the reader left by a button, focus is not moved.
+  page**, also after a reload on the page in between (2026-12-29). When the reader left by a
+  button, focus is not moved.
 - **Skeleton placeholders are silent** while spinners are announced, so whether a
   reader is told the page is loading depends on which placeholder that page uses.
 - **The hamburger menu does not trap focus.** That is deliberate: it is a

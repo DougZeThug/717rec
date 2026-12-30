@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 
 import type { Team } from '@/types';
-import { MATCHES_PARAM } from '@/utils/compareLinks';
+import { dropMatchesParams } from '@/utils/compareLinks';
 
 /**
  * The team an address names, or null. An id that matches no listed team is an
@@ -21,7 +21,7 @@ const withPair = (
   params.delete('team1');
   params.delete('team2');
   // The open match list belongs to the pair of the link, not to the next one.
-  params.delete(MATCHES_PARAM);
+  dropMatchesParams(params);
   if (team1) params.set('team1', team1.id);
   if (team2) params.set('team2', team2.id);
   return params;

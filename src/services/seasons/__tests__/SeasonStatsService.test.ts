@@ -9,6 +9,13 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 vi.mock('@/utils/logger', () => ({ errorLog: vi.fn(), warnLog: vi.fn(), dbLog: vi.fn() }));
 
+const fetchSources = vi.hoisted(() => vi.fn());
+vi.mock('@/services/seasonCard/fetchChampionCardSources', () => ({
+  fetchChampionCardSources: (...args: unknown[]) => fetchSources(...args) as unknown,
+}));
+
+import type { CardMatch, SeasonCardSource } from '@/types/seasonCard';
+
 import { SeasonStatsService } from '../SeasonStatsService';
 
 const dbError = { message: 'nope', code: '42P01', details: null, hint: null };
@@ -79,6 +86,102 @@ describe('SeasonStatsService.fetchSeasonStatsForAccordion', () => {
     const result = await SeasonStatsService.fetchSeasonStatsForAccordion('s1');
     expect(result.every((r) => r.unplaced_playoff_record === null)).toBe(true);
     expect(mockFrom).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a stored title and the finals', () => {
+    const champion = { ...row('a', 1), champion: true, match_wins: 5, match_losses: 1 };
+    const second = { ...row('b', 2), runner_up: true, match_wins: 4, match_losses: 2 };
+    const final = (winner: string, loser: string, format = 'Double Elimination') => ({
+      ...match(winner, loser),
+      match_type: 'finals',
+      brackets: { season_id: 's1', format },
+    });
+    /** The team's own results: lost once, came back, won the first final, then this one. */
+    const results = (deciding: 'W' | 'L'): SeasonCardSource => {
+      const season = {
+        id: 's1',
+        name: 'Fall 2026',
+        startDate: '2026-09-03',
+        isOver: true,
+        divisionName: 'Competitive',
+        matchWins: 5,
+        matchLosses: 1,
+        playoffRank: 1,
+        isChampion: true,
+        isRunnerUp: false,
+      };
+      const road: [string, number, CardMatch['result']][] = [
+        ['winners', 1, 'W'],
+        ['winners', 2, 'L'],
+        ['losers', 2, 'W'],
+        ['losers', 3, 'W'],
+        ['finals', 1, 'W'],
+        ['finals', 2, deciding],
+      ];
+      return {
+        seasons: [season],
+        season,
+        matches: road.map(([group, round, result]) => ({
+          id: `${group}${round}`,
+          seasonId: 's1',
+          opponentId: 'b',
+          result,
+          games: null,
+          date: null,
+          playoff: { group, round, position: 1, isFinal: group === 'finals', bracketId: 'b1' },
+        })),
+        brackets: {},
+        champions: {},
+        droppedOut: [],
+        editions: [],
+      };
+    };
+    const load = async (finals: unknown[], rows: unknown[] = [champion, second]) => {
+      setup(rows, { data: finals, error: null });
+      return SeasonStatsService.fetchSeasonStatsForAccordion('s1');
+    };
+
+    it('reads nothing more while the last final agrees', async () => {
+      const [first] = await load([final('b', 'a'), final('a', 'b')]);
+      expect(first).toMatchObject({ champion: true, denied_place_record: null });
+      expect(fetchSources).not.toHaveBeenCalled();
+      expect(mockFrom).toHaveBeenCalledTimes(2);
+    });
+
+    it('marks the title that the results deny, and leaves the stored row for the editor', async () => {
+      fetchSources.mockResolvedValue({ a: results('L') });
+      const [first, runnerUp] = await load(
+        [final('a', 'b'), final('b', 'a')],
+        [champion, row('b', 2)]
+      );
+      expect(fetchSources).toHaveBeenCalledWith('s1', ['a']);
+      expect(first).toMatchObject({
+        champion: true,
+        playoff_rank: 1,
+        denied_place_record: { wins: 4, losses: 2 },
+      });
+      // Nobody else is named champion.
+      expect(runnerUp).toMatchObject({ champion: false, denied_place_record: null });
+    });
+
+    it('believes the title when the team’s own results still hold it', async () => {
+      fetchSources.mockResolvedValue({ a: results('W') });
+      const [first] = await load([final('b', 'a')], [champion]);
+      expect(first.denied_place_record).toBeNull();
+    });
+
+    it.each([
+      ['a third-place match', [final('b', 'a', 'Single Elimination')], champion],
+      [
+        'open playoffs',
+        [final('b', 'a')],
+        { ...champion, seasons: { is_archived: true, is_active: false, playoffs_active: true } },
+      ],
+    ])('doubts nothing from %s', async (_name, finals, stored) => {
+      const [first] = await load(finals, [stored]);
+      expect(first.denied_place_record).toBeNull();
+      expect(fetchSources).not.toHaveBeenCalled();
+    });
   });
 
   it('throws when the matches cannot be read', async () => {

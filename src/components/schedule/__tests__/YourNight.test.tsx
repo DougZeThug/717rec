@@ -24,11 +24,11 @@ const liveProgress = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgressCheck: () => ({
+  useLiveProgressCheck: (ids: string[]) => ({
     liveProgress: liveProgress.byId,
     failedCheck: liveProgress.failed ? { retry: liveProgress.retry, isRetrying: false } : null,
     isKnown: !liveProgress.failed && !liveProgress.isChecking,
-    isChecking: liveProgress.isChecking,
+    checkedIds: new Set(liveProgress.failed || liveProgress.isChecking ? [] : ids),
   }),
 }));
 const withGames = vi.hoisted(() => ({ ids: new Set<string>() }));

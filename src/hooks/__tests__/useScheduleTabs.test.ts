@@ -1,6 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { noteLeftTab, readLeftTab } from '@/utils/schedule/leftTab';
+
 import { useScheduleTabs } from '../useScheduleTabs';
 
 // Today is Tuesday 2026-11-10 in these tests. Last Thursday is 2026-11-05.
@@ -37,6 +39,8 @@ describe('useScheduleTabs', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(TODAY);
     sessionStorage.clear();
+    // Every test in a file shares one entry of the browser history.
+    window.history.replaceState(null, '');
   });
 
   afterEach(() => {
@@ -274,6 +278,48 @@ describe('useScheduleTabs', () => {
 
     it('picks for the night as usual when no tab was stored', () => {
       const { result } = renderTabs({ isReturning: true });
+      expect(result.current.activeTab).toBe('completed');
+    });
+
+    // A typed address or a link from outside: the router gives it no key of its own.
+    it('keeps the tab the reader tapped on a page a direct link opened', () => {
+      const first = renderTabs({ night: EMPTY });
+      expect(first.result.current.activeTab).toBe('timeslots');
+      act(() => first.result.current.handleTabChange('completed'));
+      first.unmount();
+      // A later visit left another tab in the session.
+      sessionStorage.setItem('scheduleActiveTab', 'upcoming');
+
+      const back = renderTabs({ night: EMPTY });
+      expect(back.result.current.activeTab).toBe('completed');
+    });
+
+    it('notes no tab of its own choice there, so a reload picks anew', () => {
+      renderTabs({});
+      expect(readLeftTab()).toBeNull();
+    });
+
+    it('notes the tab again when a tidied address makes a new entry', () => {
+      const { result, rerender } = renderTabs({ entryKey: 'one' });
+      act(() => result.current.handleTabChange('upcoming'));
+      window.history.replaceState({ key: 'two' }, '');
+      rerender({ ...baseProps, entryKey: 'two' });
+      expect(readLeftTab()).toBe('upcoming');
+    });
+
+    it('takes the tab of each entry on Back between two nights of the open page', () => {
+      const { result, rerender } = renderTabs({ entryKey: 'two', nightKey: TWO_WEEKS_AGO });
+      expect(result.current.activeTab).toBe('completed');
+
+      window.history.replaceState(null, '');
+      noteLeftTab('timeslots');
+      const back = { ...baseProps, entryKey: 'one', isReturning: true };
+      rerender({ ...back, nightKey: TWO_WEEKS_AGO });
+      rerender(back);
+      expect(result.current.activeTab).toBe('timeslots');
+
+      // Another night by hand follows the usual rule again.
+      rerender({ ...back, nightKey: TONIGHT, hasSlots: false, pickedByHand: true });
       expect(result.current.activeTab).toBe('completed');
     });
   });

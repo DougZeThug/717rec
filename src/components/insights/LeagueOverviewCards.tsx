@@ -23,7 +23,8 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
         iconColor="text-muted-foreground"
         iconBgColor=""
         title="Decided Matches"
-        value={overview.decidedMatches}
+        value={overview.decidedMatches ?? '—'}
+        description={overview.decidedMatches === null ? 'Some results missing' : undefined}
       />
       <SummaryCard
         icon={BarChart3}

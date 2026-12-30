@@ -176,7 +176,12 @@ on [Insights](../stats/insights.md#the-lead-story) uses it. While that list is o
 is part of the address: a press on the other team's name, then Back, finds the list
 open again with the same filter, the same totals and the focus on that name. Closing
 the list takes `matches` out of the address, and the page is ordinary Compare. So does
-another choice of teams. The number of decided matches opens the list as before, and
+another choice of teams. The link can also name one match by its id (`&match=`,
+2026-12-29). Then that row has an orange bar and the words "The match
+you opened", the list stands at it, and it has the focus. A result on
+[History](../history/past-seasons.md) and a score on a season card use this, so the right
+match shows also when two teams met twice in one night. When the list does not hold the
+match, it says "The match you opened is not in this list." The number of decided matches opens the list as before, and
 that list is not in the address.
 
 **On a phone.** The dropdowns stack. On the ticket each team keeps its own side
@@ -229,6 +234,9 @@ button that opened it.
   not loaded", and says "This record could not be loaded. It does not mean the
   teams have never played." Until B-73 both reasons read the same, so a failed
   read told two teams with a long history that they had never met.
+- **Two teams that only tied have no decided match, and the tie can still be opened
+  (2026-12-29).** The ticket reads "No series yet". A link to that one match opens the match
+  list with the tie marked. A link to all the matches opens no list.
 - **Match Record, Playoff Record and the three division records are compared on
   win percentage.** 2-0 in the playoffs is marked ahead of 3-9. A team with no games
   in a division tier rates 0 on that row, so it never wins it, and two records

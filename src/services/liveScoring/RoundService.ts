@@ -8,7 +8,12 @@ import {
 import { validateBreakdown } from '@/utils/liveScoring/bagBreakdown';
 import { isValidRoundScore } from '@/utils/liveScoring/scoring';
 import type { BagBreakdown } from '@/utils/liveScoring/types';
-import { readStaleUndo, type RoundIdentity, type UndoTarget } from '@/utils/liveScoring/undoRound';
+import {
+  readStaleUndo,
+  type RoundIdentity,
+  staleReason,
+  type UndoTarget,
+} from '@/utils/liveScoring/undoRound';
 type MatchRoundRow = Tables<'match_rounds'>;
 import { supabase } from '@/integrations/supabase/client';
 
@@ -36,7 +41,7 @@ const UNDO_LIMIT_MS = 5000;
 
 const refuseStale = (target: UndoTarget, latest: RoundIdentity | null): void => {
   const stale = readStaleUndo(target, latest);
-  if (stale) throw new StaleRoundError(stale.reason, stale.isGone);
+  if (stale) throw new StaleRoundError(staleReason(stale), stale.isGone);
 };
 
 export const RoundService = {

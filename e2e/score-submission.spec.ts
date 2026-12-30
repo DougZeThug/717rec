@@ -38,6 +38,12 @@ test.describe('score submission workflow', () => {
       await route.fulfill(jsonResponse([]));
     });
 
+    // The form reads its match once more before it sends: no result yet.
+    await page.route('**/rest/v1/matches?**', async (route) => {
+      const { team1_id, team2_id } = pendingMatch;
+      await route.fulfill(jsonResponse([{ team1_id, team2_id, iscompleted: false }]));
+    });
+
     await page.route(/\/functions\/v1\//, async (route) => {
       await route.fulfill(jsonResponse({ ok: true }));
     });

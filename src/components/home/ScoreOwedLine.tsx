@@ -8,6 +8,7 @@ import { useReportsInReview } from '@/hooks/useReportsInReview';
 import { cn } from '@/lib/utils';
 import {
   AWAITING_CONFIRMATION,
+  CHECKING_SCORE,
   formatGameWins,
   type LiveProgress,
 } from '@/utils/liveScoring/liveProgress';
@@ -34,13 +35,14 @@ const toReportMatch = ({ match, opponent }: MatchWithOpponent, myTeam: TeamInfo)
 
 /** What the line says about the match: a report this reader sent keeps its own words. */
 const owedWords = (
-  { sent, unchecked }: { sent: boolean; unchecked: boolean },
+  { sent, unchecked, isChecking }: Record<'sent' | 'unchecked' | 'isChecking', boolean>,
   live: LiveProgress | undefined,
   games: string
 ) => {
   if (sent) return 'Sent for review';
   if (live?.isDecided) return `${games} · ${AWAITING_CONFIRMATION}`;
-  return unchecked ? 'Not checked' : 'Score owed';
+  if (unchecked) return 'Not checked';
+  return isChecking ? CHECKING_SCORE : 'Score owed';
 };
 
 /** Where live scoring stands, on the link to it. */
@@ -55,15 +57,16 @@ interface ScoreOwedLineProps {
   liveProgress?: LiveProgress;
   /** Live scoring gave no answer, so the match may be decided: ask for no report. */
   unchecked: boolean;
-  /** Live scoring has not answered yet: the report button's place is held, empty. */
+  /** Live scoring has not answered for this match yet: the button's place is held, empty. */
   isChecking: boolean;
-  /** A match is being scored now: the report stays, as an outline beside Resume. */
-  isQuiet: boolean;
+  /** No other action on the card comes first: the report gets the colour. */
+  isLead: boolean;
 }
 
 /**
  * One past match still waiting for a score: the report form for a final score,
- * and a link to live scoring. A match that live scoring already decided is not
+ * and a link to live scoring. No report is offered before live scoring has
+ * answered for this very match. A match that it already decided is not
  * owed: it waits for an admin, so it offers its games and no report. Shown only
  * to someone who may score it. Home's "Your matches" and the Schedule's "Your
  * night" both print it, so an old match says the same on both pages.
@@ -74,7 +77,7 @@ export const ScoreOwedLine: React.FC<ScoreOwedLineProps> = ({
   liveProgress,
   unchecked,
   isChecking,
-  isQuiet,
+  isLead,
 }) => {
   const { match, opponent } = matchInfo;
   const { canScore } = useCanScoreMatch({
@@ -97,7 +100,7 @@ export const ScoreOwedLine: React.FC<ScoreOwedLineProps> = ({
     // phone the two actions go under it, as one row.
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-l-4 border-t-paper-ink border-l-paper-orange px-3 py-2 text-[13px] text-paper-ink dark:border-t-paper-cream/60 dark:text-paper-cream">
       <span className="min-w-0 break-words">
-        {owedWords({ sent, unchecked }, liveProgress, games)} ·{' '}
+        {owedWords({ sent, unchecked, isChecking }, liveProgress, games)} ·{' '}
         <SpokenDate printed={shortDate} spoken={spokenDate} /> vs {opponent.name}
       </span>
       <div className="flex items-center gap-2">
@@ -107,9 +110,10 @@ export const ScoreOwedLine: React.FC<ScoreOwedLineProps> = ({
           hidden={mayBeOver && !sent}
           label="Report final"
           matchName={matchName}
-          variant={isQuiet ? 'outline' : 'default'}
-          // Held, not left out: the link beside it must not move under a thumb.
-          className={cn('text-xs', isChecking && !sent && 'invisible')}
+          variant={isLead ? 'default' : 'outline'}
+          isChecking={isChecking}
+          asMember
+          className="text-xs"
         />
         <Link
           to={`/matches/${match.id}/live`}

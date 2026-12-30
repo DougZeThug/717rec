@@ -1,29 +1,35 @@
-import type { CardSeason, SeasonCardSource } from '@/types/seasonCard';
+import type { CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
 
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
 import { findFinalRun } from './finalRun';
+import { findPatterns, findTurns } from './seasonPatterns';
 import { findTitleMoments } from './titleMoments';
+import { recordOf } from './trustBracket';
 import {
   canTell,
   capital,
   day,
+  hasKnownPlace,
   inWords,
   isSweep,
   list,
+  MIN_LOSSES_BEFORE_WIN,
   nightOf,
+  openingLosses,
   score,
   shortId,
   type Shown,
   soleTier,
+  tierOf,
   titleName,
   wentThree,
   when,
 } from './words';
 
-/** Fewer losses than this before a first win is an ordinary start. */
-const MIN_LOSSES_BEFORE_WIN = 3;
 /** Fewer matches than this that went to Game 3 is one night's luck. */
 const MIN_GAME_THREES = 3;
+/** Most nights have two matches: to win this many on one night is rare. */
+const MIN_BIG_NIGHT = 3;
 
 export interface MomentInput {
   source: SeasonCardSource;
@@ -52,6 +58,7 @@ const findGameThrees = ({ matches }: MomentInput): SeasonCardOption[] => {
       text: 'In the regular season.',
       share: 'In the regular season.',
       treatment: 'ledger',
+      evidence: 'pattern',
       matchIds: threes.map((match) => match.id),
       link: null,
     },
@@ -64,15 +71,6 @@ const laterTitle = (source: SeasonCardSource, match: Shown): string =>
     ? ` ${match.opponentName} went on to win ${titleName(source, source.champions[match.opponentId])}.`
     : '';
 
-/**
- * True when the stored times say which regular-season match this one was. A
- * match with no date, or two at one time, leave the order open.
- */
-export const hasKnownPlace = (matches: readonly NamedMatch[], match: NamedMatch): boolean => {
-  const dates = matches.filter((other) => !other.playoff).map((other) => other.date);
-  return !dates.includes(null) && dates.filter((date) => date === match.date).length === 1;
-};
-
 /** The first win, when it came after a run of losses at the start. */
 const findFirstWin = ({
   source,
@@ -80,16 +78,16 @@ const findFirstWin = ({
   matches,
   compareLink,
 }: MomentInput): SeasonCardOption[] => {
-  const index = matches.findIndex((match) => match.result !== 'L');
+  const index = openingLosses(matches);
   const match = matches[index];
-  if (index < MIN_LOSSES_BEFORE_WIN || match.result !== 'W' || match.playoff) return [];
-  if (!canTell(match) || !hasKnownPlace(matches, match)) return [];
+  if (index < MIN_LOSSES_BEFORE_WIN || match.result !== 'W' || !canTell(match)) return [];
 
   const beatChampions = match.opponentId in source.champions;
   const shared = {
     text: `After ${inWords(index)} losses, ${teamName} beat ${match.opponentName} ${score(match)} ${when(match)}.${laterTitle(source, match)}`,
     share: `It came against ${match.opponentName}, after ${inWords(index)} losses.`,
     treatment: 'strip',
+    evidence: 'first-win',
     matchIds: [match.id],
     event: shortId(match.id),
     link: compareLink(match.opponentId),
@@ -122,13 +120,63 @@ const findFirstWin = ({
   ];
 };
 
+const pastSeasons = (source: SeasonCardSource, season: CardSeason): CardSeason[] =>
+  source.seasons.filter(({ startDate }) => (startDate ?? '') < (season.startDate ?? ''));
+
+/** A match of no season, or of one the team has no record for: it can be from any time. */
+const hasNoSeason = (source: SeasonCardSource, { seasonId }: CardMatch): boolean =>
+  !source.seasons.some(({ id }) => id === seasonId);
+
+/** True when the matches of every earlier season add up to its stored totals. */
+const hasWholePast = (source: SeasonCardSource, season: CardSeason): boolean =>
+  pastSeasons(source, season).every(({ id, matchWins, matchLosses }) => {
+    const { wins, losses } = recordOf(source.matches.filter((match) => match.seasonId === id));
+    return wins === matchWins && losses === matchLosses;
+  });
+
+const TIER_ORDER = ['recreational', 'intermediate', 'competitive'];
+
+/** A champion of the team's own tier or a higher one: beating it says more. */
+const isUpset = (season: CardSeason, championsOf: string | null): boolean => {
+  const [ours, theirs] = [season.divisionName, championsOf].map((name) =>
+    TIER_ORDER.indexOf(tierOf(name) ?? '')
+  );
+  return ours >= 0 && theirs >= ours;
+};
+
+/**
+ * Every meeting with that champion up to this season, when the team won them
+ * all and they came in more than one season. The whole record must be stored: a
+ * match that is missing can be a loss.
+ */
+const findSeries = (
+  { source, season, teamName, matches }: MomentInput,
+  match: Shown
+): Pick<SeasonCardOption, 'headline' | 'text' | 'share'> | null => {
+  if (!hasWholePast(source, season) || source.matches.some((other) => hasNoSeason(source, other)))
+    return null;
+  const past = pastSeasons(source, season).flatMap(({ id, name }) =>
+    source.matches
+      .filter((other) => other.seasonId === id && other.opponentId === match.opponentId)
+      .map((other) => ({ ...other, where: `in ${name}` }))
+  );
+  const now = matches
+    .filter((other) => other.opponentId === match.opponentId)
+    .map((other) => ({ ...other, where: when(other) }));
+  const met = [...past.reverse(), ...now];
+  if (past.length === 0 || met.some(({ result, games }) => result !== 'W' || !games)) return null;
+  const tier = soleTier(source, source.champions[match.opponentId]);
+  const times = met.length === 2 ? 'twice' : `${inWords(met.length)} times`;
+  return {
+    headline: `Played the ${tier ?? 'later'} champions ${times}. Won ${times}.`,
+    text: `Every match on record up to ${season.name}: ${teamName} beat ${match.opponentName} ${list(met.map(({ games, where }) => `${games?.join('–')} ${where}`))}.${laterTitle(source, match)}`,
+    share: `It is every match with ${match.opponentName} on record up to ${season.name}.`,
+  };
+};
+
 /** A win over a team that took a title that season. */
-const findWinOverChampions = ({
-  source,
-  teamName,
-  matches,
-  compareLink,
-}: MomentInput): SeasonCardOption[] => {
+const findWinOverChampions = (input: MomentInput): SeasonCardOption[] => {
+  const { source, season, teamName, matches, compareLink } = input;
   const match = matches
     .filter(canTell)
     .filter(({ result, opponentId }) => result === 'W' && opponentId in source.champions)
@@ -139,26 +187,40 @@ const findWinOverChampions = ({
   const shared = {
     text: `${teamName} beat ${match.opponentName} ${score(match)} ${when(match)}.${laterTitle(source, match)}`,
     share: `It was ${match.opponentName}, ${when(match)}.`,
-    treatment: 'strip' as const,
+    treatment: 'strip',
+    evidence: isUpset(season, source.champions[match.opponentId]) ? 'upset' : 'win',
     matchIds: [match.id],
     event: shortId(match.id),
     link: compareLink(match.opponentId),
-  };
+  } as const;
+  const moment = (option: Pick<SeasonCardOption, 'key' | 'label' | 'headline'>) => ({
+    ...shared,
+    matchIds: [match.id],
+    ...option,
+  });
+  const series = findSeries(input, match);
   return [
-    {
-      ...shared,
+    ...(series
+      ? [
+          moment({
+            key: 'champions-series',
+            label: 'Every match with the champions',
+            ...series,
+          }),
+        ]
+      : []),
+    moment({
       key: 'champions',
       label: 'Win over the champions',
       headline: tier
         ? `${teamName} ${verb} the ${tier} champions.`
         : `${teamName} ${verb} a division champion.`,
-    },
-    {
-      ...shared,
+    }),
+    moment({
       key: 'champions-ours',
       label: 'Win over the champions, in our words',
       headline: `We ${verb} the champs.`,
-    },
+    }),
   ];
 };
 
@@ -173,8 +235,13 @@ const byNight = (matches: readonly NamedMatch[]): NamedMatch[][] => {
 
 const countThrees = (night: readonly NamedMatch[]) => night.filter(wentThree).length;
 
+/** False with a match of no date: it can have been on any night, also the first one. */
+const knowsEveryNight = (matches: readonly NamedMatch[]): boolean =>
+  matches.every((match) => match.playoff || match.date);
+
 /** The best night with two or more matches, all won: the most wins, then the closest ones. */
-const findBestNight = ({ teamName, matches }: MomentInput): SeasonCardOption[] => {
+const findBestNight = ({ source, teamName, matches }: MomentInput): SeasonCardOption[] => {
+  if (!knowsEveryNight(matches)) return [];
   const [night] = byNight(matches)
     .filter((played) => played.length > 1 && played.every((match) => match.result === 'W'))
     // One opponent or score that cannot be told, and the night is not told.
@@ -184,16 +251,19 @@ const findBestNight = ({ teamName, matches }: MomentInput): SeasonCardOption[] =
   const all = night.length === 2 ? 'both' : 'all';
   const isClose = countThrees(night) === night.length;
   const names = list(night.map((match) => match.opponentName));
+  const wins = `${inWords(night.length)} ${night.every(isSweep) ? 'sweeps' : 'wins'}`;
+  const champion = night.find(({ opponentId }) => opponentId in source.champions);
   return [
     {
       key: `night-${nightOf(night[0])}`,
       label: `The night of ${day(night[0])}`,
       headline: isClose
         ? `${capital(inWords(night.length))} matches, ${all} won 2–1.`
-        : `${capital(inWords(night.length))} matches, ${inWords(night.length)} wins.`,
-      text: `${teamName} beat ${names} on ${day(night[0])}.`,
+        : `${capital(inWords(night.length))} matches, ${wins}.`,
+      text: `${teamName} beat ${names} on ${day(night[0])}.${champion ? laterTitle(source, champion) : ''}`,
       share: `${day(night[0])}, against ${names}.`,
       treatment: 'ledger',
+      evidence: night.length >= MIN_BIG_NIGHT ? 'big-night' : 'night',
       matchIds: night.map((match) => match.id),
       link: null,
     },
@@ -210,20 +280,11 @@ const findPlainFacts = ({
 }: MomentInput): SeasonCardOption[] => {
   const facts: SeasonCardOption[] = [];
 
-  // "No earlier match on record" needs the whole record: each earlier season's
-  // matches must add up to its stored totals, and every match needs a date.
-  const earlier = source.seasons.filter(
-    ({ startDate }) => (startDate ?? '') < (season.startDate ?? '')
-  );
-  const isOnRecord = earlier.every(({ id, matchWins, matchLosses }) => {
-    const results = source.matches.filter((match) => match.seasonId === id);
-    const count = (result: string) => results.filter((match) => match.result === result).length;
-    return count('W') === matchWins && count('L') === matchLosses;
-  });
+  const earlier = pastSeasons(source, season);
   const earlierIds = new Set(earlier.map(({ id }) => id));
   const metBefore = new Set(
     source.matches
-      .filter(({ seasonId }) => !seasonId || earlierIds.has(seasonId))
+      .filter((match) => hasNoSeason(source, match) || earlierIds.has(match.seasonId ?? ''))
       .map(({ opponentId }) => opponentId)
   );
   const first = matches.find(
@@ -233,7 +294,7 @@ const findPlainFacts = ({
       hasKnownPlace(matches, match) &&
       !matches.slice(0, index).some(({ opponentId }) => opponentId === match.opponentId)
   );
-  if (first && isOnRecord) {
+  if (first && hasWholePast(source, season)) {
     const isTie = first.result === 'T';
     const winner = first.result === 'W' ? teamName : first.opponentName;
     facts.push({
@@ -271,7 +332,7 @@ const findPlainFacts = ({
     });
   }
 
-  const [opening] = byNight(matches);
+  const [opening] = knowsEveryNight(matches) ? byNight(matches) : [];
   if (opening?.every(canTell)) {
     const opponents = list(opening.map((match) => match.opponentName));
     facts.push({
@@ -290,9 +351,10 @@ const findPlainFacts = ({
 };
 
 /**
- * What a season's own results can say, the strongest first. Each one is a rule
+ * What a season's own results can say: the menu, in one fixed order. Which of
+ * them the card opens with is another question (chooseLead). Each one is a rule
  * over the rows, so a corrected score adds, changes or removes it. `plain` holds
- * facts for a season with none: a team without a win gets no made-up praise.
+ * facts for a season with no such wins: a team without a win gets no made-up praise.
  */
 export const findMoments = (
   input: MomentInput
@@ -300,14 +362,11 @@ export const findMoments = (
   const firstWin = findFirstWin(input);
   const overChampions = findWinOverChampions(input);
   const isSameMatch = firstWin[0]?.matchIds[0] === overChampions[0]?.matchIds[0];
-  const moments = [
-    ...findTitleMoments(input),
-    ...findGameThrees(input),
-    ...firstWin,
-    ...(isSameMatch ? [] : overChampions),
-    ...findBestNight(input),
-    // Last: a choice beside the wins, and the lead only where there is no other story.
-    ...findFinalRun(input),
-  ];
-  return { moments, plain: moments.length > 0 ? [] : findPlainFacts(input) };
+  const threes = findGameThrees(input);
+  const wins = [...firstWin, ...(isSameMatch ? [] : overChampions), ...findBestNight(input)];
+  const ending = [...findTitleMoments(input), ...findFinalRun(input)];
+  // A bad season can turn at the end and still have no story of its own.
+  const plain = [...ending, ...threes, ...wins].length > 0 ? [] : findPlainFacts(input);
+  const moments = [...ending, ...findTurns(input), ...threes, ...findPatterns(input), ...wins];
+  return { moments, plain };
 };

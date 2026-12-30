@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import {
@@ -43,6 +43,8 @@ interface OpponentHistoryModalProps {
    * open again, as it was left, so a link does not close it and the filter is kept.
    */
   hasOwnAddress?: boolean;
+  /** The one match the link was about (its id): its row is marked and in view. */
+  linkedMatch?: string | null;
 }
 
 type HistoryMatch = OpponentHistory['matches'][number];
@@ -106,6 +108,9 @@ const describeMatch = (
  */
 const returnHere = (id: string) => ({ id, 'data-return-to': id });
 
+/** The row of the match a link named. */
+const LINKED_ROW = '[data-linked-match]';
+
 const LINK =
   'hit-area-44 rounded-sm underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -123,7 +128,8 @@ const MatchRow: React.FC<{
   teamId: string;
   story: PlayoffStory | undefined;
   hasOwnAddress: boolean;
-}> = ({ match, teamId, story, hasOwnAddress }) => {
+  isLinked: boolean;
+}> = ({ match, teamId, story, hasOwnAddress, isLinked }) => {
   const result = readTeamMatchResult(asResult(match), teamId);
   if (!result) return null;
   const { score, spoken } = formatTeamMatchResult(result);
@@ -131,7 +137,14 @@ const MatchRow: React.FC<{
   const seasonId = match.playoff?.seasonId;
 
   return (
-    <li className="flex items-center gap-3 border-b border-border py-2">
+    <li
+      className={cn(
+        'flex items-center gap-3 border-b border-border py-2 focus:outline-hidden',
+        isLinked && 'border-l-4 border-l-primary pl-1'
+      )}
+      // Focus goes to this row, so the reader starts at the match they pressed.
+      {...(isLinked && { tabIndex: -1, 'data-linked-match': true })}
+    >
       <span
         aria-hidden="true"
         className={cn('w-5 shrink-0 text-center text-lg font-bold', OUTCOME_COLOR[result.outcome])}
@@ -139,6 +152,7 @@ const MatchRow: React.FC<{
         {result.outcome}
       </span>
       <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
+        {isLinked && <p className="text-xs font-bold">The match you opened</p>}
         {title && <p className="font-medium">{title}</p>}
         {detail && <p className="text-muted-foreground">{detail}</p>}
         {story === 'unclear' && seasonId && (
@@ -206,6 +220,7 @@ const OpponentHistoryBody: React.FC<{
   opponentName: string;
   onOpponentClick: (event: React.MouseEvent) => void;
   hasOwnAddress: boolean;
+  linkedMatch: string | null;
 }> = ({
   history: { summary, matches },
   teamId,
@@ -213,6 +228,7 @@ const OpponentHistoryBody: React.FC<{
   opponentName,
   onOpponentClick,
   hasOwnAddress,
+  linkedMatch,
 }) => {
   const kept = useEntryState(`match-log:${teamId}:${summary.opponent_id}`, ALL_SHOWN);
   const fresh = useState(ALL_SHOWN);
@@ -237,6 +253,18 @@ const OpponentHistoryBody: React.FC<{
   );
   const canFilter =
     !mayBeCut && matches.length > 0 && matches.every((match) => match.playoff !== undefined);
+  const isLinked = ({ id }: HistoryMatch) => id === linkedMatch;
+  const isMissing = linkedMatch !== null && !matches.some(isLinked);
+  // Once, when the list is there. On Back, focus belongs to the link they pressed.
+  const isReturn = useIsReturnVisit(`match-log-row:${teamId}:${summary.opponent_id}`);
+  useEffect(() => {
+    const row = rows.current?.querySelector<HTMLElement>(LINKED_ROW);
+    if (!rows.current || !row) return;
+    rows.current.scrollTop = row.offsetTop - (rows.current.clientHeight - row.offsetHeight) / 2;
+    if (!isReturn) row.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a later filter or refresh must not move the reader
+  }, []);
+
   const matchesOf = (which: MatchFilter) =>
     which === 'all'
       ? matches
@@ -307,6 +335,9 @@ const OpponentHistoryBody: React.FC<{
         </div>
       )}
       {mayBeCut && <p className="shrink-0 text-center text-sm">The newest {MATCH_LIMIT} matches</p>}
+      {isMissing && (
+        <p className="shrink-0 text-center text-sm">The match you opened is not in this list.</p>
+      )}
 
       {matches.length === 0 ? (
         <p className="py-4 text-center text-muted-foreground">No matches found</p>
@@ -344,6 +375,7 @@ const OpponentHistoryBody: React.FC<{
                     teamId={teamId}
                     story={stories.get(match.id)}
                     hasOwnAddress={hasOwnAddress}
+                    isLinked={isLinked(match)}
                   />
                 ))}
               </ul>
@@ -365,6 +397,7 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
   opponentName,
   opener: givenOpener,
   hasOwnAddress = false,
+  linkedMatch = null,
 }) => {
   const {
     data: history,
@@ -398,6 +431,7 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
           opponentName={opponentName}
           onOpponentClick={leaveToOpponent}
           hasOwnAddress={hasOwnAddress}
+          linkedMatch={linkedMatch}
         />
       );
     }
@@ -425,9 +459,13 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
         // RouteFocusManager can give it to the link the reader pressed.
         data-holds-focus={holdsFocus || undefined}
         onOpenAutoFocus={(event) => {
-          if (!holdsFocus) return;
+          const dialog = event.currentTarget;
+          if (!(dialog instanceof HTMLElement)) return;
+          // The list was read before, so it opens with the match the link named.
+          const row = holdsFocus ? null : dialog.querySelector<HTMLElement>(LINKED_ROW);
+          if (!holdsFocus && !row) return;
           event.preventDefault();
-          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+          (row ?? dialog).focus();
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();

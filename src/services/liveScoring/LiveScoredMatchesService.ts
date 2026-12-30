@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { fetchAllPages } from '@/services/shared/pagination';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import { type LiveProgress, readLiveProgress } from '@/utils/liveScoring/liveProgress';
+import type { MatchToReport } from '@/utils/liveScoring/reportGate';
 
 export const LiveScoredMatchesService = {
   /**
@@ -44,5 +45,22 @@ export const LiveScoredMatchesService = {
       'Failed to fetch live match progress'
     );
     return readLiveProgress(games);
+  },
+
+  /**
+   * What the league holds now for one match that is about to be reported: its
+   * row, or null when it left the schedule, and its live scoring.
+   */
+  fetchMatchToReport: async (matchId: string): Promise<MatchToReport> => {
+    const [{ data, error }, progress] = await Promise.all([
+      supabase
+        .from('matches')
+        .select('team1_id, team2_id, iscompleted')
+        .eq('id', matchId)
+        .maybeSingle(),
+      LiveScoredMatchesService.fetchLiveProgress([matchId]),
+    ]);
+    if (error) handleDatabaseError(error, 'Failed to check the match');
+    return { match: data, isDecided: progress.get(matchId)?.isDecided ?? false };
   },
 };

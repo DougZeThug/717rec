@@ -25,7 +25,12 @@ let pendingState: PendingScoresState = { isLoading: false, matches: [] };
 const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgressCheck: () => ({ liveProgress: liveProgress.byId, failedCheck: null }),
+  useLiveProgressCheck: (ids: string[]) => ({
+    liveProgress: liveProgress.byId,
+    failedCheck: null,
+    checkedIds: new Set(ids),
+    isKnown: true,
+  }),
 }));
 
 vi.mock('@/hooks/usePendingScoresMatches', () => ({

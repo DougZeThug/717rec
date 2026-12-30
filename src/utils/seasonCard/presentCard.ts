@@ -15,14 +15,20 @@ export interface ResultRow {
   isNamed: boolean;
   /** "Grand Final", as the bracket page calls it. */
   round: string | null;
-  /** "Forced the reset", "No. 2 seed". */
-  role: string | null;
+  /** "No. 2 seed", the opponent's: it stands with its name. */
+  seed: string | null;
+  /** "Won" or "Lost": this team's side of the score. */
+  verb: string;
+  /** "for the title", what this team's win was worth. */
+  prize: string | null;
   /** The match that decided the story. */
   isDecider: boolean;
-  /** "2–0", or the plain result when no score is stored. */
-  score: string;
+  /** "2–0", or null when no score is stored. */
+  score: string | null;
   /** The whole row as one sentence. */
   spoken: string;
+  /** The match itself on Compare, or null. */
+  href: string | null;
 }
 
 export interface CardPresentation {
@@ -56,22 +62,29 @@ export interface CardPresentation {
 }
 
 const RESULT_VERBS = { W: 'beat', L: 'lost to', T: 'tied' } as const;
+const SCORE_VERBS = { W: 'Won', L: 'Lost', T: 'Tied' } as const;
 
-const toRow = (match: NamedMatch, option: SeasonCardOption): ResultRow => {
-  const role = option.roles?.[match.id] ?? null;
+const toRow = (teamName: string, match: NamedMatch, option: SeasonCardOption): ResultRow => {
+  const prize = option.prizes?.[match.id] ?? null;
+  const place = option.seeds?.[match.opponentId ?? ''];
+  const seed = place ? `No. ${place} seed` : null;
   const score = match.games ? `${match.games[0]}–${match.games[1]}` : null;
-  const played = [RESULT_VERBS[match.result], match.opponentName ?? 'another team', score];
-  const sentence = `${played.filter(Boolean).join(' ')}.`;
+  const opponent = [seed, match.opponentName ?? 'another team'].filter(Boolean).join(' ');
+  // The team is the subject, so no word about the win can go to the other one.
+  const sentence = [teamName, RESULT_VERBS[match.result], opponent, score, prize];
   return {
     id: match.id,
     opponentName: match.opponentName ?? 'Another team',
     opponentLogoUrl: match.opponentLogoUrl,
     isNamed: match.opponentName !== null,
     round: match.roundName,
-    role,
+    seed,
+    verb: SCORE_VERBS[match.result],
+    prize,
     isDecider: option.deciderId === match.id,
-    score: score ?? match.result,
-    spoken: `${match.roundName ? `${match.roundName}: ` : ''}${sentence}${role ? ` ${role}.` : ''}`,
+    score,
+    spoken: `${match.roundName ? `${match.roundName}: ` : ''}${sentence.filter(Boolean).join(' ')}.`,
+    href: match.matchHref,
   };
 };
 
@@ -94,7 +107,7 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
       ? []
       : card.matches
           .filter((match) => option.matchIds.includes(match.id))
-          .map((match) => toRow(match, option)),
+          .map((match) => toRow(card.teamName, match, option)),
     strip:
       isStrip && card.matches.length > 0
         ? {

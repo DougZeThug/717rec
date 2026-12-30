@@ -28,7 +28,7 @@ const ChampionCell: React.FC<{
 
 /** Home between seasons: who won last season, and the way in to the offseason edition. */
 const OffseasonChampions: React.FC = () => {
-  const { seasonName, champions, isLoading } = useLastChampions();
+  const { seasonName, champions, underReview, isLoading } = useLastChampions();
 
   // The height the section will have, so the page below does not jump. The logos
   // are a third of the page wide until lg, so the height follows the screen width.
@@ -40,7 +40,7 @@ const OffseasonChampions: React.FC = () => {
       />
     );
   }
-  if (champions.length === 0) return null;
+  if (champions.length + underReview.length === 0) return null;
 
   return (
     <PaperSection title="Between seasons" meta={`${seasonName} champions`}>
@@ -53,6 +53,11 @@ const OffseasonChampions: React.FC = () => {
             <ChampionCell key={champion.teamId} champion={champion} />
           ))}
         </ul>
+        {underReview.map(({ teamId, label }) => (
+          <p key={teamId} className="mt-3 text-sm">
+            {label}
+          </p>
+        ))}
       </div>
       <Link
         to="/insights"

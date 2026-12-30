@@ -47,7 +47,13 @@ playoffs are still open. On the Champions panel each team name is a
 link to that team's page, except "Unknown Team", which is plain text because it
 has no page. Under the champions, a **Playoff brackets** link opens that
 season's list on the Playoffs page (`/playoffs?season=<id>`), where an Old format
-bracket is listed with its note. A season with no champion gets no link. The
+bracket is listed with its note. A season with no champion gets no link. **A title in
+doubt (2026-12-29):** when a champion's own playoff results deny the title (a final was
+corrected after the season closed), the panel does not list that team. It says
+"Competitive result under review", and the recap below shows "5-2 in the playoffs · Place
+under review" with no rank, crown or medal. Nobody else is named champion. The editor
+still shows the stored record, because that is what an admin corrects. When the record
+and the results agree again, the place is back. The
 three Highlights lines have no links.
 
 At the foot of every card is a strip reading **Full Season Recap**. Pressing it
@@ -113,12 +119,12 @@ team id (a renamed team keeps its records). A team with no team row left
 shows "Unknown team" as plain text. Values are compared as stored, never as
 rounded for display.
 
-| Record                               | Value                                                            | Source and scope                                                                                                                                                                                                                                                                                                             | Shown with each holder                                                                                                                                             |
-| ------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Most championships                   | Count of titles                                                  | The champion flag on each team's stored season row (`team_season_stats.champion`): the same count as Championships on the team page. Every season, including a season that kept only totals. Hidden teams count.                                                                                                             | First and latest title season.                                                                                                                                     |
-| Most career match wins               | Wins                                                             | The career rankings' numbers (Standings career table and the team page): every season, regular season and playoffs, Hidden teams included.                                                                                                                                                                                   | Career W-L.                                                                                                                                                        |
-| Longest winning streak in one season | Wins in a row                                                    | Completed match rows: the regular season (`matches`, `matches_archive`) then the playoffs (`playoff_matches`, season from the bracket). A run never crosses into another season.                                                                                                                                             | Season, and where the run was played: regular season, playoffs, or regular season into the playoffs. See the season lists every match in order, the run is marked. |
-| Highest season Power Score           | Stored score x100, one decimal, labelled "under current weights" | `team_season_stats.power_score` of a **completed** season: not the active season, and its playoffs are closed (`playoffs_active` false). A partly archived season with open playoffs can still move, so it does not count. Joint only when the stored values are equal: 92.61 and 92.64 both print "92.6" but are not joint. | Season and that season's W-L.                                                                                                                                      |
+| Record                               | Value                                                            | Source and scope                                                                                                                                                                                                                                                                                                                                                                                          | Shown with each holder                                                                                                                                             |
+| ------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Most championships                   | Count of titles                                                  | The champion flag on each team's stored season row (`team_season_stats.champion`): normally the same count as Championships on the team page. Every season, including a season that kept only totals. Hidden teams count. A title that the season's own playoff results deny is not counted (2026-12-29); the normal [team page](../teams/team-details.md) still counts it until the record is corrected. | First and latest title season.                                                                                                                                     |
+| Most career match wins               | Wins                                                             | The career rankings' numbers (Standings career table and the team page): every season, regular season and playoffs, Hidden teams included.                                                                                                                                                                                                                                                                | Career W-L.                                                                                                                                                        |
+| Longest winning streak in one season | Wins in a row                                                    | Completed match rows, each match once: the regular season (`matches`, `matches_archive`; a match in both counts as `matches` has it) then the playoffs (`playoff_matches`, season from the bracket). A run never crosses into another season.                                                                                                                                                             | Season, and where the run was played: regular season, playoffs, or regular season into the playoffs. See the season lists every match in order, the run is marked. |
+| Highest season Power Score           | Stored score x100, one decimal, labelled "under current weights" | `team_season_stats.power_score` of a **completed** season: not the active season, and its playoffs are closed (`playoffs_active` false). A partly archived season with open playoffs can still move, so it does not count. Joint only when the stored values are equal: 92.61 and 92.64 both print "92.6" but are not joint.                                                                              | Season and that season's W-L.                                                                                                                                      |
 
 **Streak rules.**
 
@@ -234,10 +240,16 @@ reader closed stays closed on Back and a reload; pressing the link again opens i
 season also names the night (`/history?night=2026-10-15#season-<id>`). Then that night's
 results stand right under the season's name: "Thursday, October 15", "26 results", and one
 line for each match by start time, the winner first ("Offdogs beat Cuzzo's Clinic 2–1"). A
-press on the date closes the list. Back returns to that night on the Schedule.
+press on the date closes the list. Back returns to that night on the Schedule, on the same
+tab, with the same search and chips, at the same place, and with the focus on the link.
+
+Each line is a link to that match: it opens [Compare](../teams/compare-teams.md) with the
+two teams, the winner first, their match list open, and that one match marked. Back returns
+to the line.
 
 - A match against a team in a hidden division, or a team the season does not hold, keeps its
-  line as "another team". With two such teams it has no line.
+  line as "another team". With two such teams it has no line. Such a line has no link. Nor
+  has a line with a team that is hidden today: Compare cannot show it.
 - A result with no stored games, or with games that do not agree with the winner, reads
   "FINAL".
 - A playoff match has no stored day. A playoff night reads "No regular-season results are

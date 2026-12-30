@@ -843,6 +843,48 @@ describe('EventHeroCard', () => {
       expect(screen.getAllByText('THU 12.17.26')).toHaveLength(1);
     });
 
+    it('leads with the winners once the night is over, with the event as context', () => {
+      const { unmount } = renderAt(SAT_NOON, {}, { ...LIVE, title: 'Blind Draw Results' });
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('A & B take Week 2.');
+      const event = screen.getByText('Blind Draw Results');
+      expect(event).toHaveClass('paper-mono');
+      expect(pastDayNote()).toBeInTheDocument();
+      unmount();
+
+      renderAt(SAT_NOON, { is_active_event: false }, { ...LIVE, title: 'Blind Draw Results' });
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('A & B take Week 2.');
+    });
+
+    it.each<[string, Date, Record<string, unknown>]>([
+      ['before the start', new Date('2026-12-17T22:00:00Z'), {}],
+      ['during the draw', new Date('2026-12-18T02:00:00Z'), {}],
+      ['with no winners yet', SAT_NOON, { past_winners: [{ week: 3, winners: [] }, ...winners] }],
+      [
+        'with two pairs in first place',
+        SAT_NOON,
+        {
+          past_winners: [
+            {
+              week: 3,
+              winners: [
+                { place: 1, names: 'A & B' },
+                { place: 1, names: 'C & D' },
+              ],
+            },
+          ],
+        },
+      ],
+    ])('keeps the name of the event on top %s', (_case, now, metadata) => {
+      renderAt(now, metadata, { ...LIVE, title: 'Thursday Blind Draw' });
+      expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Thursday Blind Draw');
+    });
+
+    it('prints two long names smaller', () => {
+      const names = 'Christopher Montgomery & Alexandria Featherstone';
+      renderAt(SAT_NOON, { past_winners: [{ week: 3, winners: [{ place: 1, names }] }] });
+      expect(screen.getByRole('heading', { level: 2 })).toHaveClass('text-[36px]');
+    });
+
     it('says the draw was on an earlier day even with no button to show', () => {
       mocks.liveSettings = null;
       renderAt(SAT_NOON);

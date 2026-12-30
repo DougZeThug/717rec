@@ -120,10 +120,10 @@ const ChampionsSpace: React.FC = () => (
 
 /** Last season's champions, then the way to its final standings and to Insights. */
 const LastChampions: React.FC = () => {
-  const { seasonId, seasonName, champions, isLoading } = useLastChampions();
+  const { seasonId, seasonName, champions, underReview, isLoading } = useLastChampions();
   if (isLoading) return <ChampionsSpace />;
   // No champion, or a read that failed: History can still tell.
-  if (!seasonId || champions.length === 0) {
+  if (!seasonId || champions.length + underReview.length === 0) {
     return <BlockLinks to="/history">Last season&apos;s champions</BlockLinks>;
   }
   return (
@@ -142,6 +142,11 @@ const LastChampions: React.FC = () => {
           </li>
         ))}
       </ul>
+      {underReview.map(({ teamId, label }) => (
+        <p key={teamId} className="border-t border-border py-2 text-sm">
+          {label}
+        </p>
+      ))}
       <BlockLinks to={historySeasonHref(seasonId)}>{seasonName} final standings</BlockLinks>
     </>
   );

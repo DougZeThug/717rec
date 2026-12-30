@@ -35,15 +35,17 @@ export const wentThree = (match: NamedMatch): boolean =>
 /** 2–0, as the sweep rate counts it. */
 export const isSweep = ({ games }: Shown): boolean => games[0] === 2 && games[1] === 0;
 
+/** "Four sweeps", or "Four wins" when one of them went to Game 3. */
+export const winsInWords = (wins: readonly Shown[]): string =>
+  `${capital(inWords(wins.length))} ${wins.every(isSweep) ? 'sweep' : 'win'}${wins.length === 1 ? '' : 's'}`;
+
 /** "Four sweeps, then a 2–1 final.", for a run of wins that ends in the final. */
 export const runInWords = (run: readonly Shown[]): string => {
   const before = run.slice(0, -1);
   const final = run[run.length - 1];
-  const kind = before.every(isSweep) ? 'sweep' : 'win';
-  const count = `${capital(inWords(before.length))} ${kind}${before.length === 1 ? '' : 's'}`;
   return before.length === 0
     ? `A ${score(final)} final.`
-    : `${count}, then a ${score(final)} final.`;
+    : `${winsInWords(before)}, then a ${score(final)} final.`;
 };
 
 export const nightOf = (match: NamedMatch): string => leagueNightKey(match.date) ?? '';
@@ -76,5 +78,27 @@ export const titleName = (source: SeasonCardSource, divisionName: string | null)
   return tier ? `the ${tier} title` : 'a division title';
 };
 
-/** Enough of a match or team id for an address to name it again later. */
+/**
+ * True when the stored times say which regular-season match this one was. A
+ * match with no date, or two at one time, leave the order open.
+ */
+export const hasKnownPlace = (matches: readonly NamedMatch[], match: NamedMatch): boolean => {
+  const dates = matches.filter((other) => !other.playoff).map((other) => other.date);
+  return !dates.includes(null) && dates.filter((date) => date === match.date).length === 1;
+};
+
+/** Fewer losses than this before a first win is an ordinary start. */
+export const MIN_LOSSES_BEFORE_WIN = 3;
+
+/**
+ * How many matches a team lost before its first other result. Zero when the
+ * stored times do not say which match that was.
+ */
+export const openingLosses = (matches: readonly NamedMatch[]): number => {
+  const count = matches.findIndex((match) => match.result !== 'L');
+  const next = matches[count];
+  return next && !next.playoff && hasKnownPlace(matches, next) ? count : 0;
+};
+
+/** Enough of an id to find a match in a card, and no more in a shared address. */
 export const shortId = (id: string): string => id.slice(0, 8);

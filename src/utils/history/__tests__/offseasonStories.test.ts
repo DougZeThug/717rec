@@ -143,6 +143,7 @@ describe('which seasons count', () => {
     expect(tell({ seasonStats: [row('a', 's3', 'Competitive')] })).toEqual({
       seasonName: 'Fall 2026',
       coverage: 'From 1 completed season: Fall 2026.',
+      doubted: [],
       champions: null,
       titleRace: null,
       rivalries: null,

@@ -19,7 +19,14 @@ const mockFetchOwnPendingReportMatchIds = vi.fn();
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => auth }));
 
 vi.mock('@/services/liveScoring/LiveScoredMatchesService', () => ({
-  LiveScoredMatchesService: { fetchLiveProgress: () => Promise.resolve(new Map()) },
+  LiveScoredMatchesService: {
+    fetchLiveProgress: () => Promise.resolve(new Map()),
+    fetchMatchToReport: () =>
+      Promise.resolve({
+        match: { team1_id: 'team-alpha-id', team2_id: 'team-beta-id', iscompleted: false },
+        isDecided: false,
+      }),
+  },
 }));
 vi.mock('@/services/matches/MatchReadService', () => ({
   fetchOwnPendingReportMatchIds: (...args: unknown[]) => mockFetchOwnPendingReportMatchIds(...args),
@@ -42,6 +49,7 @@ import { __resetScoreReportStatusForTests } from '@/hooks/scoreReportStatus';
 import { DatabaseError, ValidationError } from '@/types/errors';
 
 import PendingScoresCard from '../PendingScoresCard';
+import { ScoreReportForms } from '../ScoreReportForms';
 
 const pendingMatch = {
   id: 'match-1',
@@ -58,9 +66,18 @@ const pendingMatch = {
 const renderWithQueryClient = (queryClient: QueryClient) =>
   render(
     <QueryClientProvider client={queryClient}>
-      <PendingScoresCard />
+      <ScoreReportForms>
+        <PendingScoresCard />
+      </ScoreReportForms>
     </QueryClientProvider>
   );
+
+/** The button, once live scoring has answered: until then its place is held, dead. */
+const enabledButton = async (name: string | RegExp) => {
+  const button = await screen.findByRole('button', { name });
+  await waitFor(() => expect(button).toBeEnabled());
+  return button;
+};
 
 describe('PendingScoresCard score submission integration', () => {
   beforeAll(() => {
@@ -103,7 +120,7 @@ describe('PendingScoresCard score submission integration', () => {
 
     expect(await screen.findByText('Team Alpha')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /report/i }));
+    await user.click(await enabledButton(/^Report score/));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
     await user.type(screen.getByPlaceholderText('Enter your name'), 'John Doe');
@@ -181,13 +198,15 @@ describe('PendingScoresCard score submission integration', () => {
 
     render(
       <QueryClientProvider client={queryClient}>
-        <PendingScoresCard hiddenMatchIds={new Set(['match-1'])} />
+        <ScoreReportForms>
+          <PendingScoresCard hiddenMatchIds={new Set(['match-1'])} />
+        </ScoreReportForms>
       </QueryClientProvider>
     );
 
     expect(await screen.findByText('Team Gamma')).toBeInTheDocument();
     expect(screen.queryByText('Team Alpha')).not.toBeInTheDocument();
-    expect(screen.getByText('1 match awaiting score reports')).toBeInTheDocument();
+    expect(await screen.findByText('1 match awaiting score reports')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Report score, / })).toHaveLength(1);
   });
 
@@ -207,7 +226,7 @@ describe('PendingScoresCard score submission integration', () => {
       );
 
     const sendReport = async (user: ReturnType<typeof userEvent.setup>, button: string) => {
-      await user.click(await screen.findByRole('button', { name: button }));
+      await user.click(await enabledButton(button));
       await user.type(await screen.findByPlaceholderText('Enter your name'), 'John Doe');
       await user.type(
         screen.getByPlaceholderText(/e\.g\., Team Alpha beat/i),
@@ -259,7 +278,9 @@ describe('PendingScoresCard score submission integration', () => {
         auth.user = reader;
         rerender(
           <QueryClientProvider client={queryClient}>
-            <PendingScoresCard />
+            <ScoreReportForms>
+              <PendingScoresCard />
+            </ScoreReportForms>
           </QueryClientProvider>
         );
       };
@@ -293,7 +314,7 @@ describe('PendingScoresCard score submission integration', () => {
         await screen.findByRole('button', { name: 'Send correction, Team Gamma vs Team Delta' })
       ).toBeInTheDocument();
       expect(
-        screen.getByText('1 match awaiting score reports · 1 sent for review')
+        await screen.findByText('1 match awaiting score reports · 1 sent for review')
       ).toBeInTheDocument();
       expect(mockFetchOwnPendingReportMatchIds).toHaveBeenCalledWith('user-1');
     });
@@ -342,7 +363,7 @@ describe('PendingScoresCard score submission integration', () => {
         expect(screen.getByRole('button', { name: /submit report/i })).toBeEnabled()
       );
       expect(screen.queryByText('Sent for review')).not.toBeInTheDocument();
-      expect(screen.getByText('1 match awaiting score reports')).toBeInTheDocument();
+      expect(await screen.findByText('1 match awaiting score reports')).toBeInTheDocument();
     });
   });
 });

@@ -15,6 +15,7 @@ import {
   latestRoundOf,
   optimisticRoundId,
   readStaleUndo,
+  staleReason,
   type UndoTarget,
 } from '@/utils/liveScoring/undoRound';
 
@@ -208,7 +209,7 @@ export function useRoundMutations(matchId: string) {
       const bundle = queryClient.getQueryData<LiveMatchBundle>(queryKey);
       const latest = latestRoundOf(bundle?.rounds ?? [], target.gameId);
       const stale = readStaleUndo(target, latest);
-      if (stale) throw new StaleRoundError(stale.reason, stale.isGone);
+      if (stale) throw new StaleRoundError(staleReason(stale), stale.isGone);
       const game = bundle?.games.find(({ id }) => id === target.gameId);
       if (game?.status === 'completed') {
         throw new StaleRoundError(

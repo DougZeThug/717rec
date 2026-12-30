@@ -104,7 +104,8 @@ const EmptyState: React.FC<EmptyStateProps> = ({
             );
             return (
               <Button
-                key={action.label}
+                // A label can change while its button has focus: a link stays the same link.
+                key={action.href ?? action.label}
                 variant={action.variant || 'default'}
                 onClick={action.onClick}
                 className="min-w-[120px]"
