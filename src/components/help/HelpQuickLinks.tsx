@@ -28,7 +28,14 @@ const QuickLink: React.FC<QuickLinkProps> = ({ to, icon: Icon, label }) => (
   </Button>
 );
 
-const FIRST_JOBS = [
+interface FirstJob {
+  to: string;
+  label: string;
+  /** One sentence, or one short instruction for each kind of reader. */
+  text: string | { who: string; how: string }[];
+}
+
+const FIRST_JOBS: FirstJob[] = [
   { to: '/join', label: 'Join the league', text: 'Sign up with a partner or on your own.' },
   {
     to: '/schedule',
@@ -38,7 +45,16 @@ const FIRST_JOBS = [
   {
     to: '/',
     label: 'Report a score',
-    text: 'Approved on your team? In Your matches on Home, tap Score on match night, or Report final once the match says Score owed. Everyone else: a match with no score shows on Home under Pending Scores by the next afternoon. No list there means nothing is ready to report yet.',
+    text: [
+      {
+        who: 'Approved on your team',
+        how: 'In Your matches on Home, tap Score on match night. Once the match says Score owed, tap Report final.',
+      },
+      {
+        who: 'Everyone else',
+        how: 'Look under Pending Scores on Home. A match with no score is there by the next afternoon. No list means nothing is ready to report yet.',
+      },
+    ],
   },
 ];
 
@@ -60,7 +76,18 @@ export const HelpStartHere: React.FC = () => (
             >
               {label}
             </Link>
-            <p className="pb-2 text-sm text-muted-foreground">{text}</p>
+            {typeof text === 'string' ? (
+              <p className="pb-2 text-sm text-muted-foreground">{text}</p>
+            ) : (
+              <dl className="space-y-2 pb-2 text-sm">
+                {text.map(({ who, how }) => (
+                  <div key={who}>
+                    <dt className="font-medium">{who}</dt>
+                    <dd className="text-muted-foreground">{how}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
           </li>
         ))}
       </ul>

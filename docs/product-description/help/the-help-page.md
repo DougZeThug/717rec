@@ -23,11 +23,12 @@ breakdown quotes the league's live weights, which an admin can change.
 The user opens `/help` and sees a heading, "Help & Getting Started", with no
 line under it.
 
-Below that is **Start here** (2026-12-23): three links, each with one sentence under
+Below that is **Start here** (2026-12-23): three links, each with a short text under
 it. **Join the league** opens `/join`. **Find your match** opens `/schedule`.
-**Report a score** opens the home page, and its sentence says where the score goes:
-**Score** or **Report final** in Your matches for an approved member, and Pending Scores, by the next
-afternoon, for everyone else.
+**Report a score** opens the home page. Under it stand two short instructions, one for each
+reader (2026-12-30; before, it was one long paragraph). **Approved on your team**: **Score** in Your matches
+on match night, and **Report final** once the match says Score owed. **Everyone else**: Pending
+Scores, by the next afternoon.
 
 Under that is a stack of nine bars, the first one open (since 2026-12-23), each with an icon and a title:
 Welcome to 717REC, Viewing Standings & Stats, Understanding the Schedule, Team
