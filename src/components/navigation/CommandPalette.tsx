@@ -4,8 +4,11 @@ import {
   Calendar,
   Clock,
   GitCompareArrows,
+  HelpCircle,
   Home,
   Lightbulb,
+  LogIn,
+  Mail,
   MessageSquare,
   Radio,
   Search,
@@ -14,7 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -25,6 +28,7 @@ import {
   CommandList,
   CommandSeparator,
 } from '@/components/ui/command';
+import { useAuth } from '@/contexts/auth-context';
 import { useTeamsQuery } from '@/hooks/teams';
 import { cn } from '@/lib/utils';
 import { toTeamSlug } from '@/utils/teamSlug';
@@ -50,7 +54,13 @@ const quickActions = [
   // a button on /stats. The palette is a primary way in, so they belong here.
   { name: 'Compare Teams', icon: GitCompareArrows, path: '/compare' },
   { name: 'League Insights', icon: Lightbulb, path: '/insights' },
+  { name: 'Help', icon: HelpCircle, path: '/help' },
+  { name: 'Contact', icon: Mail, path: '/contact' },
+  { name: 'Join the League', icon: Users, path: '/join' },
 ];
+
+/** For a guest only. */
+const signIn = { name: 'Sign in', icon: LogIn, path: '/auth' };
 
 /** The most teams on the list at one time. The search itself reads every team. */
 const TEAMS_SHOWN = 10;
@@ -69,8 +79,9 @@ const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
   const [typed, setTyped] = useState('');
   const text = typed.trim();
   const { data: teams, isError, isFetching, refetch } = teamsQuery;
+  const { user } = useAuth();
 
-  const pages = quickActions
+  const pages = (user ? quickActions : [...quickActions, signIn])
     .map((action) => ({ action, score: defaultFilter(action.name, text) }))
     .filter(({ score }) => !text || score > 0);
   if (text) pages.sort((a, b) => b.score - a.score);
@@ -156,6 +167,7 @@ const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
 const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, onOpenChange }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const navigate = useNavigate();
+  const { pathname, search, hash } = useLocation();
   const teamsQuery = useTeamsQuery();
 
   const open = controlledOpen ?? internalOpen;
@@ -181,9 +193,11 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, o
       // the palette exactly as it was, not shut it as though something happened.
       if (!confirmDiscardUnsavedWork()) return;
       setOpen(false);
-      navigate(path);
+      // As the header's Sign in button does: signing in comes back to this page.
+      const returnTo = `${pathname}${search}${hash}`;
+      navigate(path, path === signIn.path ? { state: { returnTo } } : undefined);
     },
-    [navigate, setOpen]
+    [navigate, setOpen, pathname, search, hash]
   );
 
   return (

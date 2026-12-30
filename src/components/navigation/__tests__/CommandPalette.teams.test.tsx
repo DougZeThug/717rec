@@ -14,6 +14,8 @@ import { TEAM_NAMES } from './teamNames';
 const fetchTeams = vi.hoisted(() => vi.fn());
 vi.mock('@/services/teams/TeamFetchService', () => ({ fetchTeamsWithOptions: fetchTeams }));
 
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: null }) }));
+
 globalThis.ResizeObserver =
   globalThis.ResizeObserver ||
   (class {

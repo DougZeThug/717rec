@@ -226,7 +226,10 @@ Not applicable to navigation itself.
 ## Search
 
 The search icon in the top bar and Cmd/Ctrl+K open the same dialog, "Search". With an
-empty field it lists the pages and the first ten teams, then "View all N teams...".
+empty field it lists the pages and the first ten teams, then "View all N teams...". The
+pages include Playoffs, Help, Contact and Join the League. A guest also has "Sign in", which
+comes back to the same page afterwards, as the top bar's button does; a signed-in user does
+not have it (2026-12-30).
 
 A text searches **every listed team**, not only the ten on the list (2026-12-30). Capital
 letters, quotes, dots, spaces and hyphens do not count, and "&" is the same as "and":
@@ -360,11 +363,11 @@ development build the analytics call does nothing.
   brings those back.
 - **The command palette is desktop-only.** Cmd/Ctrl+K does nothing below 768
   pixels, where the app is most used.
-- **Six routes are never in a menu, by design.** `/forgot-password` and
+- **Six routes are not in the top bar, the tab bar or the user menu, by design.** `/forgot-password` and
   `/reset-password` are reached from the sign-in form and from an email;
   `/oauth/consent` is reached by another app; the not-found route is reached by
   being wrong; `/join` is reached from the Join the League button on the home
-  page; `/recap/:seasonSlug/:week` is reached from the home page's Weekly Recap
+  page and from Search; `/recap/:seasonSlug/:week` is reached from the home page's Weekly Recap
   block and from shared links. Three more are reached by a link inside a page rather than
   from the top bar or the tab bar: a team, a live match and an admin section.
   Every other route is offered by the top bar,

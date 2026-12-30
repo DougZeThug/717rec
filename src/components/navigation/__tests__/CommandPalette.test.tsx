@@ -23,16 +23,19 @@ vi.mock('react-router', async () => {
   return { ...actual, useNavigate: () => navigateMock };
 });
 
+const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => auth }));
+
 const teamsMock = vi.fn(() => ({ data: [] as Array<Record<string, unknown>> }));
 
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: () => teamsMock(),
 }));
 
-const openPalette = async () => {
+const openPalette = async (address = '/') => {
   const user = userEvent.setup();
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[address]}>
       <CommandPalette />
     </MemoryRouter>
   );
@@ -48,6 +51,7 @@ const team = (id: string, name: string, divisionName?: string) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  auth.user = null;
   teamsMock.mockReturnValue({ data: [] });
 });
 
@@ -89,6 +93,10 @@ describe('CommandPalette', () => {
       'Message Board',
       'Compare Teams',
       'League Insights',
+      'Help',
+      'Contact',
+      'Join the League',
+      'Sign in',
     ]) {
       expect(await screen.findByText(name)).toBeInTheDocument();
     }
@@ -100,7 +108,7 @@ describe('CommandPalette', () => {
 
     await user.click(await screen.findByText('Compare Teams'));
 
-    expect(navigateMock).toHaveBeenCalledWith('/compare');
+    expect(navigateMock).toHaveBeenCalledWith('/compare', undefined);
   });
 
   it('reaches Insights, which was only a button on /stats', async () => {
@@ -108,7 +116,41 @@ describe('CommandPalette', () => {
 
     await user.click(await screen.findByText('League Insights'));
 
-    expect(navigateMock).toHaveBeenCalledWith('/insights');
+    expect(navigateMock).toHaveBeenCalledWith('/insights', undefined);
+  });
+
+  it.each([
+    ['help', '/help'],
+    ['contact', '/contact'],
+    ['join', '/join'],
+    ['playoffs', '/playoffs'],
+  ])('finds the page for "%s"', async (text, path) => {
+    const user = await openPalette();
+
+    await user.type(await screen.findByRole('combobox'), `${text}{Enter}`);
+
+    expect(navigateMock).toHaveBeenCalledWith(path, undefined);
+  });
+
+  it('takes a guest to sign in, and back to the same place after it', async () => {
+    const user = await openPalette('/schedule?date=2026-10-15#late');
+
+    await user.type(await screen.findByRole('combobox'), 'sign in{Enter}');
+
+    expect(navigateMock).toHaveBeenCalledWith('/auth', {
+      state: { returnTo: '/schedule?date=2026-10-15#late' },
+    });
+  });
+
+  it('offers no sign-in to a member', async () => {
+    auth.user = { id: 'u1' };
+    const user = await openPalette();
+    expect(await screen.findByText('Join the League')).toBeInTheDocument();
+    expect(screen.queryByText('Sign in')).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole('combobox'), 'sign in');
+
+    expect(screen.queryByText('Sign in')).not.toBeInTheDocument();
   });
 
   it('names its trigger even when it is the icon alone', () => {
@@ -136,7 +178,7 @@ describe('CommandPalette', () => {
 
     await user.click(screen.getByText('Bag Ass Bandits'));
 
-    expect(navigateMock).toHaveBeenCalledWith('/teams/bag-ass-bandits');
+    expect(navigateMock).toHaveBeenCalledWith('/teams/bag-ass-bandits', undefined);
   });
 
   it('offers the whole teams page once there are more than ten', async () => {
@@ -152,7 +194,7 @@ describe('CommandPalette', () => {
 
     await user.click(viewAll);
 
-    expect(navigateMock).toHaveBeenCalledWith('/teams');
+    expect(navigateMock).toHaveBeenCalledWith('/teams', undefined);
   });
 
   it('opens on Cmd+K', async () => {
@@ -195,7 +237,7 @@ describe('CommandPalette with unsaved work on screen', () => {
     await user.click(await screen.findByText('View Standings'));
 
     expect(confirmSpy).toHaveBeenCalledWith('Unsaved scores');
-    expect(navigateMock).toHaveBeenCalledWith('/stats');
+    expect(navigateMock).toHaveBeenCalledWith('/stats', undefined);
   });
 
   // Asked before the palette closes, not after: a refused jump should leave it
@@ -217,6 +259,6 @@ describe('CommandPalette with unsaved work on screen', () => {
     await user.click(await screen.findByText('View Standings'));
 
     expect(confirmSpy).not.toHaveBeenCalled();
-    expect(navigateMock).toHaveBeenCalledWith('/stats');
+    expect(navigateMock).toHaveBeenCalledWith('/stats', undefined);
   });
 });
