@@ -39,11 +39,16 @@ export interface SeasonCardOption {
   label: string;
   headline: string;
   /**
+   * The headline for a place with no results beside it: the team page and the pasted text.
+   * It says which night, which teams or which part of the season. None: `headline` does.
+   */
+  alone?: string;
+  /**
    * What the headline leaves open. It repeats no score that the results under it
    * print: only a strip has none.
    */
   text: string;
-  /** One short fact that goes after the headline in the pasted text. */
+  /** One short fact that goes after `alone` in the pasted text, and says nothing twice. */
   share?: string;
   /** The title in one line, for a list of champions that names the team already. */
   line?: string;

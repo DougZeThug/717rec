@@ -101,6 +101,27 @@ test.describe('the headline on the team page', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   });
 
+  test('names on the team page what the card shows under its own headline', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    for (const [team, alone, onCard] of [
+      [
+        DOGS,
+        'Corn Kitties and Here for Fireball swept us. We beat both for the title.',
+        'They both swept us. We beat both for the title.',
+      ],
+      [MAIZE, '4–0 in regular-season matches that went to Game 3.', '4–0 when it went to Game 3.'],
+    ]) {
+      await stubFall2026(page, team);
+      await page.goto(`/teams/${teamId(team)}`);
+      await expect(story(page)).toHaveAccessibleName(`${alone} See the season card`);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+      await story(page).click();
+      const card = page.getByRole('article', { name: team });
+      await expect(card).toContainText(onCard);
+      await expect(card).not.toContainText(alone);
+    }
+  });
+
   test('does not tell a title that a corrected final took away', async ({ page }) => {
     await page.setViewportSize(PHONE);
     const tables = { ...fall2026Tables(CUZZO), playoffs: correctedFinal() };
@@ -496,6 +517,28 @@ test.describe('what leaves the page', () => {
     // The copied address opens the same story.
     await page.goto(text.split('\n').at(-1) ?? '');
     await expect(headline(page, 'This one took two finals.')).toBeVisible();
+  });
+
+  test('names both teams in the pasted words, which a friend can read alone', async ({
+    page,
+    context,
+    browser,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await stubFall2026(page, DOGS);
+    await openCard(page, DOGS);
+    await page.getByRole('button', { name: 'Copy text and link' }).click();
+    await expect(page.getByText('Text and link copied.')).toBeVisible();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    const [team, words, link] = text.split('\n');
+    expect(team).toBe('Hole Enchilada Dogs · Fall 2026');
+    expect(words).toBe('Corn Kitties and Here for Fireball swept us. We beat both for the title.');
+    // The friend's own browser: the same team, the same story.
+    const friend = await (await browser.newContext()).newPage();
+    await stubFall2026(friend, DOGS);
+    await friend.goto(link);
+    await expect(headline(friend, 'They both swept us.')).toBeVisible();
+    await friend.context().close();
   });
 
   test('gives the address to copy by hand when the browser refuses', async ({ page }) => {

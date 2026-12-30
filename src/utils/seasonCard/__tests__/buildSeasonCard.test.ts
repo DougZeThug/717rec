@@ -178,7 +178,7 @@ describe('other seasons need other words', () => {
       key: 'night-2026-10-08',
       headline: 'Two matches, both won 2–1.',
       text: 'Corn Kitties beat Sha-Bags and Double Trouble on October 8.',
-      share: 'October 8, against Sha-Bags and Double Trouble.',
+      share: 'Against Sha-Bags and Double Trouble.',
     });
   });
 

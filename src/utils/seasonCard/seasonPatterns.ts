@@ -150,7 +150,9 @@ const findStreak = ({ source, matches }: MomentInput): SeasonCardOption[] => {
   }
   const last = best.at(-1);
   if (best.length < MIN_STREAK || !last) return [];
-  let headline = `${capital(inWords(best.length))} wins in a row.`;
+  const count = capital(inWords(best.length));
+  const isInside = last !== regular.at(-1) && best[0] !== regular[0];
+  let headline = `${count} wins in a row.`;
   if (last === regular.at(-1))
     headline = `Won the last ${inWords(best.length)} of the regular season.`;
   if (best[0] === regular[0]) headline = `${best.length}–0 to start the season.`;
@@ -168,6 +170,7 @@ const findStreak = ({ source, matches }: MomentInput): SeasonCardOption[] => {
       key: 'streak',
       label: 'The winning run',
       headline,
+      alone: isInside ? `${count} regular-season wins in a row.` : undefined,
       text: `The run went ${span}.${included}`,
       share: `${capital(span)}.`,
       treatment: 'strip',
@@ -194,8 +197,9 @@ const findCloseLosses = ({ season, teamName, matches }: MomentInput): SeasonCard
       key: 'close-losses',
       label: 'The close losses',
       headline: `One game short, ${inWords(close.length)} times.`,
+      alone: `One game short in ${close.length === lost.length ? 'all' : `${inWords(close.length)} of`} ${inWords(lost.length)} losses.`,
       text: `${teamName} lost ${inWords(lost.length)} matches. ${capital(inWords(close.length))} of them went to Game 3.`,
-      share: `${capital(inWords(close.length))} of ${inWords(lost.length)} losses went to Game 3.`,
+      share: `Each of the ${inWords(close.length)} went to Game 3.`,
       treatment: 'strip',
       evidence: 'pattern',
       ...withProof(`See the ${inWords(close.length)} close losses`, close),

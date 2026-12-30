@@ -79,7 +79,11 @@ it keeps the current cards.
 
 **The story of last season (2026-12-30).** Between the label and the two cards stands one
 headline: the first story of the team's season card, for example "Seeded seventh. Finished
-first." Every team has it, by the league's decision. The headline and "See the season card"
+first." On the card the results stand under the headline and explain it. Here they do not, so
+a headline that needs them says more: "Oct 29. Two matches, two wins.", "Corn Kitties and
+Here for Fireball swept us. We beat both for the title.", "4–0 in regular-season matches that
+went to Game 3." The copied text uses the same words. The card and its picture keep the short
+headline (2026-12-30). Every team has it, by the league's decision. The headline and "See the season card"
 under it are one link, which opens that card at that story. Back returns to the team page,
 with the focus on the link. A season with only a plain record has no story, and the cards
 say the record already: then the link stands alone. Its place is held while the season is
