@@ -1,3 +1,4 @@
+import { defaultFilter } from 'cmdk';
 import {
   BarChart3,
   Calendar,
@@ -18,7 +19,6 @@ import { useNavigate } from 'react-router';
 import { Button } from '@/components/ui/button';
 import {
   CommandDialog,
-  CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
@@ -29,6 +29,8 @@ import { useTeamsQuery } from '@/hooks/teams';
 import { cn } from '@/lib/utils';
 import { toTeamSlug } from '@/utils/teamSlug';
 import { confirmDiscardUnsavedWork } from '@/utils/unsavedChanges';
+
+import { searchTeams } from './searchTeams';
 
 interface CommandPaletteProps {
   open?: boolean;
@@ -50,11 +52,111 @@ const quickActions = [
   { name: 'League Insights', icon: Lightbulb, path: '/insights' },
 ];
 
+/** The most teams on the list at one time. The search itself reads every team. */
+const TEAMS_SHOWN = 10;
+
+interface PaletteListProps {
+  teamsQuery: ReturnType<typeof useTeamsQuery>;
+  onGo: (path: string) => void;
+}
+
+/**
+ * The search field and what it finds. Mounted while the palette is open, so
+ * each opening starts with an empty field. It filters the list itself (not
+ * cmdk): cmdk can only search the rows that are drawn.
+ */
+const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
+  const [typed, setTyped] = useState('');
+  const text = typed.trim();
+  const { data: teams, isError, isFetching, refetch } = teamsQuery;
+
+  const pages = quickActions
+    .map((action) => ({ action, score: defaultFilter(action.name, text) }))
+    .filter(({ score }) => !text || score > 0);
+  if (text) pages.sort((a, b) => b.score - a.score);
+  const { found, best } = text ? searchTeams(teams ?? [], text) : { found: teams ?? [], best: 0 };
+  const hasFailed = !teams && isError && !isFetching;
+
+  let note = '';
+  if (hasFailed) note = 'The teams did not load.';
+  else if (!teams) note = 'Loading teams...';
+  else if (teams.length === 0) note = 'No teams are listed yet.';
+  else if (pages.length + found.length === 0) note = 'No team or page matches this text.';
+
+  const pageGroup = pages.length > 0 && (
+    <CommandGroup key="pages" heading="Quick Actions">
+      {pages.map(({ action }) => (
+        <CommandItem
+          key={action.path}
+          value={action.path}
+          onSelect={() => onGo(action.path)}
+          className="cursor-pointer"
+        >
+          <action.icon className="mr-2 size-4" />
+          <span>{action.name}</span>
+        </CommandItem>
+      ))}
+    </CommandGroup>
+  );
+  const teamGroup = (found.length > 0 || hasFailed) && (
+    <CommandGroup key="teams" heading="Teams">
+      {found.slice(0, TEAMS_SHOWN).map((team) => (
+        <CommandItem
+          key={team.id}
+          value={team.id}
+          onSelect={() => onGo(`/teams/${toTeamSlug(team.name)}`)}
+          className="cursor-pointer"
+        >
+          <User className="mr-2 size-4" />
+          <span>{team.name}</span>
+          {team.divisionName && (
+            <span className="ml-auto text-xs text-muted-foreground">{team.divisionName}</span>
+          )}
+        </CommandItem>
+      ))}
+      {teams && found.length > TEAMS_SHOWN && (
+        <CommandItem
+          value="all-teams"
+          onSelect={() => onGo('/teams')}
+          className="cursor-pointer text-muted-foreground"
+        >
+          <Users className="mr-2 size-4" />
+          <span>View all {teams.length} teams...</span>
+        </CommandItem>
+      )}
+      {hasFailed && (
+        <CommandItem value="try-again" onSelect={() => refetch()} className="cursor-pointer">
+          Try again
+        </CommandItem>
+      )}
+    </CommandGroup>
+  );
+
+  return (
+    <>
+      <CommandInput
+        placeholder="Search teams, pages, or actions..."
+        value={typed}
+        onValueChange={setTyped}
+      />
+      <CommandList>
+        {/* Enter takes the first row, so the group with the best match goes first. */}
+        {best > (pages[0]?.score ?? 0)
+          ? [teamGroup, pageGroup]
+          : [pageGroup, <CommandSeparator key="line" />, teamGroup]}
+      </CommandList>
+      <p role="status" className="px-4 text-center text-sm not-empty:py-4">
+        {note}
+      </p>
+    </>
+  );
+};
+
 /** Cmd/Ctrl+K command palette for jumping to pages and teams. */
 const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, onOpenChange }) => {
   const [internalOpen, setInternalOpen] = useState(false);
   const navigate = useNavigate();
-  const { data: teams } = useTeamsQuery();
+  const teamsQuery = useTeamsQuery();
 
   const open = controlledOpen ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
@@ -111,60 +213,8 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, o
         <span className="sr-only">Search</span>
       </Button>
 
-      <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Search teams, pages, or actions..." />
-        <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
-
-          {/* Quick Actions */}
-          <CommandGroup heading="Quick Actions">
-            {quickActions.map((action) => (
-              <CommandItem
-                key={action.path}
-                value={action.name}
-                onSelect={() => handleSelect(action.path)}
-                className="cursor-pointer"
-              >
-                <action.icon className="mr-2 size-4" />
-                <span>{action.name}</span>
-              </CommandItem>
-            ))}
-          </CommandGroup>
-
-          <CommandSeparator />
-
-          {/* Teams */}
-          {teams && teams.length > 0 && (
-            <CommandGroup heading="Teams">
-              {teams.slice(0, 10).map((team) => (
-                <CommandItem
-                  key={team.id}
-                  value={`team ${team.name}`}
-                  onSelect={() => handleSelect(`/teams/${toTeamSlug(team.name)}`)}
-                  className="cursor-pointer"
-                >
-                  <User className="mr-2 size-4" />
-                  <span>{team.name}</span>
-                  {team.divisionName && (
-                    <span className="ml-auto text-xs text-muted-foreground">
-                      {team.divisionName}
-                    </span>
-                  )}
-                </CommandItem>
-              ))}
-              {teams.length > 10 && (
-                <CommandItem
-                  value="view all teams"
-                  onSelect={() => handleSelect('/teams')}
-                  className="cursor-pointer text-muted-foreground"
-                >
-                  <Users className="mr-2 size-4" />
-                  <span>View all {teams.length} teams...</span>
-                </CommandItem>
-              )}
-            </CommandGroup>
-          )}
-        </CommandList>
+      <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
+        <PaletteList teamsQuery={teamsQuery} onGo={handleSelect} />
       </CommandDialog>
     </>
   );
