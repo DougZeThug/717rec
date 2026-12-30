@@ -46,7 +46,7 @@ import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
 import { normalizeDate } from '@/utils/dateNormalization';
 import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
 import { scheduleLog } from '@/utils/logger';
-import { countNight, leagueNightLabel } from '@/utils/schedule/leagueNights';
+import { countNight } from '@/utils/schedule/leagueNights';
 import {
   nextNightToPlay,
   openingNight,
@@ -145,14 +145,9 @@ const Schedule = () => {
     today: todayKey,
   });
 
-  // The night a visit with no date opens on, from what has loaded so far. Null
-  // while it cannot tell: the page then holds the upcoming Thursday as a guess.
-  // Between seasons it is the first night of the next season, when that is known.
-  const findOpeningNight = () =>
-    season.isLoading ? null : (season.opensOn ?? openingNight(matchesData, slotNights));
-
   // The night and the search text live in the address, so a week can be linked
-  // to and neither resets on the way back. See UX audit SC-04.
+  // to and neither resets on the way back. See UX audit SC-04. While it cannot tell
+  // which night to open on, the page holds the upcoming Thursday as a guess.
   const {
     selectedDate,
     setSelectedDate,
@@ -167,7 +162,7 @@ const Schedule = () => {
     clearFilters,
     slot: openSlot,
     setSlot,
-  } = useScheduleUrlState(() => dayKeyToDate(findOpeningNight() ?? upcomingThursdayKey()));
+  } = useScheduleUrlState(() => dayKeyToDate(season.opensOn ?? upcomingThursdayKey()));
   const nightKey = format(selectedDate, 'yyyy-MM-dd');
 
   // Wait for the matches, and for the posted nights while the night is still a
@@ -256,20 +251,19 @@ const Schedule = () => {
     if (matchesLoading || nightStatus === 'settled') return;
     // No matches yet (a first read that failed): the link still waits for them.
     if (linkedMatchId && !matchesData) return;
-    const pageChoice = linkedMatchId ? openingNight(matchesData, slotNights) : findOpeningNight();
+    const pageChoice = linkedMatchId ? openingNight(matchesData, slotNights) : season.opensOn;
     const opening = linkedNight ?? (nightStatus === 'named' ? nightKey : pageChoice);
     if (opening) setSelectedDate(dayKeyToDate(opening), true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- findOpeningNight is made each render, from the values listed here
   }, [
     matchesLoading,
     matchesData,
     slotNights,
-    season.isLoading,
     season.opensOn,
     nightStatus,
     nightKey,
     linkedMatchId,
     linkedNight,
+    setSelectedDate,
   ]);
 
   const {
@@ -519,7 +513,7 @@ const Schedule = () => {
               isOpener && (
                 <LastLeagueNight
                   nightKey={season.lastNight}
-                  label={leagueNightLabel(season.lastNight ?? '', sortedNights)}
+                  nights={sortedNights}
                   onOpen={handleOpenNight}
                 />
               )

@@ -2,12 +2,13 @@ import { format } from 'date-fns';
 import React from 'react';
 
 import { leagueDayDate } from '@/utils/leagueNight';
+import { leagueNightLabel } from '@/utils/schedule/leagueNights';
 
 interface LastLeagueNightProps {
   /** The last known night, 'yyyy-MM-dd'. Null: none is known, and nothing shows. */
   nightKey: string | null;
-  /** "Last league night", or "Tonight" on the evening the playoffs end. */
-  label: string;
+  /** Every known night, oldest first. */
+  nights: string[];
   /** Opens that night on this page. */
   onOpen: (date: Date) => void;
 }
@@ -17,13 +18,14 @@ interface LastLeagueNightProps {
  * prints no old time: those show on their own night, one tap away, so nobody
  * takes them for the times of the day in the band.
  */
-const LastLeagueNight: React.FC<LastLeagueNightProps> = ({ nightKey, label, onOpen }) => {
+const LastLeagueNight: React.FC<LastLeagueNightProps> = ({ nightKey, nights, onOpen }) => {
   if (!nightKey) return null;
   const date = leagueDayDate(nightKey);
   return (
     <section className="px-4">
       <h3 className="text-base font-semibold">
-        {label} · {format(date, 'MMM d')}
+        {/* "Last league night", or "Tonight" on the evening the playoffs end. */}
+        {leagueNightLabel(nightKey, nights)} · {format(date, 'MMM d')}
       </h3>
       <button
         type="button"

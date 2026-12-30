@@ -18,8 +18,8 @@ const isFirstWin = ({ evidence }: SeasonCardOption): boolean => evidence === 'fi
  */
 export const matchesToAsk = (card: SeasonCard, option: SeasonCardOption): Shown[] => {
   if (card.notice || !card.parts) return [];
-  const ids = isFirstWin(option) ? option.matchIds : (option.answeredIds ?? []);
-  const asked = card.matches.filter((match) => ids.includes(match.id)).filter(canTell);
+  const ids = new Set(isFirstWin(option) ? option.matchIds : option.answeredIds);
+  const asked = card.matches.filter((match) => ids.has(match.id)).filter(canTell);
   return asked.length > MAX_ASKED ? [] : asked;
 };
 
