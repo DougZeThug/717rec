@@ -102,6 +102,8 @@ body:has([data-page='home']) footer.paper-footer {
 html {
   transition: background-color var(--theme-transition-duration) ease;
   scroll-behavior: smooth;
+  /* A control that gets the focus by keyboard stops above the phone tab bar, not under it. */
+  scroll-padding-bottom: var(--bottom-nav-h);
 }
 
 body {

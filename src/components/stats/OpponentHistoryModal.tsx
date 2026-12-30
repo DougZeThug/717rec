@@ -407,6 +407,7 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
   } = useOpponentHistory(teamId, opponentId);
   // Focus goes back here on close.
   const [opener] = useState(() => givenOpener ?? document.activeElement);
+  const [openedOn] = useState(() => window.location.pathname);
   // Not after the opponent's link: the new page starts at its own top.
   const isLeaving = useRef(false);
   const leaveToOpponent = (event: React.MouseEvent) => {
@@ -468,7 +469,11 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
         }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (!isLeaving.current && opener instanceof HTMLElement) opener.focus();
+          // Back also closes the open list, after the page before it is drawn. The
+          // opener can be the frame of the app, which is on that page too: focus
+          // there would take it from the link that the reader pressed.
+          const isGone = isLeaving.current || window.location.pathname !== openedOn;
+          if (!isGone && opener instanceof HTMLElement) opener.focus();
         }}
       >
         <DialogHeader className="shrink-0">
