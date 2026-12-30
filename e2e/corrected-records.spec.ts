@@ -100,7 +100,9 @@ test.describe('one regular win turned into a loss', () => {
     await expect(main(page).getByRole('img', { name: /^Line chart/u })).toHaveAccessibleName(
       /Fall 2026 under review, Champion/u
     );
-    await expect(main(page)).toContainText('The career figures still count the old result.');
+    await expect(main(page)).toContainText(
+      'A result changed after the season closed: Fall 2026. These career figures still count the old result.'
+    );
 
     await page.goto('/history');
     await expect(main(page)).toContainText('7-2 · Competitive');

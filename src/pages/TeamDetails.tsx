@@ -16,6 +16,7 @@ import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageBreadcrumbs from '@/components/navigation/PageBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import HeadToHeadRecords from '@/components/stats/HeadToHeadRecords';
+import CareerReviewNote from '@/components/teams/CareerReviewNote';
 import LastSeasonCards from '@/components/teams/LastSeasonCards';
 import MatchList, { type TeamPast } from '@/components/teams/MatchList';
 import NextMatchStrip from '@/components/teams/NextMatchStrip';
@@ -338,6 +339,7 @@ const TeamCareerSection = ({
       {...useSectionOpen('career', teamId, defaultOpen)}
       headingId="career-heading"
     >
+      {teamId && <CareerReviewNote teamId={teamId} />}
       {teamId && <TeamTotals teamId={teamId} standalone />}
       {teamId && (
         <div className="mt-4">

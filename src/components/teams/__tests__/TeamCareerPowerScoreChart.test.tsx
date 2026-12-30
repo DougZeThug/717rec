@@ -164,7 +164,7 @@ describe('TeamCareerPowerScoreChart', () => {
     expect(
       screen.getByRole('img', { name: /Summer 1 2026 72\.0; Fall 2026 under review\./u })
     ).toBeInTheDocument();
-    expect(screen.getByText(/^Power Score under review: Fall 2026\./u)).toBeInTheDocument();
+    expect(screen.getByText('Power Score under review: Fall 2026.')).toBeInTheDocument();
     expect(container).not.toHaveTextContent('81');
   });
 

@@ -117,12 +117,12 @@ change, and the card says so. The [Teams page](browse-teams.md) shows the same f
 Nothing stored is changed. While the results load, or when they cannot be read, the stored
 figures show.
 
-The Career Power Score chart draws no point for that season and says why under the chart. An
+The Career Power Score chart draws no point for that season and names it under the chart. An
 average with no score left to count reads "Under review", not 0.0.
 
 **Limit:** the career figures in Career & Achievements and on Compare, the career table in
-Standings and the most career wins in the Record Book still add up the stored seasons. Only
-the note under the chart says so. They change when the league corrects the season record itself. A season of only ties
+Standings and the most career wins in the Record Book still add up the stored seasons. The
+team page says so over its career figures; the other three do not. They change when the league corrects the season record itself. A season of only ties
 is not checked on its card: it reads "Ties only" until then.
 
 **The season card (2026-12-28).** The headline above opens it, and so does an address with

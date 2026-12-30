@@ -286,8 +286,7 @@ const TeamCareerPowerScoreChart = ({
 
       {reviewed.length > 0 && (
         <p className="mt-4 text-xs text-muted-foreground">
-          Power Score under review: {reviewed.map((season) => season.seasonName).join(', ')}. A
-          result changed after the season closed. The career figures still count the old result.
+          Power Score under review: {reviewed.map((season) => season.seasonName).join(', ')}.
         </p>
       )}
 
