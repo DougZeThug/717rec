@@ -6,6 +6,7 @@ import PaperSection from '@/components/home/PaperSection';
 import { cn } from '@/lib/utils';
 import type { OffseasonStories, Rivalry } from '@/utils/history/offseasonStories';
 import type { TeamRef } from '@/utils/history/recordBook';
+import { RECORD_BOOK_HREF } from '@/utils/historyLinks';
 import type { TitleLine } from '@/utils/seasonCard/titleLine';
 
 const INK = 'text-paper-ink dark:text-paper-cream';
@@ -233,7 +234,7 @@ const NumbersStory: React.FC<{
 }> = ({ numbers, inReview }) => (
   <Story
     label="Records"
-    action={{ to: '/history', label: 'Open the Record Book' }}
+    action={{ to: RECORD_BOOK_HREF, label: 'Open the Record Book' }}
     headline="Numbers to beat"
   >
     <ul className="grid px-3 md:grid-cols-3">

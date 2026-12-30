@@ -2,11 +2,13 @@ import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
-import { seasonAnchorId, seasonIdFromHash } from '@/utils/historyLinks';
+import { linkedPartFromHash, RECORD_BOOK_ID } from '@/utils/historyLinks';
 
 /**
  * Takes the reader to the season a link named, e.g. a Playoffs row's
  * "Results in History", which points at `/history#season-<id>`.
+ *
+ * `/history#record-book` lands on the Record Book's button in the same way.
  *
  * Runs once per arrival (per history entry), after the season cards exist: a
  * refetch must not drag the reader back up the page. A Record Book link on
@@ -137,13 +139,25 @@ export const useScrollToLinkedSeason = (seasonsReady: boolean): void => {
       return () => window.cancelAnimationFrame(frame);
     }
 
-    if (handledKey.current === key || isReturnToHistory(key, navigationType)) return undefined;
-    const seasonId = seasonIdFromHash(hash);
-    if (!seasonId) return undefined;
+    if (handledKey.current === key) return undefined;
+    const partId = linkedPartFromHash(hash);
+    if (!partId) return undefined;
+    if (isReturnToHistory(key, navigationType)) {
+      if (partId !== RECORD_BOOK_ID) return undefined;
+      // A reload gives the Record Book its focus again, and the scroll stays the
+      // reader's own. On Back, RouteFocusManager moves it on to the pressed link.
+      const frame = window.requestAnimationFrame(() => {
+        handledKey.current = key;
+        const active = document.activeElement;
+        if (active && active !== document.body && active.tagName !== 'MAIN') return;
+        document.getElementById(partId)?.focus({ preventScroll: true });
+      });
+      return () => window.cancelAnimationFrame(frame);
+    }
 
     let frame = window.requestAnimationFrame(() => {
       frame = window.requestAnimationFrame(() => {
-        const heading = document.getElementById(seasonAnchorId(seasonId));
+        const heading = document.getElementById(partId);
         if (!heading) return;
         handledKey.current = key;
         landedOnSeason = true;

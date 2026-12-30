@@ -1,67 +1,29 @@
 import { AnimatePresence, m } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import React, { useState } from 'react';
-import { useLocation, useNavigationType } from 'react-router';
+import { useLocation } from 'react-router';
 
 import { useRecordBookSource } from '@/hooks/history/useRecordBookSource';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { nightFromSearch, seasonIdFromHash } from '@/utils/historyLinks';
-import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
 import SeasonAccordionExpandedContent from './SeasonAccordionExpandedContent';
 import SeasonAccordionHeader from './SeasonAccordionHeader';
 import SeasonAccordionSummary from './SeasonAccordionSummary';
 import { Season } from './seasonAccordionTypes';
 import SeasonNightResults from './SeasonNightResults';
+import { useLinkedOpen } from './useLinkedOpen';
 import { useSeasonAccordionViewModel } from './useSeasonAccordionViewModel';
 import { useSeasonData } from './useSeasonData';
 
-/**
- * Whether the recap is open. What this tab left open or closed wins (Back from
- * a team page, or a reload). With nothing remembered it is closed, except on
- * the season the address names (`#season-<id>`): that link asked for it.
- */
-const useRecapOpen = (seasonId: string): [boolean, (open: boolean) => void] => {
-  const openKey = `season:${seasonId}`;
-  const { hash, key } = useLocation();
-  const navigationType = useNavigationType();
-  const isLinked = seasonIdFromHash(hash) === seasonId;
-  const [isExpanded, setIsExpanded] = useState(() => {
-    const leftOpen = readOpen(openKey);
-    // Remembered, so Back finds it open even after another season was linked.
-    if (leftOpen === undefined && isLinked) writeOpen(openKey, true);
-    return leftOpen ?? isLinked;
-  });
-
-  // A link pressed on this page (the Record Book) opens it too. The key, not the
-  // hash: the same link pressed twice changes only the key. Never on mount.
-  const [seenKey, setSeenKey] = useState(key);
-  if (seenKey !== key) {
-    setSeenKey(key);
-    if (isLinked && navigationType !== 'POP') {
-      setIsExpanded(true);
-      writeOpen(openKey, true);
-    }
-  }
-
-  const setOpen = (open: boolean) => {
-    setIsExpanded(open);
-    writeOpen(openKey, open);
-  };
-  return [isExpanded, setOpen];
-};
-
-/** The league night the address names in this season (`?night=…#season-<id>`), or null. */
-const useLinkedNight = (seasonId: string): string | null => {
-  const { hash, search } = useLocation();
-  return seasonIdFromHash(hash) === seasonId ? nightFromSearch(search) : null;
-};
-
 const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
-  const linkedNight = useLinkedNight(season.id);
-  const [isExpanded, setIsExpanded] = useRecapOpen(season.id);
+  const { hash, search } = useLocation();
+  const isLinked = seasonIdFromHash(hash) === season.id;
+  // The league night the address names in this season (`?night=…#season-<id>`), or null.
+  const linkedNight = isLinked ? nightFromSearch(search) : null;
+  const [isExpanded, setIsExpanded] = useLinkedOpen(`season:${season.id}`, isLinked);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const {

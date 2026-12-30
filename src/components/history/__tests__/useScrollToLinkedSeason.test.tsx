@@ -13,6 +13,9 @@ const Page = ({ ready }: { ready: boolean }) => {
     <main tabIndex={-1}>
       {ready && (
         <>
+          <button type="button" id="record-book">
+            League Record Book
+          </button>
           <h3 id="season-s-fall" tabIndex={-1}>
             Fall 2025
           </h3>
@@ -71,6 +74,28 @@ describe('useScrollToLinkedSeason', () => {
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toHaveAttribute('id', 'season-s-fall');
+  });
+
+  it('lands on the Record Book by its address', async () => {
+    const { router } = renderAt(['/playoffs']);
+    await act(async () => {
+      await router.navigate('/history#record-book');
+    });
+    flushFrames();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toHaveAttribute('id', 'record-book');
+  });
+
+  it('gives the Record Book its focus on a return, and leaves the scroll alone', async () => {
+    const { router } = renderAt(['/playoffs', '/history#record-book', '/playoffs']);
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    flushFrames();
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(document.activeElement).toHaveAttribute('id', 'record-book');
   });
 
   it('leaves Back and Forward to the reader’s own scroll position', async () => {
