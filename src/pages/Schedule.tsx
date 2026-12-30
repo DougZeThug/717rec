@@ -387,7 +387,12 @@ const Schedule = () => {
           sport: 'Cornhole',
           eventStatus: status,
           ...(match.date ? { startDate: match.date } : {}),
-          ...(match.location ? { location: { '@type': 'Place', name: match.location } } : {}),
+          // The venue, not the stored "Court N": that is the scheduler's count.
+          location: {
+            '@type': 'Place',
+            name: 'Marion Court Room',
+            address: '7 E Marion St, Lancaster, PA 17602',
+          },
           homeTeam: { '@type': 'SportsTeam', name: name1 },
           awayTeam: { '@type': 'SportsTeam', name: name2 },
           organizer: { '@type': 'SportsOrganization', name: '717REC' },

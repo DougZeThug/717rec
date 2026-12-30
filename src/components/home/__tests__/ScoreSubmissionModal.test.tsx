@@ -131,9 +131,11 @@ describe('ScoreSubmissionModal', () => {
     expect(screen.getByText(/6:30 PM/)).toBeInTheDocument();
   });
 
-  it('renders location when provided', () => {
+  // "Court N" is the scheduler's count, not the board the teams played on.
+  it('never prints the stored court number', () => {
     renderModal();
-    expect(screen.getByText(/Court 1/)).toBeInTheDocument();
+    expect(screen.getByText(/01\/04\/2025/)).toBeInTheDocument();
+    expect(screen.queryByText(/Court/)).not.toBeInTheDocument();
   });
 
   it('does not render when open is false', () => {

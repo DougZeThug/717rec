@@ -320,6 +320,56 @@ describe('MyMatchesSection rows', () => {
   });
 });
 
+// League night has no check-in, and the app stores no board: the league tells
+// each team its board during the night (Doug, 2026-12-29).
+describe('MyMatchesSection board line', () => {
+  const boardLines = () =>
+    screen.queryAllByText('Board:').map((label) => label.parentElement?.textContent);
+  const second = (overrides: Partial<Match>): MatchWithOpponent => ({
+    ...matchInfo,
+    match: { ...matchInfo.match, id: 'm-2', ...overrides },
+  });
+  const final = { iscompleted: true, winnerId: 'team-1' };
+
+  it('says once who gives out the boards, for the whole night', () => {
+    renderSection([matchInfo, second({})]);
+
+    expect(boardLines()).toEqual(['Board: the league tells you at Marion Court.']);
+  });
+
+  it('stays between two matches: the second board is still to come', () => {
+    renderSection([{ ...matchInfo, match: { ...matchInfo.match, ...final } }, second({})]);
+
+    expect(boardLines()).toHaveLength(1);
+  });
+
+  it('goes when no match is left to play', () => {
+    renderSection([
+      { ...matchInfo, match: { ...matchInfo.match, ...final } },
+      second({ status: 'canceled' }),
+    ]);
+
+    expect(boardLines()).toHaveLength(0);
+  });
+
+  it('goes when the games are over and only an admin is awaited', () => {
+    liveProgress.byId = new Map([['match-9', { isDecided: true, gameWins: { 'team-1': 2 } }]]);
+    const { unmount } = renderSection([matchInfo, second({})]);
+    expect(boardLines()).toHaveLength(1);
+    unmount();
+
+    renderSection([matchInfo]);
+    expect(boardLines()).toHaveLength(0);
+    liveProgress.byId = new Map();
+  });
+
+  it('is not said for a score that is owed: that night is over', () => {
+    renderSection([], false, [owedMatch]);
+
+    expect(boardLines()).toHaveLength(0);
+  });
+});
+
 describe('MyMatchesSection Score owed line', () => {
   beforeEach(() => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true });

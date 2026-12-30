@@ -791,7 +791,7 @@ describe('Schedule page', () => {
         {
           id: 'u1',
           date: '2026-12-17',
-          location: 'Lanes 1-4',
+          location: 'Court 3',
           team1Details: { name: 'Bag Bandits' },
           team2Details: { name: 'Corn Stars' },
         },
@@ -805,14 +805,14 @@ describe('Schedule page', () => {
         name: 'Bag Bandits vs Corn Stars',
         sport: 'Cornhole',
         startDate: '2026-12-17',
-        location: { '@type': 'Place', name: 'Lanes 1-4' },
+        // The venue. The stored "Court 3" is only the scheduler's count.
+        location: { '@type': 'Place', name: 'Marion Court Room' },
         homeTeam: { '@type': 'SportsTeam', name: 'Bag Bandits' },
         awayTeam: { '@type': 'SportsTeam', name: 'Corn Stars' },
       });
-      // A team that is not set yet reads TBD rather than breaking the feed, and
-      // a match with no location simply omits it.
+      // A team that is not set yet reads TBD rather than breaking the feed.
       expect(data.itemListElement[1].item.name).toBe('Sack Attack vs TBD');
-      expect(data.itemListElement[1].item.location).toBeUndefined();
+      expect(data.itemListElement[1].item.location.name).toBe('Marion Court Room');
     });
 
     it.each([

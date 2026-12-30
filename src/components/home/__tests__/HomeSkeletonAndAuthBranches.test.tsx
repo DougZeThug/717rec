@@ -54,6 +54,8 @@ describe('skeleton to content transitions', () => {
     expect(frame).not.toHaveClass('paper-panel');
     expect(frame?.className).not.toMatch(/gradient|rounded/);
     expect(container.querySelectorAll('.min-h-16')).toHaveLength(2);
+    // The board line's place is held, unseen.
+    expect(screen.getByText('Board:').parentElement).toHaveClass('invisible');
   });
 
   it('transitions WeeklyRecapSkeleton to WeeklyRecapCard', () => {
