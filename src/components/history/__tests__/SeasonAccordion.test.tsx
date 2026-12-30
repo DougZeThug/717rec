@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import React from 'react';
 import { Link, MemoryRouter, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -295,7 +295,8 @@ describe('a season with a result that was corrected later', () => {
 
     expect(await screen.findByText(/led Spring with 1 match win/)).toHaveTextContent('Team B');
     fireEvent.click(screen.getByRole('button', { name: /Full Season Recap/ }));
-    expect(await screen.findByLabelText('meta bar')).toHaveTextContent('Team BTeam C');
+    const awards = within(await screen.findByLabelText('meta bar')).getAllByRole('listitem');
+    expect(awards.map((team) => team.textContent)).toEqual(['Team B', 'Team C']);
   });
 
   it('gives the editor the rows as they are stored', () => {
