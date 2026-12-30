@@ -567,6 +567,14 @@ describe('useTeamReportCard while a corrected result leaves a career figure open
     expect(grades.gpa).toBeNull();
   });
 
+  it('gives no grade to a team that can be ahead of it or behind it', () => {
+    const near = careerTeam({ teamId: 'team-3', careerPowerScore: 45 });
+    mockUseCareerRankings.mockReturnValue({ data: [held, other, near], isLoading: false });
+    const { result } = renderHook(() => useTeamReportCard('team-3', 'career'));
+    expect(result.current.grades?.overall).toMatchObject({ grade: null, isInReview: true });
+    expect(result.current.grades?.gpa).toBeNull();
+  });
+
   it('still grades the other teams', () => {
     const grades = cardOf('team-2');
     expect(grades.overall.grade).not.toBeNull();

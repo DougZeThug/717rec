@@ -172,6 +172,13 @@ Its Clutch card shows a dash rather than a letter, and the GPA is worked out fro
 the other five — the missing grade neither helps nor hurts. This is the same rule
 points per round follows in the player section.
 
+**After a corrected result (2026-12-30)** a career figure can be
+[under review](../teams/team-details.md). Its card then says "Under review" in place of a
+letter, and the GPA does too. The team still counts for the others with the least that the
+figure can be, so no other team gets a better grade from it. A team that it can be ahead of or
+behind gets no letter for that category either. On the GPA leaderboard a team without a GPA
+stands last, and while there is one, no row has a number.
+
 ### The same grades in a published week
 
 A published weekly recap carries a **power ranking**: the same six categories,

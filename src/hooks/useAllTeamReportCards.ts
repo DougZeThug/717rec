@@ -79,7 +79,7 @@ export function useAllTeamReportCards(mode: ReportCardMode) {
             const values = Object.entries(CAREER_GRADES).map(
               ([category, [figure, population]]) => ({
                 weight: GRADE_WEIGHTS[category as keyof typeof CAREER_GRADES],
-                value: gradedCareerFigure(team, figure),
+                value: gradedCareerFigure(team, careerRankings, figure),
                 population: populations[population],
               })
             );
@@ -104,7 +104,7 @@ export function useAllTeamReportCards(mode: ReportCardMode) {
               logoUrl: team.logoUrl ?? null,
               gpa,
               overallGrade: gradeAgainst(
-                gradedCareerFigure(team, 'careerPowerScore'),
+                gradedCareerFigure(team, careerRankings, 'careerPowerScore'),
                 populations.powerScores
               ),
             };

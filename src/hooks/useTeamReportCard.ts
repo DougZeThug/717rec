@@ -90,7 +90,7 @@ export function useTeamReportCard(teamId: string | undefined, mode: ReportCardMo
         figure: CareerFigure,
         population: number[]
       ) => {
-        const value = gradedCareerFigure(teamCareer, figure);
+        const value = gradedCareerFigure(teamCareer, careerRankings, figure);
         const category = gradeAgainst(label, description, value, population);
         return value === null ? { ...category, isInReview: true } : category;
       };

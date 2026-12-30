@@ -412,5 +412,8 @@ describe('useAllTeamReportCards while a corrected result leaves a career figure 
       'held',
     ]);
     expect(result.current.leaderboard[2]).toMatchObject({ gpa: null, overallGrade: null });
+    // Ahead of one of the two others, and of none: "held" did not leave the count.
+    expect(result.current.leaderboard[0].overallGrade).toBe('C');
+    expect(result.current.leaderboard[1].overallGrade).toBe('F');
   });
 });

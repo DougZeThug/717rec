@@ -1,6 +1,6 @@
 import type { Ranking } from '@/types';
 import type { CareerFigure, CareerRanking } from '@/types/career';
-import { isInReview } from '@/utils/career/careerReview';
+import { hasCertainPlace, rangeOf } from '@/utils/career/careerReview';
 import {
   EMPTY_LEAGUE_MATCH_STATS,
   type LeagueTeamMatchStats,
@@ -151,9 +151,15 @@ export const collectSeasonPopulations = (
   return populations;
 };
 
-/** A career figure to grade, or null while it is under review: no measured value, no grade. */
-export const gradedCareerFigure = (team: CareerRanking, figure: CareerFigure): number | null =>
-  isInReview(team, figure) ? null : team[figure];
+/**
+ * A career figure to grade, or null while nobody can say how many teams it is ahead of:
+ * it is under review itself, or another team's can be on either side of it.
+ */
+export const gradedCareerFigure = (
+  team: CareerRanking,
+  careerRankings: readonly CareerRanking[],
+  figure: CareerFigure
+): number | null => (hasCertainPlace(team, careerRankings, figure) ? team[figure] : null);
 
 /**
  * Career populations, straight off the career ranking rows. Career sweep and
@@ -161,7 +167,8 @@ export const gradedCareerFigure = (team: CareerRanking, figure: CareerFigure): n
  * is no match list to consult here.
  *
  * Only teams that have played a career match are in them — see
- * `isCareerGradeable` — and only their figures that are not under review.
+ * `isCareerGradeable`. A figure under review counts with the least it can be, as in
+ * `useLeaguePercentiles`: left out, it would lift every team that is behind it.
  */
 export const collectCareerPopulations = (
   careerRankings: readonly CareerRanking[]
@@ -172,8 +179,7 @@ export const collectCareerPopulations = (
     if (!isCareerGradeable(team)) continue;
 
     const add = (population: number[], figure: CareerFigure) => {
-      const value = gradedCareerFigure(team, figure);
-      if (value !== null) population.push(value);
+      population.push(rangeOf(team, figure).low);
     };
     add(populations.powerScores, 'careerPowerScore');
     add(populations.winPcts, 'careerWinPercentage');
