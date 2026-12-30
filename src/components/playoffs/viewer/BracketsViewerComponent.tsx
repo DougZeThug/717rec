@@ -108,7 +108,12 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
     drawIncomplete: isAdminAccessGranted && bracket?.state === 'completed',
   });
 
-  const showSwipeHint = useSwipeHint(scrollerRef, containerRef, refreshKey, isInitialized);
+  const { isWider, hasScrolled } = useSwipeHint(
+    scrollerRef,
+    containerRef,
+    refreshKey,
+    isInitialized
+  );
 
   // Guard: Require valid bracket with ID — moved AFTER all hooks to comply with
   // the Rules of Hooks (hooks must always be called in the same order).
@@ -145,6 +150,21 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
     <>
       {isIncomplete && (
         <IncompleteDrawingNote seasonId={bracket.seasonId} replacesDrawing={isDrawingLeftOut} />
+      )}
+      {/*
+        Outside the scrolling box, so it stays put instead of sliding away with
+        round one. The line keeps its height after the first scroll, or the
+        drawing would jump under the finger. Hidden from screen readers: the
+        instruction is already in the region's name.
+      */}
+      {isWider && (
+        <p aria-hidden="true" className="min-h-9 px-4 pt-3 text-sm font-semibold sm:px-6">
+          {!hasScrolled && (
+            <>
+              Swipe<span className="hidden md:inline"> or scroll</span> to see later rounds →
+            </>
+          )}
+        </p>
       )}
       <div
         ref={scrollerRef}
@@ -188,17 +208,6 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
           <LoadingState variant="section" message="Loading bracket..." />
         )}
       </div>
-
-      {/*
-        Outside the scrolling box, so it stays put instead of sliding away with
-        round one. Hidden from screen readers: the instruction is already in the
-        region's name, and it is about swiping.
-      */}
-      {showSwipeHint && (
-        <p aria-hidden="true" className="mt-2 text-center text-xs text-muted-foreground md:hidden">
-          Swipe to see later rounds →
-        </p>
-      )}
 
       {/* Brackets-manager match editor */}
       <BracketsManagerMatchEditor

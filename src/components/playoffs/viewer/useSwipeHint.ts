@@ -1,8 +1,8 @@
 import { type RefObject, useEffect, useState } from 'react';
 
 /**
- * Whether to say that later rounds sit off the right of a phone screen. False
- * after the first scroll.
+ * Whether later rounds sit off the right of the box, and whether the reader has
+ * scrolled to them already.
  *
  * The viewer's render is asynchronous and not awaited, so the container is
  * empty at mount and any one-off measurement would report "it fits". The
@@ -20,7 +20,7 @@ export const useSwipeHint = (
   containerRef: RefObject<HTMLElement | null>,
   refreshKey: string,
   isInitialized: boolean
-): boolean => {
+): { isWider: boolean; hasScrolled: boolean } => {
   const [canScrollSideways, setCanScrollSideways] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
 
@@ -52,5 +52,5 @@ export const useSwipeHint = (
     };
   }, [scrollerRef, containerRef, refreshKey, isInitialized]);
 
-  return canScrollSideways && !hasScrolled;
+  return { isWider: canScrollSideways, hasScrolled };
 };
