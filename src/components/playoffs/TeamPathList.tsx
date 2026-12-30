@@ -15,10 +15,14 @@ const speak = ({ round, opponent, isWon, score }: PathStep): string => {
  * One team's matches in a bracket, in the order it played them. It stands above
  * the full bracket for a reader who came by a link about that team.
  */
-const TeamPathList: React.FC<{ path: TeamPath }> = ({ path: { teamName, steps } }) => (
+const TeamPathList: React.FC<{
+  path: TeamPath;
+  /** For a list under a heading that names the team already. */
+  title?: string;
+}> = ({ path: { teamName, steps }, title = `${teamName}, match by match` }) => (
   <section aria-labelledby="team-path-title" className="px-4 py-6 sm:px-6">
     <h3 id="team-path-title" className="paper-title text-xl font-bold [overflow-wrap:anywhere]">
-      {teamName}, match by match
+      {title}
     </h3>
     <ol className="mt-2 max-w-2xl divide-y divide-border border-y border-border">
       {steps.map((step) => (

@@ -136,6 +136,9 @@ const PlayoffView: React.FC<PlayoffViewProps> = ({
           seasonInPlay={data.seasonInPlay}
           liveUpdates={liveUpdates}
           teamPath={data.teamPath}
+          championPath={data.championPath}
+          teamPaths={data.teamPaths}
+          onShowTeam={data.showTeam}
         />
       )}
     </>

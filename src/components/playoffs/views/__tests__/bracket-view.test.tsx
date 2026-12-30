@@ -293,12 +293,27 @@ describe('bracket display and admin interaction views', () => {
         data={makeAdminData({
           selectedBracketId: 'bracket-1',
           bracket: { ...bracket, state: 'completed', champion: 'team-1' },
+          championPath: {
+            teamId: 'team-1',
+            teamName: 'Alpha',
+            logoUrl: null,
+            steps: [
+              {
+                id: 'match-1',
+                round: 'Final Round',
+                opponent: { name: 'Bravo', logoUrl: null },
+                isWon: true,
+                score: '2–1',
+              },
+            ],
+          },
         })}
       />
     );
 
     expect(screen.getAllByText('Rec Championship').length).toBeGreaterThan(0);
     expect(screen.getByText('Final results')).toBeInTheDocument();
-    expect(screen.getByTestId('champion-display')).toHaveTextContent('Champion: Alpha');
+    expect(screen.getByRole('heading', { name: 'Alpha take the title.' })).toBeInTheDocument();
+    expect(screen.queryByTestId('champion-display')).not.toBeInTheDocument();
   });
 });

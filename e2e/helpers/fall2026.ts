@@ -480,7 +480,11 @@ const BRACKET_NAMES: Record<string, string> = {
 };
 
 /** One bracket as the Playoffs page reads it: the tables of the bracket library. */
-export const stubFall2026Bracket = async (page: Page, bracketId: string) => {
+export const stubFall2026Bracket = async (
+  page: Page,
+  bracketId: string,
+  stored: { wb_champion_id?: string | null } = {}
+) => {
   const list = participants
     .filter((row) => row.tournament_id === bracketId)
     .map((row) => ({ ...row, id: row.position }));
@@ -531,6 +535,7 @@ export const stubFall2026Bracket = async (page: Page, bracketId: string) => {
     wb_champion: null,
     bracket_data: null,
     participants: null,
+    ...stored,
   };
   const teams = list.map(({ team_id, name }) => ({
     id: team_id,

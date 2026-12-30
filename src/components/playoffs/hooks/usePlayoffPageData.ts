@@ -15,7 +15,7 @@ import { PlayoffBracket, Team } from '@/types/playoffTypes';
 import { convertErrorToString, getUIErrorMessage, logError } from '@/utils/errorHandler';
 import { TEAM_PATH_PARAM } from '@/utils/history/bracketLinks';
 import { bracketLog, cacheLog, errorLog, playoffLog } from '@/utils/logger';
-import { readTeamPath, type TeamPath } from '@/utils/playoffs/teamPath';
+import { readChampionPath, readTeamPath, type TeamPath } from '@/utils/playoffs/teamPath';
 
 type Division = ReturnType<typeof useDivisions>['divisions'][number];
 type TeamsByDivision = Record<string, Team[]>;
@@ -58,6 +58,12 @@ export interface PlayoffPageData {
   bracket: SimpleBracketData | null | undefined;
   /** The matches of the team in the address (`?team=`), when it played in this bracket. */
   teamPath?: TeamPath | null;
+  /** The champion's matches, or null when the bracket does not prove its champion. */
+  championPath?: TeamPath | null;
+  /** Every team with matches in this bracket, by name. */
+  teamPaths?: TeamPath[];
+  /** Puts one team's matches first. An empty id goes back to the bracket's own view. */
+  showTeam?: (teamId: string) => void;
   teams: Team[];
   teamsLoading: boolean;
   deleteBracket: (bracketId: string, bracketName: string) => Promise<void>;
@@ -319,6 +325,26 @@ export function usePlayoffPageData(): PlayoffPageData {
     () => readTeamPath(selectedBracket, pathTeamId),
     [selectedBracket, pathTeamId]
   );
+  const championPath = useMemo(() => readChampionPath(selectedBracket), [selectedBracket]);
+  const teamPaths = useMemo(
+    () =>
+      (selectedBracket?.participants ?? [])
+        .flatMap(({ team_id }) => readTeamPath(selectedBracket, team_id) ?? [])
+        .sort((a, b) => a.teamName.localeCompare(b.teamName)),
+    [selectedBracket]
+  );
+
+  const showTeam = useCallback(
+    (teamId: string) => {
+      const next = new URLSearchParams(searchParams);
+      if (teamId) next.set(TEAM_PATH_PARAM, teamId);
+      else next.delete(TEAM_PATH_PARAM);
+      // Replace, so Back still leaves the bracket, and keep the entry's
+      // "opened from the list" mark.
+      setSearchParams(next, { replace: true, preventScrollReset: true, state: location.state });
+    },
+    [searchParams, setSearchParams, location.state]
+  );
 
   const { data: teamsData, isLoading: teamsLoading } = usePlayoffTeams();
 
@@ -541,6 +567,9 @@ export function usePlayoffPageData(): PlayoffPageData {
     refetchBrackets,
     bracket: selectedBracket,
     teamPath,
+    championPath,
+    teamPaths,
+    showTeam,
     teams: teamsData || [],
     teamsLoading,
     deleteBracket,

@@ -1282,9 +1282,10 @@ body .paper-overlay.paper-overlay :is(button, input, textarea, [role='combobox']
 .paper-ground .paper-standings .paper-panel-head {
   background-image: none;
 }
+/* 11vw only acts on large text: a long word of a team name stays whole at 200%. */
 .paper-ground .paper-bracket h2.paper-title,
 .paper-ground .paper-bracket .paper-title:is(h1, h2, h3) {
-  font-size: 2rem;
+  font-size: min(2rem, 11vw);
   letter-spacing: 0;
   line-height: 1;
 }
