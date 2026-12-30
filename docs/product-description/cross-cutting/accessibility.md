@@ -187,12 +187,30 @@ When the root text size grows (checked at 200% on 320 and 390 pixel phones):
   figure's value goes under its label. A last-season record, shown alone on its
   line, keeps its value beside its label.
 
-At normal text size none of this changes anything: each rule only starts when
-the text is large for the screen.
+- **Nothing a person must read or press is cut (2026-12-30).** Checked at 150% and
+  200% on 320 and 390 pixel phones:
+  - The buttons of the Join, sign-in, password, contact and score forms wrap their
+    words and grow.
+  - On Home the "Thursday nights" stamp goes under the logo when there is no room
+    beside it, and the link of a section ("View all") goes under its title. A
+    member's team name is printed whole.
+  - The footer puts "Contact us" under the mail address, with no dot between them.
+  - On the Schedule, **Change date** goes under the label. The date stays on one line
+    between its arrows, so it grows less than the other text (to about 160%).
+  - In live scoring the winner and the points are whole before Save Round
+    ([enter a round](../live-scoring/enter-a-round.md#while-editing)).
 
-**One known gap:** the signed-in user menu (the pop-up under the profile
-button) is wider than a 390 pixel phone at double text size. It is not part of
-this work.
+At normal text size these rules change nothing, with one exception: on a 320 pixel
+phone a long team name above a score grid takes two lines instead of ending in "…".
+
+**Known gaps** at large text:
+
+- The signed-in user menu (the pop-up under the profile button) is wider than a 390
+  pixel phone at double text size.
+- Team names still end in "…" in the live scoreboard, the "throwing" labels, the
+  match header and the round history, also at normal text size.
+- A long name on a Top Teams card, the chosen topic on the Contact form and the quick
+  links on Help are cut or run into each other.
 
 > _Technical note:_ these are container queries measured in rem (the nav and
 > the Standings header), `min()` caps on the tab label and the page title, a
@@ -460,4 +478,6 @@ The text-only shade for blue text on a blue tint came in the Wave 2 phone polish
 (2026-11-09), measured as described in its paragraph.
 The Large text section came after that commit too. It was checked on
 2026-12-22 at commit `c09b2e5` (PR 1907), in headless Chromium against fake
-data, by doubling the root font size. No real phone was used.
+data, by doubling the root font size. No real phone was used. The passage on words
+that are not cut was measured the same way on 2026-12-30, and is pinned by
+`e2e/large-text.spec.ts`.
