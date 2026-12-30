@@ -1,4 +1,4 @@
-import type { CareerCheck } from '@/utils/career/careerCheck';
+import type { CareerCheck } from '@/types/career';
 import { ArchivedMatchData, MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
 
 interface TeamData {

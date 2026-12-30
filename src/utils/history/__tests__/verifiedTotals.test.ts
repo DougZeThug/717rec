@@ -9,6 +9,7 @@ import {
   type RecordSeason,
   type RecordSeasonStat,
 } from '../recordBook';
+import { checkTotals } from '../verifiedTotals';
 
 /*
  * Four teams, one season, worked out by hand.
@@ -177,6 +178,17 @@ describe('results that do not tell the whole season', () => {
 
   // A lost twice in the results and once in its record, with one match missing: 6 or 7 wins.
   const torn = { regularMatches: without('r1 a-b') };
+
+  // B beats A in the deciding final now, and one win of B is not stored. B has as many wins in
+  // the results as in its record, and only the win that A lost says that it can be one more.
+  it('holds the record of a team that can have the win that another one lost', () => {
+    const check = checkTotals(league('a', 'b', { regularMatches: without('r1 b-d') }));
+    const [a, b, c, d] = totals('a').map(check);
+    expect(a.record).toEqual({ wins: 7, losses: 2 });
+    expect(b).toMatchObject({ record: null, fewestWins: 4, mostWins: 5, fewestLosses: 3 });
+    // D has the same gap and beat nobody.
+    expect([c, d].map((team) => team.isStale)).toEqual([false, false]);
+  });
 
   it('names nobody when the results deny a record and cannot replace it', () => {
     expect(wins(league('a', 'b', torn))).toBe('under review');

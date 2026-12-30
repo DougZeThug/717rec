@@ -26,6 +26,31 @@ export type CareerFigure =
  */
 export type CareerReview = Partial<Record<CareerFigure, FigureRange>>;
 
+/** A team's stored season records in a few words, by season (seasonRecords in careerCheck.ts). */
+export type SeasonRecords = Record<string, string>;
+
+/** What the stored sums of one team are off by. `low` and `high` are the same when it is known. */
+export interface CareerCheck {
+  wins: FigureRange;
+  losses: FigureRange;
+  gameWins: FigureRange;
+  gameLosses: FigureRange;
+  titles: FigureRange;
+  runnerUps: FigureRange;
+  /** Each season's Power Score times its matches, and the points for titles. */
+  seasonScores: FigureRange;
+  bonus: FigureRange;
+  isRecordKnown: boolean;
+  areGamesKnown: boolean;
+  isScoreKnown: boolean;
+  /** Matches that are on one side only: in the record, or in the results. */
+  doubtfulMatches: number;
+  /** The seasons whose stored title or second place the results deny. */
+  deniedSeasons: Set<string>;
+  /** The team's stored records of the closed seasons that the check was made from. */
+  records: SeasonRecords;
+}
+
 export interface CareerRanking {
   teamId: string;
   teamName: string;
@@ -64,6 +89,8 @@ export interface CareerRanking {
 
   /** Missing: nothing is under review. */
   inReview?: CareerReview;
-  /** Only the career table's own read: the season records it was made from (seasonRecordsKey). */
-  seasonRecords?: string;
+  /** The season records that the figures add up. */
+  seasonRecords?: SeasonRecords;
+  /** What the league's results say about them. Missing: they deny nothing, or nobody asked. */
+  check?: CareerCheck;
 }

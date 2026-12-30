@@ -3,6 +3,7 @@ import { BulkTeamCareerData, fetchAllTeamsCareerData } from '@/services/career/C
 import { fetchCareerTableData } from '@/services/career/CareerTableFetchService';
 import type { CareerData } from '@/services/career/CareerTypes';
 import { Team } from '@/types';
+import type { CareerCheck, SeasonRecords } from '@/types/career';
 import {
   calculateCareerClutchRate,
   calculateCareerMatchStats,
@@ -13,7 +14,7 @@ import {
 } from '@/utils/career';
 import type { CareerClutchResult } from '@/utils/career/calculateClutchRate';
 import { calculatePlayoffConsistency } from '@/utils/career/calculatePlayoffNarratives';
-import { type CareerCheck, correctCareer, seasonRecordsKey } from '@/utils/career/careerCheck';
+import { correctCareer, seasonRecords } from '@/utils/career/careerCheck';
 import { isPlayedPlayoffMatch } from '@/utils/career/isPlayedPlayoffMatch';
 import { playoffRecordBySeason } from '@/utils/career/playoffPlace';
 import { DivisionRecords, PlayoffFinish, SweepRateResult, TeamTotals } from '@/utils/career/types';
@@ -55,8 +56,8 @@ const noDivisionRecords = (): DivisionRecords => ({
   recreational: { wins: 0, losses: 0 },
 });
 
-const recordsOf = (seasonStats: CareerData['seasonStats']): string =>
-  seasonRecordsKey(
+const recordsOf = (seasonStats: CareerData['seasonStats']): SeasonRecords =>
+  seasonRecords(
     (seasonStats ?? []).map((row) => ({
       seasonId: row.season_id ?? '',
       champion: row.champion === true,
@@ -72,7 +73,7 @@ const recordsOf = (seasonStats: CareerData['seasonStats']): string =>
  * The totals with the figures that the league's results give, where they deny a stored
  * season record. The Power Score stays as it is stored: `in_review` says that it is old.
  */
-const correctTotals = (totals: TeamTotals, check: CareerCheck | undefined): TeamTotals => {
+export const correctTotals = (totals: TeamTotals, check: CareerCheck | undefined): TeamTotals => {
   if (!check) return totals;
   const { inReview, ...figures } = correctCareer(
     {
@@ -102,6 +103,7 @@ const correctTotals = (totals: TeamTotals, check: CareerCheck | undefined): Team
         : finish
     ),
     ...(inReview && { in_review: inReview }),
+    check,
   };
 };
 
@@ -273,7 +275,7 @@ export async function computeTotalsFromCareerData(
       career_sos,
       division_records,
       playoff_consistency,
-      ...(tableOnly && { season_records: recordsOf(seasonStats) }),
+      season_records: recordsOf(seasonStats),
     },
     data.check
   );

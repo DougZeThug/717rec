@@ -140,7 +140,9 @@ const source = (): RecordBookSource => ({
     stat('B', 's0', true, null),
     stat('A', 's1', false, 0.87349, 6, 3),
     stat('B', 's1', true, 0.8731, 8, 2),
-    stat('C', 's1', false, 0.5),
+    // Four of its losses are stored. With three in the record, a win would be lost somewhere,
+    // and it could be a win more for A or B.
+    stat('C', 's1', false, 0.5, 4, 4),
     stat('A', 's2', true, 0.8, 3, 0),
     stat('C', 's2', true, 0.875, 4, 4),
     stat('H', 's2', false, 0.875, 2, 1),

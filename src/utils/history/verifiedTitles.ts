@@ -80,7 +80,11 @@ export const findDeniedPlace = (
   row: RecordSeasonStat
 ): DeniedPlace | null => {
   const mine = seasonOf(source, row);
-  const place = { isChampion: row.champion, isRunnerUp: row.runnerUp === true, playoffRank: null };
+  const place = {
+    isChampion: row.champion,
+    isRunnerUp: row.runnerUp === true,
+    playoffRank: row.playoffRank ?? null,
+  };
   if (!bracketDenies({ ...row, ...place }, mine)) return null;
   const lastFinal = mine.filter((match) => match.playoff?.isFinal).at(-1);
   return { row, winnerId: lastFinal?.result === 'L' ? lastFinal.opponentId : null };

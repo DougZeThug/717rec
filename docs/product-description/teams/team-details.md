@@ -137,12 +137,18 @@ checked as above, and the answers are added up:
   career score is "Under review" too.
 - **A title or second place that a corrected final denies** is not counted. Its seal goes
   too, at the top of the page and in Career & Achievements. When a team has titles that are
-  sure, the number says what it can be: "7 or 8". With none it reads "Under review".
+  sure, the number says what it can be: "7 or 8". With none it reads "Under review". The
+  line under the header seals says the same: "7 or 8 titles", or no line.
+- **A team whose results are not all stored** proves nothing alone. But when a team that it
+  met lost or gained a win, and no other team shows the other half of that change, its
+  record can be off by that match. Then its record is "Under review" too.
 - **Strength of schedule** does not change: it is about the opponents, not the results.
 
 A figure under review leads nothing: no rank pill, no place, no accent colour on Compare and
-no part in a grade. Another team keeps its rank only when the figure in doubt cannot be on
-either side of it. A line over the career figures names the seasons: "A result changed after
+no grade. Another team keeps its rank and its grade only when the figure in doubt cannot be on
+either side of it, and the team in doubt still counts, so nobody moves up. The team page and
+Compare read one team's results first. When the league's career read is there, its answer
+goes first, because it sees the other teams too. A line over the career figures names the seasons: "A result changed after
 the season closed: Fall 2026. These career figures count the new result. The ones that it
 leaves open are under review." Nothing stored is changed.
 

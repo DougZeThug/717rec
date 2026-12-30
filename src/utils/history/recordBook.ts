@@ -44,6 +44,8 @@ export interface RecordSeasonStat {
   champion: boolean;
   /** Only for the career figures, which count second places too. */
   runnerUp?: boolean;
+  /** The stored place. A 1 is a title too, also without the champion's flag. */
+  playoffRank?: number | null;
   /** Stored 0-1 scale. Null: the team had no rated match that season. */
   powerScore: number | null;
   matchWins: number;

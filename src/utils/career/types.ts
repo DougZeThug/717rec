@@ -1,5 +1,5 @@
 // Types for career calculation utilities
-import type { CareerReview } from '@/types/career';
+import type { CareerCheck, CareerReview, SeasonRecords } from '@/types/career';
 
 interface DivisionRecord {
   wins: number;
@@ -39,8 +39,10 @@ export interface TeamTotals {
   playoff_consistency: PlayoffConsistency;
   /** The figures above that nobody can say now. Missing: none (src/utils/career/careerCheck.ts). */
   in_review?: CareerReview;
-  /** Only in the career table's read: the season records it was made from (seasonRecordsKey). */
-  season_records?: string;
+  /** The season records that the totals add up. */
+  season_records: SeasonRecords;
+  /** What the league's results say about them, when that corrected the totals. */
+  check?: CareerCheck;
 }
 
 // Input types for calculation functions

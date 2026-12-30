@@ -11,7 +11,13 @@
  *  - A Power Score is never worked out again here: old results, so under review.
  *  - Fewer results than the record counts prove nothing: the stored figure stays.
  */
-import type { CareerRanking, CareerReview, FigureRange } from '@/types/career';
+import type {
+  CareerCheck,
+  CareerRanking,
+  CareerReview,
+  FigureRange,
+  SeasonRecords,
+} from '@/types/career';
 import type { RecordBookSource, RecordSeasonStat } from '@/utils/history/recordBook';
 import { findDeniedPlace } from '@/utils/history/verifiedTitles';
 import {
@@ -24,26 +30,6 @@ import {
 /** What a title and a second place add to a career Power Score, in a division of weight 1. */
 const TITLE_POINTS = 7;
 const RUNNER_UP_POINTS = 4;
-
-/** What the stored sums of one team are off by. `low` and `high` are the same when it is known. */
-export interface CareerCheck {
-  wins: FigureRange;
-  losses: FigureRange;
-  gameWins: FigureRange;
-  gameLosses: FigureRange;
-  titles: FigureRange;
-  runnerUps: FigureRange;
-  /** Each season's Power Score times its matches, and the points for titles. */
-  seasonScores: FigureRange;
-  bonus: FigureRange;
-  isRecordKnown: boolean;
-  areGamesKnown: boolean;
-  isScoreKnown: boolean;
-  /** Matches that are on one side only: in the record, or in the results. */
-  doubtfulMatches: number;
-  /** The seasons whose stored title or second place the results deny. */
-  deniedSeasons: Set<string>;
-}
 
 /** The figures of a career that its season records add up to. */
 type CareerFigures = Pick<
@@ -74,6 +60,7 @@ const newCheck = (): CareerCheck => ({
   isScoreKnown: true,
   doubtfulMatches: 0,
   deniedSeasons: new Set(),
+  records: {},
 });
 
 const rowKey = ({ teamId, seasonId }: Pick<RecordSeasonStat, 'teamId' | 'seasonId'>): string =>
@@ -83,6 +70,24 @@ const widen = (range: FigureRange, low: number, high = low): void => {
   range.low += low;
   range.high += high;
 };
+
+/** The stored season records of one team in a few words, by season (see isCheckOf). */
+export const seasonRecords = (
+  rows: readonly Omit<RecordSeasonStat, 'teamId' | 'powerScore' | 'divisionName'>[]
+): SeasonRecords =>
+  Object.fromEntries(
+    rows.map((row) => [
+      row.seasonId,
+      [
+        row.matchWins,
+        row.matchLosses,
+        row.gameWins,
+        row.gameLosses,
+        Number(row.champion),
+        Number(row.runnerUp ?? false),
+      ].join(' '),
+    ])
+  );
 
 /** One season whose results changed after its record was made. */
 const addOldSeason = (check: CareerCheck, row: RecordSeasonStat, totals: CheckedTotals): void => {
@@ -175,8 +180,11 @@ export const checkCareers = (source: RecordBookSource): ReadonlyMap<string, Care
     } else {
       if (row.runnerUp) widen(check.runnerUps, -1, 0);
       if (row.runnerUp) widen(check.bonus, -RUNNER_UP_POINTS, 0);
-      addPossibleTitle(row.teamId, row.seasonId);
+      addPossibleTitle(denied.winnerId ?? row.teamId, row.seasonId);
     }
+  }
+  for (const [teamId, check] of checks) {
+    check.records = seasonRecords(rows.filter((row) => row.teamId === teamId));
   }
   return checks;
 };
@@ -253,30 +261,17 @@ const correctRanking = (ranking: CareerRanking, check: CareerCheck): CareerRanki
   };
 };
 
-/** The stored season records of one team in a few words, to see if two reads hold the same. */
-export const seasonRecordsKey = (
-  rows: readonly Omit<RecordSeasonStat, 'teamId' | 'powerScore' | 'divisionName'>[]
-): string =>
-  rows
-    .map((row) =>
-      [
-        row.seasonId,
-        row.matchWins,
-        row.matchLosses,
-        row.gameWins,
-        row.gameLosses,
-        Number(row.champion),
-        Number(row.runnerUp ?? false),
-      ].join(' ')
-    )
-    .sort()
-    .join('|');
+/**
+ * True when a read holds the season records that `check` was made from. Two reads can be
+ * of different ages, and a record that was put right in between would be corrected twice.
+ * The season that runs is not in the check: its record changes all through a league night.
+ */
+export const isCheckOf = (check: CareerCheck, records: SeasonRecords | undefined): boolean =>
+  Object.entries(check.records).every(([seasonId, record]) => records?.[seasonId] === record);
 
 /**
  * The rows of the career table (a read with too few results to check them), corrected
- * from the results that the Record Book reads. The two reads can be of different ages, so
- * a row is corrected only while both hold the same season records of the team: a record
- * that was put right in between would be corrected twice.
+ * from the results that the Record Book reads.
  */
 export const correctRankings = (
   rankings: CareerRanking[],
@@ -286,9 +281,9 @@ export const correctRankings = (
   if (checks.size === 0) return rankings;
   return rankings.map((ranking) => {
     const check = checks.get(ranking.teamId);
-    const records = source.seasonStats.filter((row) => row.teamId === ranking.teamId);
-    if (!check || ranking.seasonRecords !== seasonRecordsKey(records)) return ranking;
-    return correctRanking(ranking, check);
+    return check && isCheckOf(check, ranking.seasonRecords)
+      ? correctRanking(ranking, check)
+      : ranking;
   });
 };
 

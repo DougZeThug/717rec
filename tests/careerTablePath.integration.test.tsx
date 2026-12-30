@@ -478,19 +478,10 @@ const shown = (rows: CareerRanking[]) =>
     playoffFinishes: r.playoffFinishes,
   }));
 
-/**
- * The rows with the fields only the full read can work out taken away, and the note that
- * only the table's rows carry (seasonRecords, for useCheckedCareerTable).
- */
+/** The rows with the fields only the full read can work out taken away. */
 const withoutSweepAndClutch = (rows: CareerRanking[]) =>
   rows.map(
-    ({
-      careerSweepRate: _s,
-      careerClutchWinPct: _c,
-      careerClutchGame3s: _g,
-      seasonRecords: _r,
-      ...rest
-    }) => rest
+    ({ careerSweepRate: _s, careerClutchWinPct: _c, careerClutchGame3s: _g, ...rest }) => rest
   );
 
 const tablesRead = (from: number) => db.reads.slice(from).map((read) => read.table);

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { CareerRanking } from '@/types/career';
 import type { RecordBookSource, RecordSeasonStat } from '@/utils/history/recordBook';
 
-import { checkCareers, correctRankings, findOldScores, seasonRecordsKey } from '../careerCheck';
+import { checkCareers, correctRankings, findOldScores, seasonRecords } from '../careerCheck';
 
 /**
  * Two closed seasons and one that runs. In Fall, the Aces beat the Bulls 2–1 and the
@@ -137,7 +137,7 @@ const rowsOf = (stats: RecordSeasonStat[] = STATS): CareerRanking[] =>
       careerPowerScore: 60,
       careerSos: 0.8,
       playoffFinishes: 0,
-      seasonRecords: seasonRecordsKey(mine),
+      seasonRecords: seasonRecords(mine),
     };
   });
 
@@ -271,6 +271,45 @@ describe('careers checked against the results', () => {
     expect(aces.inReview).toBeUndefined();
     expect(bulls).toMatchObject({ careerMatchWins: 3, careerMatchLosses: 1 });
   });
+
+  it('keeps the correction while the season that runs changes between the two reads', () => {
+    const runs = (wins: number) => stat('aces', 'winter', [wins, 0, wins * 2, 0], 0.9);
+    const league = leagueOf({ fall: change(FALL, 'f1', [0, 2]), stats: [...STATS, runs(1)] });
+    league.seasons = [...league.seasons, { ...league.seasons[0], id: 'winter', isActive: true }];
+    const { aces } = corrected(league, rowsOf([...STATS, runs(2)]));
+    // Four stored wins and the two of tonight, less the one that was corrected.
+    expect(aces).toMatchObject({ careerMatchWins: 5, careerMatchLosses: 2 });
+  });
+
+  it('holds the record of a team with a gap that a corrected match can reach', () => {
+    // The Aces lost their win over the Bulls. f3 is not stored, so the Bulls have one win in
+    // their results, as in their record: alone they prove nothing.
+    const gap = change(FALL, 'f1', [0, 2]).filter(([id]) => id !== 'f3');
+    const league = leagueOf({ fall: gap });
+    const { aces, bulls, chips } = corrected(league);
+    expect(aces).toMatchObject({ careerMatchWins: 3, careerMatchLosses: 2 });
+    expect(bulls.inReview?.careerMatchWins).toEqual({ low: 2, high: 3 });
+    // The Chips have the same gap, but did not beat the Aces.
+    expect(chips.inReview).toBeUndefined();
+  });
+
+  it('holds it too when the other team won the corrected match', () => {
+    // The Chips won f3 after all, and f1, a loss of the Bulls, is not stored.
+    const gap = change(FALL, 'f3', [0, 2]).filter(([id]) => id !== 'f1');
+    const { aces, bulls, chips } = corrected(leagueOf({ fall: gap }));
+    expect(chips).toMatchObject({ careerMatchWins: 1, careerMatchLosses: 2 });
+    expect(bulls.inReview?.careerMatchWins).toEqual({ low: 1, high: 2 });
+    expect(aces.inReview).toBeUndefined();
+  });
+
+  it('trusts a stored first place without the flag of the champion', () => {
+    const stats = STATS.map((row) => (row.champion ? { ...row, champion: false } : row));
+    expect(checkCareers(leagueOf({ stats })).has('aces')).toBe(true);
+    const ranked = stats.map((row) =>
+      row.teamId === 'aces' && row.seasonId === 'fall' ? { ...row, playoffRank: 1 } : row
+    );
+    expect(checkCareers(leagueOf({ stats: ranked })).size).toBe(0);
+  });
 });
 
 /** The rows of a league that the page of one team reads. */
@@ -286,7 +325,7 @@ const ownRows = (league: RecordBookSource, teamId: string): RecordBookSource => 
 };
 
 describe('one career, from the whole league or from the rows of the team', () => {
-  it('gives the same figures, and holds the same ones, for any mix of corrections', () => {
+  it('gives the same figures, and holds no more, for any mix of corrections', () => {
     // A fixed row of numbers: a failure comes back on the next run.
     let seed = 11;
     const pick = (count: number) => {
@@ -309,24 +348,32 @@ describe('one career, from the whole league or from the rows of the team', () =>
     let changed = 0;
     for (let run = 0; run < 400; run += 1) {
       const fall = mix(FALL);
-      // One case is left out: the new winner of a final whose other results have a gap. Its
-      // own rows prove nothing then, and only the league's rows say that it can be champion.
-      const hasGap = fall.filter((game) => winnerOf(game) !== null).length < FALL.length;
+      const spring = mix(SPRING);
+      const isGap = (games: Game[], all_: Game[]) =>
+        games.filter((game) => winnerOf(game) !== null).length < all_.length;
+      // A team whose results have a gap proves nothing alone. The league's rows can still
+      // hold a figure of it, so the pages take their answer (useTeamTotalsComputed).
+      const hasGap = isGap(fall, FALL) || isGap(spring, SPRING);
       const league = leagueOf({
         fall,
-        spring: mix(SPRING),
-        final: !hasGap && pick(2) === 0 ? ['final', 'aces', 'bulls', [1, 2]] : FINAL,
+        spring,
+        final: pick(2) === 0 ? ['final', 'aces', 'bulls', [1, 2]] : FINAL,
       });
       const all = corrected(league);
       for (const row of rowsOf()) {
         const [alone] = correctRankings([row], ownRows(league, row.teamId));
         const whole = all[row.teamId];
         if (whole !== row) changed += 1;
+        const held = Object.keys(whole.inReview ?? {});
+        if (hasGap) {
+          expect(held).toEqual(expect.arrayContaining(Object.keys(alone.inReview ?? {})));
+          continue;
+        }
         // How far a score can move depends on the other teams of its season. That a score
         // is held does not.
         expect({ ...alone, inReview: Object.keys(alone.inReview ?? {}) }).toEqual({
           ...whole,
-          inReview: Object.keys(whole.inReview ?? {}),
+          inReview: held,
         });
       }
     }

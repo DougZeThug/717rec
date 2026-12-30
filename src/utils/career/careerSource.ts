@@ -15,14 +15,39 @@ interface CareerRows {
 const gamesOf = (one: number | null, two: number | null): MatchGames =>
   one === null || two === null ? null : [one, two];
 
-const seasonIdsOf = (rows: readonly ArchivedMatchData[]) =>
-  new Set(rows.map((row) => row.season_id));
+/**
+ * The current matches without the ones that are in the archive too: while a season is
+ * archived, or when one stays behind, a match is in both tables and counts once. The
+ * career reads do not ask for match ids, so what the rows hold tells a copy. A second
+ * match with the same teams and score can pass for one: a result less proves nothing.
+ */
+const withoutCopies = ({
+  currentMatches,
+  archivedMatches,
+}: Pick<CareerRows, 'currentMatches' | 'archivedMatches'>): ArchivedMatchData[] => {
+  const contentOf = (row: ArchivedMatchData) =>
+    [
+      row.season_id,
+      row.team1_id,
+      row.team2_id,
+      row.winner_id,
+      row.team1_game_wins,
+      row.team2_game_wins,
+    ].join('|');
+  const archived = new Map<string, number>();
+  for (const row of archivedMatches) {
+    archived.set(contentOf(row), (archived.get(contentOf(row)) ?? 0) + 1);
+  }
+  return currentMatches.filter((row) => {
+    const copies = archived.get(contentOf(row)) ?? 0;
+    archived.set(contentOf(row), copies - 1);
+    return copies <= 0;
+  });
+};
 
 /**
  * The rows of a career read as the Record Book holds them, so that one check reads both
- * (checkCareers). The career reads do not ask for match ids, so each row gets its number:
- * every read gives a match once. Only while a season is moved to the archive can a match
- * be in both tables; then its results prove nothing here, and it counts as open.
+ * (checkCareers). The career reads do not ask for match ids, so each row gets its number.
  */
 export const careerSource = ({
   seasonStats,
@@ -33,10 +58,6 @@ export const careerSource = ({
   bracketFormats,
   currentSeasonId,
 }: CareerRows): RecordBookSource => {
-  const inMatches = seasonIdsOf(currentMatches);
-  const inArchive = seasonIdsOf(archivedMatches);
-  const isOpen = (id: string) => id === currentSeasonId || (inMatches.has(id) && inArchive.has(id));
-
   const rows = seasonStats.flatMap((row) => (row.season_id ? [{ ...row, id: row.season_id }] : []));
   const seasons = new Map(
     rows.map(({ id, seasons: season }) => [
@@ -46,7 +67,7 @@ export const careerSource = ({
         name: season?.name ?? '',
         startDate: season?.start_date ?? null,
         endDate: null,
-        isActive: season?.is_active === true || isOpen(id),
+        isActive: season?.is_active === true || id === currentSeasonId,
         playoffsActive: season?.playoffs_active === true,
       },
     ])
@@ -60,6 +81,7 @@ export const careerSource = ({
       seasonId: row.id,
       champion: row.champion === true,
       runnerUp: row.runner_up === true,
+      playoffRank: row.playoff_rank,
       powerScore: row.power_score ?? null,
       matchWins: row.match_wins ?? 0,
       matchLosses: row.match_losses ?? 0,
@@ -67,16 +89,18 @@ export const careerSource = ({
       gameWins: row.game_wins ?? 0,
       gameLosses: row.game_losses ?? 0,
     })),
-    regularMatches: [...currentMatches, ...archivedMatches].map((row, index) => ({
-      id: `match-${index}`,
-      seasonId: row.season_id,
-      date: null,
-      team1Id: row.team1_id,
-      team2Id: row.team2_id,
-      winnerId: row.winner_id,
-      isLevel: Boolean(row.team1_game_wins) && row.team1_game_wins === row.team2_game_wins,
-      games: gamesOf(row.team1_game_wins, row.team2_game_wins),
-    })),
+    regularMatches: [...withoutCopies({ currentMatches, archivedMatches }), ...archivedMatches].map(
+      (row, index) => ({
+        id: `match-${index}`,
+        seasonId: row.season_id,
+        date: null,
+        team1Id: row.team1_id,
+        team2Id: row.team2_id,
+        winnerId: row.winner_id,
+        isLevel: Boolean(row.team1_game_wins) && row.team1_game_wins === row.team2_game_wins,
+        games: gamesOf(row.team1_game_wins, row.team2_game_wins),
+      })
+    ),
     playoffMatches: playoffMatches.map((row, index) => ({
       id: `playoff-${index}`,
       bracketId: row.bracket_id,
