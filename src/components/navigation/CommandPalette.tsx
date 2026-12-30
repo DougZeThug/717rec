@@ -210,7 +210,11 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, o
           the evidence. The shortcut lives in the tooltip instead. */}
       <Button
         variant="outline"
-        onClick={() => setOpen(true)}
+        onClick={(event) => {
+          // Safari does not focus a clicked button, and Escape returns to it.
+          event.currentTarget.focus();
+          setOpen(true);
+        }}
         className={cn(
           'relative size-9 p-0',
           'text-muted-foreground',

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
@@ -195,6 +195,29 @@ describe('CommandPalette', () => {
     await user.click(viewAll);
 
     expect(navigateMock).toHaveBeenCalledWith('/teams', undefined);
+  });
+
+  it('gives the focus back on Escape: to its button, or to where the reader was', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <CommandPalette />
+        <button type="button">Elsewhere</button>
+      </MemoryRouter>
+    );
+    const search = screen.getByRole('button', { name: 'Search' });
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+
+    await user.click(search);
+    expect(await screen.findByRole('combobox')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(search).toHaveFocus());
+
+    elsewhere.focus();
+    await user.keyboard('{Meta>}k{/Meta}');
+    expect(await screen.findByRole('combobox')).toHaveFocus();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(elsewhere).toHaveFocus());
   });
 
   it('opens on Cmd+K', async () => {

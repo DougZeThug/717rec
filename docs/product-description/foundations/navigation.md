@@ -246,7 +246,7 @@ When there is something to say about the teams, one line under the list says it:
 | The league lists no team    | "No teams are listed yet."                                                |
 | Nothing has the text in it  | "No team or page matches this text."                                      |
 
-Closing it empties the field.
+Closing it empties the field. Escape gives the focus back to where it was before (2026-12-30).
 
 ## Cancel and interrupt
 
