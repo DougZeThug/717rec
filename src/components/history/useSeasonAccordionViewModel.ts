@@ -2,6 +2,12 @@ import React from 'react';
 
 import type { PlayoffRecord } from '@/utils/career/playoffPlace';
 import { titleUnderReview } from '@/utils/history/champions';
+import {
+  checkSeasonRows,
+  type OldFigures,
+  pickSeasonLeaders,
+} from '@/utils/history/checkedSeasonRows';
+import type { RecordBookSource } from '@/utils/history/recordBook';
 import { formatSeasonDates } from '@/utils/history/seasonDates';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
 
@@ -34,6 +40,8 @@ export interface SeasonData {
    * else null. The stored place is still in the row, for the editor alone.
    */
   denied_place_record?: PlayoffRecord | null;
+  /** Only on a checked row whose stored figures are older than its results. */
+  old_figures?: OldFigures;
   team_name: string;
   team_logo_url: string | null;
   team_image_url: string | null;
@@ -58,17 +66,23 @@ const withoutDeniedPlace = <
       }
     : row;
 
-/** The team alone at the top of match wins, game wins and Power Score, or null. */
-const findSoleLeader = (teams: SeasonData[]) =>
-  teams.find((team) =>
-    teams.every(
-      (other) =>
-        (team.power_score ?? 0) > (other === team ? 0 : (other.power_score ?? 0)) &&
-        (other === team || (team.match_wins > other.match_wins && team.game_wins > other.game_wins))
-    )
-  ) ?? null;
+/**
+ * What one season's card shows. `stored` is what the league saved; the editor
+ * alone works on that. `results` are the league's results, once they are read:
+ * a finished season's rows are then checked against them.
+ */
+export const useSeasonAccordionViewModel = (
+  season: Season,
+  stored?: SeasonData[],
+  results?: RecordBookSource
+) => {
+  // A running season's numbers still move, so nobody has "led" it yet.
+  const isFinished = !season.is_active && !season.playoffs_active;
+  const seasonData = React.useMemo(
+    () => (stored && results && isFinished ? checkSeasonRows(stored, results) : stored),
+    [stored, results, isFinished]
+  );
 
-export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonData[]) => {
   const visibleTeams = React.useMemo(
     () =>
       seasonData
@@ -105,31 +119,18 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
     seasonData?.reduce((sum, t) => sum + (t.match_wins || 0) + (t.match_losses || 0), 0) || 0;
   const matchCount = Math.floor(totalMatches / 2);
 
-  // A running season's numbers still move, so nobody has "led" it yet.
-  const isFinished = !season.is_active && !season.playoffs_active;
-
   const highlights = React.useMemo(() => {
     if (!seasonData || seasonData.length === 0) return null;
-    const mostWins = seasonData.reduce(
-      (max, team) => (team.match_wins > max.match_wins ? team : max),
-      seasonData[0]
-    );
-    const highestPS = seasonData.reduce(
-      (max, team) => ((team.power_score || 0) > (max.power_score || 0) ? team : max),
-      seasonData[0]
-    );
-    const mostGameWins = seasonData.reduce(
-      (max, team) => (team.game_wins > max.game_wins ? team : max),
-      seasonData[0]
-    );
-    const leader = isFinished ? findSoleLeader(seasonData) : null;
-    return { mostWins, highestPS, mostGameWins, leader };
+    const { leader, ...leaders } = pickSeasonLeaders(seasonData);
+    return { ...leaders, leader: isFinished ? leader : null };
   }, [seasonData, isFinished]);
 
   // The season's own start and end days ("APR 24 – JUN 5, 2025"), not months.
   const formatDateRange = () => formatSeasonDates(season.start_date, season.end_date);
 
   return {
+    /** Every row, hidden teams too, with the figures that the results hold. */
+    checkedData: seasonData,
     visibleTeams,
     divisionData,
     teamCount,

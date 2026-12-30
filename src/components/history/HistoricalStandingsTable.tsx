@@ -16,6 +16,7 @@ import {
   type PlayoffRecord,
 } from '@/utils/career/playoffPlace';
 import { getPowerScoreColor, getSosColor } from '@/utils/colors';
+import type { OldFigures } from '@/utils/history/checkedSeasonRows';
 
 import TeamNameLink from './TeamNameLink';
 
@@ -37,6 +38,8 @@ interface SeasonData {
   playoff_rank: number | null;
   /** Playoff wins and losses of a team with no stored place in a closed season; else null. */
   unplaced_playoff_record?: PlayoffRecord | null;
+  /** The stored figures are older than the results. */
+  old_figures?: OldFigures;
 }
 
 interface HistoricalStandingsTableProps {
@@ -156,6 +159,17 @@ const UnplacedLine: React.FC<{ record: PlayoffRecord | null | undefined }> = ({ 
     </p>
   ) : null;
 
+/** Says which figures of the row are from before a result was corrected. */
+const OldFiguresLine: React.FC<{ old: OldFigures | undefined }> = ({ old }) =>
+  old ? (
+    <p className="text-xs text-muted-foreground">
+      A result changed later.{' '}
+      {old.isCounted
+        ? 'Games, Power Score and SOS are from before it.'
+        : 'This record is under review.'}
+    </p>
+  ) : null;
+
 // Mobile row component — EntityCard + PowerScoreGauge layout (matching RankingCard)
 const MobileTeamRow: React.FC<{
   team: SeasonData;
@@ -208,6 +222,7 @@ const MobileTeamRow: React.FC<{
         </div>
 
         <UnplacedLine record={team.unplaced_playoff_record} />
+        <OldFiguresLine old={team.old_figures} />
 
         {/* Stats area: PowerScoreGauge + 2x2 grid */}
         <MobileStatsArea team={team} winPercentage={winPercentage} />
@@ -265,6 +280,7 @@ const DesktopTeamRow: React.FC<{
           />
         </div>
         <UnplacedLine record={team.unplaced_playoff_record} />
+        <OldFiguresLine old={team.old_figures} />
       </div>
       <div className="py-2 px-2 text-center font-semibold tabular-nums w-16 shrink-0 text-foreground">
         {team.match_wins}-{team.match_losses}
@@ -314,8 +330,9 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
     itemCount: teams.length,
     threshold: 30,
   });
-  // The virtual list has one fixed row height, and an UnplacedLine needs more.
-  const shouldVirtualize = isLongList && !teams.some((team) => team.unplaced_playoff_record);
+  // The virtual list has one fixed row height, and a line under the name needs more.
+  const shouldVirtualize =
+    isLongList && !teams.some((team) => team.unplaced_playoff_record || team.old_figures);
 
   // One panel can hold two divisions (Intermediate 1 and 2), each with its own bracket.
   const tiedPlaces = useMemo(

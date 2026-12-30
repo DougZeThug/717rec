@@ -176,7 +176,7 @@ describe('SeasonAccordionSummary highlights card', () => {
         championTeams={[]}
         highlights={{
           mostWins: row({ team_name: name, match_wins: 9 }),
-          highestPS: row({ team_name: name, power_score: 0.882 }),
+          highestScore: row({ team_name: name, power_score: 0.882 }),
           mostGameWins: row({ team_name: name, game_wins: 19 }),
           leader,
         }}

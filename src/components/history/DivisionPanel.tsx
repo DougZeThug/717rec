@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/useMobile';
 import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import type { PlayoffRecord } from '@/utils/career/playoffPlace';
+import type { OldFigures } from '@/utils/history/checkedSeasonRows';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
 import HistoricalStandingsTable from './HistoricalStandingsTable';
@@ -28,6 +29,8 @@ interface SeasonData {
   playoff_rank: number | null;
   /** Playoff wins and losses of a team with no stored place in a closed season; else null. */
   unplaced_playoff_record?: PlayoffRecord | null;
+  /** The stored figures are older than the results. */
+  old_figures?: OldFigures;
 }
 
 interface DivisionPanelProps {

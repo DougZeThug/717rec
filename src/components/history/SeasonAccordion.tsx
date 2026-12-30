@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import React, { useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
+import { useRecordBookSource } from '@/hooks/history/useRecordBookSource';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
@@ -70,8 +71,11 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
     refetch,
     isRefetching,
   } = useSeasonData(season.id, true);
+  // The seasons do not wait for this read, and show the stored figures without it.
+  const { data: results } = useRecordBookSource(seasonData !== undefined);
   const { isAdminAccessGranted } = useAdminAccess();
   const {
+    checkedData,
     visibleTeams,
     divisionData,
     teamCount,
@@ -80,7 +84,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
     titlesUnderReview,
     highlights,
     formatDateRange,
-  } = useSeasonAccordionViewModel(season, seasonData);
+  } = useSeasonAccordionViewModel(season, seasonData, results);
 
   return (
     // paper-panel: one ink rule on top on the paper page (src/styles/paper.css).
@@ -149,6 +153,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
               error={error}
               season={season}
               seasonData={seasonData}
+              checkedData={checkedData}
               isEditMode={isEditMode}
               setIsEditMode={setIsEditMode}
               isSaving={isSaving}

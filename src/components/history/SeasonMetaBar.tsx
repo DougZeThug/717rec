@@ -2,6 +2,9 @@ import { Award, Calendar, Target, TrendingUp } from 'lucide-react';
 import React from 'react';
 
 import { formatDatelineDate } from '@/utils/dateline';
+import { pickSeasonLeaders } from '@/utils/history/checkedSeasonRows';
+
+import type { SeasonData } from './useSeasonAccordionViewModel';
 
 interface Season {
   id: string;
@@ -9,22 +12,6 @@ interface Season {
   start_date: string;
   end_date: string | null;
   is_active: boolean;
-}
-
-interface SeasonData {
-  team_id: string;
-  season_id: string;
-  match_wins: number;
-  match_losses: number;
-  game_wins: number;
-  game_losses: number;
-  sos: number | null;
-  power_score: number | null;
-  champion: boolean;
-  division_name: string | null;
-  team_name: string;
-  team_logo_url: string | null;
-  team_image_url: string | null;
 }
 
 interface SeasonMetaBarProps {
@@ -54,25 +41,13 @@ const AwardItem: React.FC<{
 );
 
 const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => {
-  // Calculate season awards
-  const mostWins = seasonData.reduce(
-    (max, team) => (team.match_wins > max.match_wins ? team : max),
-    seasonData[0] || { match_wins: 0, team_name: 'N/A' }
-  );
-
-  const highestPowerScore = seasonData.reduce(
-    (max, team) => ((team.power_score || 0) > (max.power_score || 0) ? team : max),
-    seasonData[0] || { power_score: 0, team_name: 'N/A' }
-  );
-
-  const mostGameWins = seasonData.reduce(
-    (max, team) => (team.game_wins > max.game_wins ? team : max),
-    seasonData[0] || { game_wins: 0, team_name: 'N/A' }
-  );
-
   if (seasonData.length === 0) {
     return null;
   }
+  const { mostWins, highestScore, mostGameWins } = pickSeasonLeaders(seasonData);
+  /** Nobody is named while a corrected record could hold the award. */
+  const award = (team: SeasonData | null, print: (team: SeasonData) => number | string) =>
+    team ? `${team.team_name} (${print(team)})` : 'Under review';
 
   return (
     // paper-panel: a thin ink rule on the paper page, no grey box.
@@ -86,19 +61,19 @@ const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => 
         <AwardItem
           icon={<Target className="size-4 text-muted-foreground" />}
           label="Most Wins"
-          value={`${mostWins.team_name} (${mostWins.match_wins})`}
+          value={award(mostWins, (team) => team.match_wins)}
         />
         <AwardItem
           icon={<TrendingUp className="size-4 text-muted-foreground" />}
           label="Highest Power Score"
-          value={`${highestPowerScore.team_name} (${
-            highestPowerScore.power_score ? (highestPowerScore.power_score * 100).toFixed(1) : 'N/A'
-          })`}
+          value={award(highestScore, (team) =>
+            team.power_score ? (team.power_score * 100).toFixed(1) : 'N/A'
+          )}
         />
         <AwardItem
           icon={<Calendar className="size-4 text-muted-foreground" />}
           label="Most Game Wins"
-          value={`${mostGameWins.team_name} (${mostGameWins.game_wins})`}
+          value={award(mostGameWins, (team) => team.game_wins)}
         />
       </div>
 
