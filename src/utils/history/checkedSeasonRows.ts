@@ -6,12 +6,14 @@
  */
 import type { RecordBookSource, RecordSeasonStat } from './recordBook';
 import { verifiedStats } from './verifiedTitles';
-import { checkTotals, scoreRange } from './verifiedTotals';
+import { checkTotals, GAMES_TO_WIN, scoreRange } from './verifiedTotals';
 
 /** On a row whose stored figures are older than its results. */
 export interface OldFigures {
   /** The wins and losses in the row were counted again from the results. */
   isCounted: boolean;
+  /** So were the games. */
+  areGamesCounted: boolean;
   /** The most that each figure can be now. */
   mostWins: number;
   mostGameWins: number;
@@ -26,13 +28,11 @@ interface StoredRow {
   game_wins: number;
   game_losses: number;
   power_score: number | null;
+  champion: boolean;
   denied_place_record?: unknown;
 }
 
 type Checked<T> = T & { old_figures?: OldFigures };
-
-/** A best-of-three winner takes two games. */
-const GAMES_TO_WIN = 2;
 
 const isSameRow = (row: StoredRow, stat: RecordSeasonStat): boolean =>
   row.match_wins === stat.matchWins &&
@@ -69,9 +69,10 @@ export const checkSeasonRows = <T extends StoredRow>(
     regularMatches: source.regularMatches.filter((match) => match.seasonId === seasonId),
   };
   // A title that the season's own, newer read denies, and these results do not yet.
+  // Not a second place: that team won the corrected final, and no win of it is lost.
   const known = new Set(verifiedStats(season).doubted.map((stat) => stat.teamId));
   const doubted = rows
-    .filter((row) => row.denied_place_record && !known.has(row.team_id))
+    .filter((row) => row.champion && row.denied_place_record && !known.has(row.team_id))
     .map((row) => ({ teamId: row.team_id, seasonId: row.season_id }));
   const totalsOf = checkTotals(season, doubted);
 
@@ -79,16 +80,19 @@ export const checkSeasonRows = <T extends StoredRow>(
     const stat = stats.get(row.team_id);
     const totals = stat && totalsOf(stat);
     if (!stat || !totals?.isStale) return row;
-    const { record, mostWins, offsets } = totals;
+    const { record, games, mostWins, offsets } = totals;
     const gained = Math.max(0, mostWins - row.match_wins) + offsets;
     return {
       ...row,
       match_wins: record?.wins ?? row.match_wins,
       match_losses: record?.losses ?? row.match_losses,
+      game_wins: games?.wins ?? row.game_wins,
+      game_losses: games?.losses ?? row.game_losses,
       old_figures: {
         isCounted: record !== null,
+        areGamesCounted: games !== null,
         mostWins,
-        mostGameWins: row.game_wins + gained * GAMES_TO_WIN,
+        mostGameWins: games?.wins ?? row.game_wins + gained * GAMES_TO_WIN,
         highestScore: scoreRange(stat, totals).high,
       },
     };
@@ -127,19 +131,18 @@ export const pickSeasonLeaders = <T extends StoredRow>(
       only: holders.length === 1 && best > 0 ? holders[0] : null,
     };
   };
-  const isOld = (row: Checked<T>) => row.old_figures !== undefined;
   const wins = lead(
     (row) => row.old_figures?.isCounted === false,
     (row) => row.match_wins,
     (old) => old.mostWins
   );
   const score = lead(
-    isOld,
+    (row) => row.old_figures !== undefined,
     (row) => row.power_score ?? 0,
     (old) => old.highestScore
   );
   const games = lead(
-    isOld,
+    (row) => row.old_figures?.areGamesCounted === false,
     (row) => row.game_wins,
     (old) => old.mostGameWins
   );

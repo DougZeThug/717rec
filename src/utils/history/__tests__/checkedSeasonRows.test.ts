@@ -15,6 +15,7 @@ const row = (id: string, wins: number, losses: number, power: number | null) => 
   game_wins: wins * 2,
   game_losses: losses * 2,
   power_score: power,
+  champion: false,
 });
 type Row = ReturnType<typeof row> & { denied_place_record?: unknown };
 const ROWS: Row[] = [row('a', 2, 0, 0.8), row('b', 1, 1, 0.5), row('c', 0, 2, 0.1)];
@@ -51,7 +52,7 @@ const book = (
   seasonStats: rows.map((stored) => ({
     teamId: stored.team_id,
     seasonId: stored.season_id,
-    champion: false,
+    champion: stored.champion,
     divisionName: 'Competitive',
     powerScore: stored.power_score,
     matchWins: stored.match_wins,
@@ -117,12 +118,82 @@ describe('checkSeasonRows', () => {
 
   it('believes a newer read that denies a title', () => {
     const rows: Row[] = [
-      { ...ROWS[0], denied_place_record: { wins: 1, losses: 1 } },
+      { ...ROWS[0], champion: true, denied_place_record: { wins: 1, losses: 1 } },
       ROWS[1],
       ROWS[2],
     ];
-    const [a] = checkSeasonRows(rows, book(PLAYED));
-    expect(a.old_figures?.isCounted).toBe(false);
-    expect(names(checkSeasonRows(rows, book(PLAYED)))[1]).toBeNull();
+    const checked = checkSeasonRows(rows, book(PLAYED, rows));
+    expect(checked[0].old_figures?.isCounted).toBe(false);
+    expect(names(checked)[1]).toBeNull();
+  });
+
+  describe('with the games of each match', () => {
+    const games = (one: number, two: number) => ({ games: [one, two] as const });
+    const FULL = PLAYED.map((played) => ({ ...played, ...games(2, 0) }));
+
+    it('counts the games again too, and only the Power Score stays old', () => {
+      const checked = checkSeasonRows(
+        ROWS,
+        book([{ ...FULL[0], winnerId: 'b', ...games(1, 2) }, ...FULL.slice(1)])
+      );
+      const [a, b] = checked;
+      expect([a.game_wins, a.game_losses]).toEqual([3, 2]);
+      expect([b.game_wins, b.game_losses]).toEqual([4, 1]);
+      expect(a.old_figures).toMatchObject({ isCounted: true, areGamesCounted: true });
+      expect(names(checked)).toEqual(['b', null, 'b', null]);
+    });
+
+    it('sees a score that changed under the same winner', () => {
+      // Stored: A swept B. The league corrected it to 2–1.
+      const checked = checkSeasonRows(
+        ROWS,
+        book([{ ...FULL[0], ...games(2, 1) }, ...FULL.slice(1)])
+      );
+      const [a, b, c] = checked;
+      expect([a.match_wins, a.game_wins, a.game_losses]).toEqual([2, 4, 1]);
+      expect([b.match_wins, b.game_wins, b.game_losses]).toEqual([1, 3, 2]);
+      expect(b.old_figures?.highestScore).toBeGreaterThan(0.5);
+      expect(c.old_figures).toBeUndefined();
+    });
+
+    it('proves nothing with a match whose games are not stored', () => {
+      const [first, ...others] = FULL;
+      expect(checkSeasonRows(ROWS, book([{ ...first, games: null }, ...others]))).toEqual(ROWS);
+    });
+  });
+
+  it('counts both teams of a corrected final again, and leaves the teams they met alone', () => {
+    // Stored: B won the first final and A the second. The second was turned round after the
+    // season closed, so the season's own read holds back both places.
+    const rows: Row[] = [
+      { ...row('a', 2, 1, 0.8), champion: true, denied_place_record: { wins: 1, losses: 2 } },
+      { ...row('b', 2, 1, 0.7), denied_place_record: { wins: 3, losses: 0 } },
+      row('c', 0, 2, 0.1),
+    ];
+    const playoff = (played: (typeof PLAYED)[number], round: number, matchType: string) => ({
+      ...played,
+      id: `${matchType} ${round} ${played.id}`,
+      bracketId: 'k',
+      round,
+      position: 1,
+      matchType,
+    });
+    const checked = checkSeasonRows(rows, {
+      ...book([], rows),
+      brackets: [{ id: 'k', seasonId: 's1', format: 'Double Elimination' }],
+      playoffMatches: [
+        playoff(PLAYED[1], 1, 'winners'),
+        playoff(PLAYED[2], 1, 'losers'),
+        playoff(turned[0], 1, 'finals'),
+        playoff(turned[0], 2, 'finals'),
+      ],
+    });
+    expect(checked.map((team) => [team.match_wins, team.match_losses])).toEqual([
+      [1, 2],
+      [3, 0],
+      [0, 2],
+    ]);
+    expect(checked[2].old_figures).toBeUndefined();
+    expect(names(checked)[0]).toBe('b');
   });
 });

@@ -53,7 +53,13 @@ describe('SeasonMetaBar', () => {
   it('names nobody for an award that a corrected record could hold', () => {
     const old = {
       ...row('Bag Boys', 8, 20, 0.71),
-      old_figures: { isCounted: true, mostWins: 8, mostGameWins: 20, highestScore: 0.9 },
+      old_figures: {
+        isCounted: true,
+        areGamesCounted: false,
+        mostWins: 8,
+        mostGameWins: 20,
+        highestScore: 0.9,
+      },
     };
     render(<SeasonMetaBar season={season} seasonData={[old, seasonData[1]]} />);
 

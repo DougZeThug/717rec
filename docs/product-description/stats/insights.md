@@ -222,8 +222,8 @@ its team page. A team whose row is gone is plain text.
 
    | The results, against the record                                                    | What the stories use                                                        |
    | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-   | The same number of matches, the same wins                                          | The record.                                                                 |
-   | The same number of matches, other wins                                             | Wins and losses from the results. The Power Score and games are old.        |
+   | The same number of matches, the same wins and games                                | The record.                                                                 |
+   | The same number of matches, other wins or games (a 2–1 that became 2–0)            | Wins and losses from the results. The Power Score is old.                   |
    | Fewer matches, and they fit the record                                             | The record: a gap proves nothing.                                           |
    | Fewer matches that do not fit, or more matches than the record                     | Nothing. The team's record is unknown until the season is worked out again. |
    | A newer read denies the team's title (that team, and who it met in those playoffs) | Nothing, for the same reason.                                               |

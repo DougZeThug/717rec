@@ -159,15 +159,16 @@ const UnplacedLine: React.FC<{ record: PlayoffRecord | null | undefined }> = ({ 
     </p>
   ) : null;
 
+/** SOS stands: a corrected result changes no opponent. */
+const whatIsOld = ({ isCounted, areGamesCounted }: OldFigures): string => {
+  if (!isCounted) return 'This record is under review.';
+  return `${areGamesCounted ? 'The Power Score is' : 'Games and Power Score are'} from before it.`;
+};
+
 /** Says which figures of the row are from before a result was corrected. */
 const OldFiguresLine: React.FC<{ old: OldFigures | undefined }> = ({ old }) =>
   old ? (
-    <p className="text-xs text-muted-foreground">
-      A result changed later.{' '}
-      {old.isCounted
-        ? 'Games, Power Score and SOS are from before it.'
-        : 'This record is under review.'}
-    </p>
+    <p className="text-xs text-muted-foreground">A result changed later. {whatIsOld(old)}</p>
   ) : null;
 
 // Mobile row component — EntityCard + PowerScoreGauge layout (matching RankingCard)

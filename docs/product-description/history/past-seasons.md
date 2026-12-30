@@ -60,16 +60,18 @@ three Highlights lines have no links.
 games and Power Score are then older than its results. The page checks every finished
 season against the results, once the seasons are on the screen:
 
-- Match wins and losses are counted again from the results, so **Most Wins**, the
-  champion's record and the recap show the new count.
-- Games and Power Score cannot be counted from a match result. When a corrected team could
-  hold the first place, **Best Power Score** or **Most Game Wins** reads "Under review" and
-  names nobody. The sentence for one team that led all three needs all three.
+- Match wins, losses and games are counted again from the results, so **Most Wins**, **Most
+  Game Wins**, the champion's record and the recap show the new count. That includes a score
+  that changed with the same winner (2–1 to 2–0).
+- The Power Score of a season cannot be worked out again here. When a corrected team could
+  hold the first place, **Best Power Score** reads "Under review" and names nobody. The
+  sentence for one team that led all three needs all three.
 - When the results do not hold every match of a team, its wins are not counted, and Most
-  Wins can read "Under review" too.
-- In the recap, the corrected team keeps its stored numbers with a line under its name: "A
-  result changed later. Games, Power Score and SOS are from before it.", or "This record is
-  under review." when its wins could not be counted.
+  Wins and Most Game Wins can read "Under review" too.
+- In the recap, the corrected team keeps its stored Power Score, with a line under its name:
+  "A result changed later. The Power Score is from before it.", or "This record is under
+  review." when its wins could not be counted. SOS stays: a corrected result changes no
+  opponent.
 - Season Awards follows the same rules.
 
 If the results cannot be read, the page shows the stored figures as before. The editor
