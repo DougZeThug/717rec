@@ -6337,7 +6337,6 @@ export type Database = {
         Args: { p_date?: string; p_season_id: string }
         Returns: number
       }
-      is_team_opted_out_active: { Args: { _team_id: string }; Returns: boolean }
       is_username_taken: { Args: { _username: string }; Returns: boolean }
       live_scoring_audit_coverage_drift: {
         Args: Record<PropertyKey, never>

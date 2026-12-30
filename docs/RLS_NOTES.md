@@ -81,26 +81,27 @@ access goes through PostgREST, and the flagged objects are public league data
 (standings, teams, stats, schedules) that the public pages serve by design.
 Accepted: the exposure matches the intended public read access.
 
-### SECURITY DEFINER functions executable by anon (9)
+### SECURITY DEFINER functions executable by anon (7)
 
 These are public on purpose — public pages or RLS policies call them:
 
-- Public page data: `get_batch_head_to_head`, `get_opponent_match_history`,
-  `get_blind_draw_signup_count`, `get_season_team_power_scores`,
-  `get_season_week_number`
+- Public page data: `get_batch_head_to_head`, `get_blind_draw_signup_count`,
+  `get_season_team_power_scores`, `get_season_week_number`
 - RLS policy helpers (revoking breaks the policies): `current_user_is_admin`,
-  `is_team_opted_out_active`, `user_can_score_match`, `user_is_team_member`
+  `user_can_score_match`, `user_is_team_member`
 
 Note (2026-11-23): `get_team_badges`, `get_all_team_badges`, `get_season_badges` and
 `get_participants` were not called by the app (no caller in `src` or
 `supabase/functions`). Migration `20261123120000_drop_dead_db_objects.sql` dropped
 them. Doug applied it on live on 2026-11-23 (`docs/OPERATIONS.md` section 6i). The
-count above was 13 before and is 9 now. **The names above match the live security
-advisor of 2026-11-23, which lists exactly these 9.**
+count was 13 before and 9 after. `20261230132632` took out two more:
+`get_opponent_match_history` now runs with the visitor's rights, and
+`is_team_opted_out_active` moved to the `private` schema. **The names above match a
+live read of 2026-12-30, which lists exactly these 7.**
 
-### SECURITY DEFINER functions executable by authenticated (36)
+### SECURITY DEFINER functions executable by authenticated (34)
 
-Per the live security advisor of 2026-11-23, exactly 36. It is the 9 above, plus these
+Per a live read of 2026-12-30, exactly 34. It is the 7 above, plus these
 27, which the client calls as a signed-in admin or scorer (match approval, live
 scoring, season lifecycle, seeding, admin power tools):
 
@@ -162,6 +163,20 @@ Test: `supabase/tests/access_rules.sql`.
   completed matches only, so rounds and line-ups a team typed count for nothing before
   that. Test: `score_stats_business_logic.sql`.
 
+## Security scan fixes (2026-12-30)
+
+Migration `20261230132632`, applied on production through Lovable.
+Test: `supabase/tests/access_rules.sql`, section 8.
+
+- **Opted-out teams:** only the service role reads `team_season_opt_out`. The read rule on
+  `teams` asks `private.is_team_opted_out_active`. Visitors must be able to run it, so it
+  sits in a schema that the web API does not serve. Do not move it back to `public`.
+- **`get_opponent_match_history`** is `SECURITY INVOKER`, so a team that opted out of the
+  active season is left out of it, for everybody. Its tables are public.
+- **Message reactions** need a sign-in, like the messages.
+- **`division_weight_history`:** visitors read the divisions in `v_division_rateable`, the
+  only ones the Power Score view uses. Admins read all (the division delete check needs it).
+
 Rules for one action are OR-ed. Never add a strict rule next to an old loose one: drop
 the old one in the same migration.
 
@@ -170,6 +185,13 @@ the old one in the same migration.
 - **`divisions` and `brackets`, Hidden ones included.** The Power Score and team views read
   them with the visitor's rights. Hiding a row would change the scores and records visitors
   see, and a Hidden team's past matches still count. The page leaves Hidden out itself.
+  Without the row, `v_team_details` calls a dropped-out team "Recreational", and it comes
+  back into the standings.
+- **The match rows of a finished bracket whose drawing is not complete.** The drawing is
+  left out because it looks wrong, not because it is secret: the same results are on the
+  History page, and the page reads these rows to know that the drawing is not complete.
+- **A team scores its own live match.** That is how league night works. The database
+  limits each round to a possible score, and nothing counts before an admin confirms it.
 - **`get_blind_draw_signup_count`.** Home shows how many people signed up. It returns a
   number, never a name.
 - **`hero-cards` bucket.** Flyers are made to be shared. File names are random and only
