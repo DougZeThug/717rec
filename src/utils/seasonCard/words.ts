@@ -102,3 +102,6 @@ export const openingLosses = (matches: readonly NamedMatch[]): number => {
 
 /** Enough of an id to find a match in a card, and no more in a shared address. */
 export const shortId = (id: string): string => id.slice(0, 8);
+/** The match a story is about, for its address. None when its opponent has no name here: that id stays here. */
+export const eventOf = (match: NamedMatch): string | undefined =>
+  match.opponentId !== null && match.opponentName !== null ? shortId(match.id) : undefined;

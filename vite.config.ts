@@ -107,15 +107,15 @@ export default defineConfig(({ mode }) => ({
               name: 'vendor-capgo-social-login',
               test: /[\\/]node_modules[\\/]@capgo[\\/]capacitor-social-login[\\/]/,
             },
-            // The icons that four or more chunks use, in one file. Alone each was a
+            // The icons that three or more chunks use, in one file. Alone each was a
             // chunk of about 280 bytes, mostly wrapper. Together they save about
-            // 10 kB of all JS, and Home, Schedule, Teams and Standings load the same
-            // bytes as before (within 1 kB) in fewer files. A lower count
-            // puts rare admin icons on the first load (2: 6 kB more).
+            // 13 kB of all JS. Every page loads this file: with four or more it was
+            // 5.0 kB, with three it is 6.4 kB. A count of 2 puts rare admin icons on
+            // the first load (6 kB more).
             {
               name: 'icons',
               test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
-              minShareCount: 4,
+              minShareCount: 3,
             },
             // NOTE: recharts is intentionally NOT in a group. The chart
             // components are lazy-loaded via React.lazy, so Rolldown keeps

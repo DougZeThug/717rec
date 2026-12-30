@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import React from 'react';
 import { Link, MemoryRouter, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,13 +11,23 @@ vi.mock('@/hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ isAdminAccessGranted: true }),
 }));
 
-const { fetchSeasonStatsForAccordion } = vi.hoisted(() => ({
+const { fetchSeasonStatsForAccordion, fetchRecordBookSource } = vi.hoisted(() => ({
   fetchSeasonStatsForAccordion: vi.fn(),
+  fetchRecordBookSource: vi.fn(),
 }));
+vi.mock('@/services/history/RecordBookService', () => ({ fetchRecordBookSource }));
 vi.mock('@/services/seasons/SeasonStatsService', () => ({
   SeasonStatsService: { fetchSeasonStatsForAccordion },
 }));
-vi.mock('../SeasonMetaBar', () => ({ default: () => <div>meta bar</div> }));
+vi.mock('../SeasonMetaBar', () => ({
+  default: ({ seasonData }: { seasonData: { team_name: string }[] }) => (
+    <ul aria-label="meta bar">
+      {seasonData.map((team) => (
+        <li key={team.team_name}>{team.team_name}</li>
+      ))}
+    </ul>
+  ),
+}));
 vi.mock('../DivisionPanel', () => ({
   default: ({ divisionName }: { divisionName: string }) => <div>{divisionName}</div>,
 }));
@@ -120,9 +130,9 @@ describe('useSeasonAccordionViewModel', () => {
     expect(Object.keys(result.current.divisionData)).toEqual(['Competitive', 'Casual']);
     const { highlights } = result.current;
     if (!highlights) throw new Error('Expected highlights to be defined');
-    expect(highlights.mostWins.team_name).toBe('B');
-    expect(highlights.highestPS.team_name).toBe('B');
-    expect(highlights.mostGameWins.team_name).toBe('C');
+    expect(highlights.mostWins?.team_name).toBe('B');
+    expect(highlights.highestScore?.team_name).toBe('B');
+    expect(highlights.mostGameWins?.team_name).toBe('C');
   });
 });
 
@@ -198,6 +208,101 @@ describe('the team that led a season', () => {
       'Best led Spring with 15 match wins, 32 game wins and a Power Score of 85.3.'
     );
     expect(screen.queryByText('Most Wins')).not.toBeInTheDocument();
+  });
+});
+
+describe('a season with a result that was corrected later', () => {
+  // A beat B, B beat C, A beat C. The row of A and B is from before the first
+  // one was turned round.
+  const team = (id: string, wins: number, losses: number): SeasonData => ({
+    ...makeRow('Competitive'),
+    team_id: id,
+    team_name: `Team ${id}`,
+    match_wins: wins,
+    match_losses: losses,
+    game_wins: wins * 2,
+    game_losses: losses * 2,
+    power_score: wins / 4,
+  });
+  const rows = [{ ...team('A', 2, 0), champion: true }, team('B', 1, 1), team('C', 0, 2)];
+  const beats = (winnerId: string, loserId: string) => ({
+    id: `${winnerId}${loserId}`,
+    seasonId: 's1',
+    date: '2025-02-01T00:00:00Z',
+    team1Id: winnerId,
+    team2Id: loserId,
+    winnerId,
+  });
+  const book = {
+    seasons: [
+      { id: 's1', name: 'Spring', startDate: '2025-01-01', isActive: false, playoffsActive: false },
+    ],
+    teams: [],
+    brackets: [],
+    playoffMatches: [],
+    regularMatches: [beats('B', 'A'), beats('B', 'C'), beats('A', 'C')],
+    seasonStats: rows.map((row) => ({
+      teamId: row.team_id,
+      seasonId: 's1',
+      champion: row.champion,
+      divisionName: row.division_name,
+      matchWins: row.match_wins,
+      matchLosses: row.match_losses,
+      gameWins: row.game_wins,
+      gameLosses: row.game_losses,
+      powerScore: row.power_score,
+    })),
+  };
+  beforeEach(() => {
+    sessionStorage.clear();
+    fetchSeasonStatsForAccordion.mockResolvedValue(rows);
+  });
+  afterEach(() => {
+    fetchSeasonStatsForAccordion.mockReset();
+    fetchRecordBookSource.mockReset();
+  });
+
+  it('counts the wins again and names nobody for the figures it cannot count', async () => {
+    fetchRecordBookSource.mockResolvedValue(book);
+    wrap(<SeasonAccordion season={season} />);
+
+    expect((await screen.findByText('Most Wins')).parentElement).toHaveTextContent(
+      'Most WinsTeam B(2)'
+    );
+    for (const label of ['Best Power Score', 'Most Game Wins']) {
+      expect(screen.getByText(label).parentElement).toHaveTextContent(`${label}Under review`);
+    }
+    // The champion's record beside its title is the counted one too.
+    expect(screen.getByText('1-1 · Competitive')).toBeInTheDocument();
+  });
+
+  it('shows the stored figures while the results are not there', async () => {
+    fetchRecordBookSource.mockRejectedValue(new Error('no signal'));
+    wrap(<SeasonAccordion season={season} />);
+
+    expect(await screen.findByText(/led Spring with 2 match wins/)).toBeInTheDocument();
+    expect(screen.queryByText('Under review')).not.toBeInTheDocument();
+  });
+
+  it('names no hidden team in Highlights or Season Awards', async () => {
+    fetchRecordBookSource.mockRejectedValue(new Error('no signal'));
+    fetchSeasonStatsForAccordion.mockResolvedValue([
+      { ...rows[0], division_name: 'Hidden' },
+      rows[1],
+      rows[2],
+    ]);
+    wrap(<SeasonAccordion season={season} />);
+
+    expect(await screen.findByText(/led Spring with 1 match win/)).toHaveTextContent('Team B');
+    fireEvent.click(screen.getByRole('button', { name: /Full Season Recap/ }));
+    const awards = within(await screen.findByLabelText('meta bar')).getAllByRole('listitem');
+    expect(awards.map((team) => team.textContent)).toEqual(['Team B', 'Team C']);
+  });
+
+  it('gives the editor the rows as they are stored', () => {
+    const { result } = renderHook(() => useSeasonAccordionViewModel(season, rows, book as never));
+    expect(result.current.visibleTeams[0].match_wins).toBe(1);
+    expect(rows[0].match_wins).toBe(2);
   });
 });
 

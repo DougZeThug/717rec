@@ -52,6 +52,9 @@ export interface RecordSeasonStat {
   gameLosses: number;
 }
 
+/** The games that team 1 and team 2 won. Null: not stored. */
+export type MatchGames = readonly [number, number] | null;
+
 /** A completed regular-season match (matches or matches_archive). */
 export interface RecordRegularMatch {
   id: string;
@@ -63,6 +66,7 @@ export interface RecordRegularMatch {
   winnerId: string | null;
   /** The stored games say so too: level, and not 0–0. Without it, "no winner" can be a lost score. */
   isLevel?: boolean;
+  games?: MatchGames;
 }
 
 /** A playoff_matches row. Its season comes from its bracket. */
@@ -76,6 +80,7 @@ export interface RecordPlayoffMatch {
   team1Id: string | null;
   team2Id: string | null;
   winnerId: string | null;
+  games?: MatchGames;
 }
 
 interface RecordBracket {

@@ -84,7 +84,9 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
                 <TeamNameLink name={champ.team_name} className="line-clamp-2 break-words" />
               </p>
               <p className="text-xs leading-tight line-clamp-3 text-muted-foreground">
-                {champ.match_wins}-{champ.match_losses}
+                {champ.old_figures?.isCounted === false
+                  ? 'Record under review'
+                  : `${champ.match_wins}-${champ.match_losses}`}
                 {champ.division_name
                   ? ` · ${getHistoryDivisionDisplayName(champ.division_name)}`
                   : ''}
@@ -116,19 +118,24 @@ interface HighlightsSummaryCardProps {
 
 /**
  * One "Most Wins — Bag Bandits (9)" line inside the highlights card. A long team name wraps to
- * two lines and is cut after that; the number after it is never cut.
+ * two lines and is cut after that; the number after it is never cut. No name: a result changed
+ * after the season closed, and the team it is about could hold this.
  */
 const HighlightRow: React.FC<{
   label: string;
-  name: string;
+  name: string | undefined;
   score: string;
 }> = ({ label, name, score }) => (
   <div>
     <p className="text-xs leading-tight text-muted-foreground">{label}</p>
-    <p className="flex items-baseline gap-1 text-xs font-semibold leading-tight text-foreground">
-      <span className="min-w-0 line-clamp-2 break-words">{name}</span>
-      <span className="shrink-0">({score})</span>
-    </p>
+    {name === undefined ? (
+      <p className="text-xs leading-tight text-foreground">Under review</p>
+    ) : (
+      <p className="flex items-baseline gap-1 text-xs font-semibold leading-tight text-foreground">
+        <span className="min-w-0 line-clamp-2 break-words">{name}</span>
+        <span className="shrink-0">({score})</span>
+      </p>
+    )}
   </div>
 );
 
@@ -140,11 +147,11 @@ const HighlightRows: React.FC<{ highlights: Highlights; seasonName: string }> = 
   highlights,
   seasonName,
 }) => {
-  const bestPowerScore = highlights.highestPS.power_score
-    ? (highlights.highestPS.power_score * 100).toFixed(1)
+  const { mostWins, highestScore, mostGameWins, leader } = highlights;
+  const bestPowerScore = highestScore?.power_score
+    ? (highestScore.power_score * 100).toFixed(1)
     : 'N/A';
 
-  const { leader } = highlights;
   if (leader) {
     return (
       <p className="text-xs leading-snug break-words text-foreground">
@@ -162,14 +169,14 @@ const HighlightRows: React.FC<{ highlights: Highlights; seasonName: string }> = 
   const rows = [
     {
       label: 'Most Wins',
-      name: highlights.mostWins.team_name,
-      score: String(highlights.mostWins.match_wins),
+      name: mostWins?.team_name,
+      score: String(mostWins?.match_wins),
     },
-    { label: 'Best Power Score', name: highlights.highestPS.team_name, score: bestPowerScore },
+    { label: 'Best Power Score', name: highestScore?.team_name, score: bestPowerScore },
     {
       label: 'Most Game Wins',
-      name: highlights.mostGameWins.team_name,
-      score: String(highlights.mostGameWins.game_wins),
+      name: mostGameWins?.team_name,
+      score: String(mostGameWins?.game_wins),
     },
   ];
 

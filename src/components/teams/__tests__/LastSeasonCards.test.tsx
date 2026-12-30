@@ -8,6 +8,7 @@ import { fetchTeamSeasonResults } from '@/services/teamSeasonStats/fetchTeamSeas
 import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
 
 import LastSeasonCards from '../LastSeasonCards';
+import { DeniedSeasonContext } from '../seasonCard/deniedSeason';
 
 vi.mock('@/services/teamSeasonStats/fetchTeamSeasonResults', () => ({
   fetchTeamSeasonResults: vi.fn(),
@@ -94,6 +95,41 @@ describe('LastSeasonCards', () => {
     renderCards({ seasons: [season({ isChampion: true, playoffRank: 1 })] });
 
     expect(screen.getByText('Last season · Fall 2026 · Champion')).toBeInTheDocument();
+  });
+
+  it('puts the headline of that season over its figures', () => {
+    render(
+      <LastSeasonCards
+        seasons={[season()]}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        fallback={null}
+        story={(seasonId) => <p>Story of {seasonId}</p>}
+      />
+    );
+
+    const story = screen.getByText('Story of s-fall');
+    expect(story.compareDocumentPosition(screen.getByText('12-4'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
+  it('does not call a team champion when the bracket says another team won', () => {
+    render(
+      <DeniedSeasonContext.Provider value="s-fall">
+        <LastSeasonCards
+          seasons={[season({ isChampion: true, playoffRank: 1 })]}
+          isLoading={false}
+          error={null}
+          onRetry={vi.fn()}
+          fallback={null}
+        />
+      </DeniedSeasonContext.Provider>
+    );
+
+    expect(screen.getByText('Last season · Fall 2026 · Place under review')).toBeInTheDocument();
+    expect(screen.queryByText(/Champion/)).not.toBeInTheDocument();
   });
 
   it('skips a season row with no result yet (a season just begun)', () => {

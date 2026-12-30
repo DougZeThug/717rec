@@ -22,6 +22,8 @@ const row = (teamName: string, matchWins: number, gameWins: number, powerScore: 
   sos: null,
   power_score: powerScore,
   champion: false,
+  runner_up: false,
+  playoff_rank: null,
   division_name: 'Competitive',
   team_name: teamName,
   team_logo_url: null,
@@ -46,6 +48,25 @@ describe('SeasonMetaBar', () => {
     );
 
     expect(screen.getByText('Corn Stars (10)')).toBeInTheDocument();
+  });
+
+  it('names nobody for an award that a corrected record could hold', () => {
+    const old = {
+      ...row('Bag Boys', 8, 20, 0.71),
+      old_figures: {
+        isCounted: true,
+        areGamesCounted: false,
+        mostWins: 8,
+        mostGameWins: 20,
+        highestScore: 0.9,
+      },
+    };
+    render(<SeasonMetaBar season={season} seasonData={[old, seasonData[1]]} />);
+
+    // Its wins are counted again, so they stand. Its games cannot reach 24.
+    expect(screen.getByText('Bag Boys (8)')).toBeInTheDocument();
+    expect(screen.getByText('Hole Punchers (24)')).toBeInTheDocument();
+    expect(screen.getByText('Under review')).toBeInTheDocument();
   });
 
   it('shows nothing for a season with no rows', () => {

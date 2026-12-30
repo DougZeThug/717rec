@@ -75,7 +75,7 @@ describe('fetchRecordBookSource', () => {
     expect(selectOf('matches')).toBe(matchColumns);
     expect(selectOf('matches_archive')).toBe(matchColumns);
     expect(selectOf('playoff_matches')).toBe(
-      'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id'
+      'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id, team1_score, team2_score'
     );
     for (const table of calls.keys()) {
       expect(selectOf(table)).not.toMatch(/metadata|players|published_by|created_by|note|\*/);
@@ -151,6 +151,7 @@ describe('fetchRecordBookSource', () => {
       team2Id: 'b',
       winnerId: null,
       isLevel: false,
+      games: [2, 0],
     });
     expect(calls.get('matches_archive')).toContainEqual(['range', [1000, 1999]]);
     // A null flag reads as "no": not active, not champion.
@@ -250,6 +251,8 @@ describe('fetchRecordBookSource', () => {
             team1_id: 'a',
             team2_id: 'c',
             winner_id: 'a',
+            team1_score: 2,
+            team2_score: 1,
           },
         ]),
       ],
@@ -274,6 +277,7 @@ describe('fetchRecordBookSource', () => {
         team1Id: 'a',
         team2Id: 'c',
         winnerId: 'a',
+        games: [2, 1],
       },
     ]);
   });

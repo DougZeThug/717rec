@@ -17,7 +17,10 @@ interface SeasonAccordionExpandedContentProps {
   isLoading: boolean;
   error: Error | null;
   season: Season;
+  /** As stored: the editor saves these rows back. */
   seasonData?: SeasonData[];
+  /** The teams the page may name, with the figures that the results hold. */
+  visibleTeams?: SeasonData[];
   isEditMode: boolean;
   setIsEditMode: React.Dispatch<React.SetStateAction<boolean>>;
   isSaving: boolean;
@@ -33,6 +36,7 @@ const SeasonAccordionExpandedContent: React.FC<SeasonAccordionExpandedContentPro
   error,
   season,
   seasonData,
+  visibleTeams = seasonData,
   isEditMode,
   setIsEditMode,
   isSaving,
@@ -115,7 +119,7 @@ const SeasonAccordionExpandedContent: React.FC<SeasonAccordionExpandedContentPro
               ))}
             </div>
             <div className="hidden md:block">
-              <SeasonMetaBar season={season} seasonData={seasonData || []} />
+              <SeasonMetaBar season={season} seasonData={visibleTeams || []} />
             </div>
           </>
         )}

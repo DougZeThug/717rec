@@ -4,7 +4,10 @@ import React from 'react';
 import { SectionError } from '@/components/ui/SectionError';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
+import { PLACE_UNDER_REVIEW } from '@/utils/career/playoffPlace';
 import { isTiesOnly, lastSeasonFinish, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
+
+import { useDeniedSeason } from './seasonCard/deniedSeason';
 
 const CARD =
   'paper-panel rounded-xl border border-border bg-card p-3 flex flex-col items-center gap-1';
@@ -27,6 +30,8 @@ interface LastSeasonCardsProps {
   onRetry: () => void;
   /** Shown while the read has no answer yet (paused offline): the plain current cards. */
   fallback: React.ReactNode;
+  /** The headline of that season, over its figures. Not for a season of only ties. */
+  story?: (seasonId: string) => React.ReactNode;
 }
 
 /** Last season's record and Power Score, side by side. */
@@ -70,7 +75,9 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
   error,
   onRetry,
   fallback,
+  story,
 }) => {
+  const deniedSeason = useDeniedSeason();
   // A failed read is not a first season, and not a 0-0 record either.
   if (error) return <SectionError title="Last season" error={error} onRetry={onRetry} />;
   if (isLoading) {
@@ -94,7 +101,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
     return <p className={NOTE}>First season — no results yet</p>;
   }
 
-  const finish = lastSeasonFinish(last);
+  const finish = last.seasonId === deniedSeason ? PLACE_UNDER_REVIEW : lastSeasonFinish(last);
   return (
     <div className="space-y-1.5">
       <p className={KICKER}>
@@ -107,7 +114,10 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
       {isTiesOnly(last) ? (
         <p className={NOTE}>Ties only — no wins or losses</p>
       ) : (
-        <LastSeasonFigures last={last} />
+        <>
+          {story?.(last.seasonId)}
+          <LastSeasonFigures last={last} />
+        </>
       )}
     </div>
   );

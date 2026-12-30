@@ -28,6 +28,10 @@ const {
 }));
 
 vi.mock('@/hooks/useToast', () => ({ toast: mockToast }));
+// useQuery below answers every read with the season's rows; this one reads another shape.
+vi.mock('@/hooks/history/useRecordBookSource', () => ({
+  useRecordBookSource: () => ({ data: undefined }),
+}));
 vi.mock('@/hooks/useAdminAccess', () => ({ useAdminAccess: () => mockUseAdminAccess() }));
 vi.mock('../editing/EditableDivisionPanel', () => ({
   default: ({ divisionName }: { divisionName: string }) => (

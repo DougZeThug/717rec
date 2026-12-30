@@ -44,7 +44,7 @@ test('gives every champion one line, after the ten seasons', async ({ page }) =>
     await expect(recordOf(page, 'Match wins')).toContainText('15');
     await expect(records(page).getByText(/Under review/u)).toHaveCount(0);
 
-    // The season cards are still a pilot: no link here leads to one.
+    // The way to a season card is on the team pages: no link here leads to one.
     await expect(page.locator('a[href*="card="]')).toHaveCount(0);
     const scrolls = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth

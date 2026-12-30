@@ -1,3 +1,5 @@
+import type { SeasonLeaders } from '@/utils/history/checkedSeasonRows';
+
 import { SeasonData } from './useSeasonAccordionViewModel';
 
 export interface Season {
@@ -9,10 +11,5 @@ export interface Season {
   playoffs_active?: boolean | null;
 }
 
-export interface Highlights {
-  mostWins: SeasonData;
-  highestPS: SeasonData;
-  mostGameWins: SeasonData;
-  /** The one team ahead of all others in all three, once the season is finished. A tie has none. */
-  leader: SeasonData | null;
-}
+/** The leader of each figure; null while a corrected record could hold it. */
+export type Highlights = SeasonLeaders<SeasonData>;

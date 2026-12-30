@@ -22,11 +22,15 @@ export const cardParams = (card: SeasonCard, option: SeasonCardOption): CardPara
   event: option.event ?? null,
 });
 
-/** The address that opens this season and this moment, whatever the team is called later. */
-export const cardPath = (teamId: string, card: SeasonCard, option: SeasonCardOption): string => {
+/** The same as the end of an address, after the team's part. */
+export const cardSearch = (card: SeasonCard, option: SeasonCardOption): string => {
   const { event, ...params } = cardParams(card, option);
-  return `/teams/${teamId}?${new URLSearchParams(event ? { ...params, event } : params)}`;
+  return `?${new URLSearchParams(event ? { ...params, event } : params)}`;
 };
+
+/** The address that opens this season and this moment, whatever the team is called later. */
+export const cardPath = (teamId: string, card: SeasonCard, option: SeasonCardOption): string =>
+  `/teams/${teamId}${cardSearch(card, option)}`;
 
 export const readLinkedMoment = (params: URLSearchParams): LinkedMoment | null => {
   const key = params.get('moment');

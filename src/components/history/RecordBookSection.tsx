@@ -24,8 +24,8 @@ const RecordBookTitle: React.FC = () => (
 
 /**
  * The League Record Book: a closed panel above the seasons. Closed, it reads
- * nothing and adds one row to the page, so the season list never waits for
- * it. It remembers being open the same way the seasons do (Back from a
+ * nothing itself and adds one row to the page, so the season list never waits
+ * for it. (The seasons read the same results after they load, to check their figures.) It remembers being open the same way the seasons do (Back from a
  * holder's team page returns to it open).
  */
 const RecordBookSection: React.FC = () => {

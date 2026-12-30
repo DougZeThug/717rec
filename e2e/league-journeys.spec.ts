@@ -423,10 +423,11 @@ test.describe('Teams directory to a title bracket and back, off-season', () => {
 // ---------------------------------------------------------------------------
 
 /**
- * Reads that only the Record Book makes. The History page itself reads the
- * seasons with the same columns, so seasons are not on this list. It also reads
- * the playoff results of the last two seasons, one season at a time, to check
- * the champions it names. The Record Book reads every season's at once.
+ * The reads of the league's results. The seasons check their figures against
+ * them, after their own rows are there, and the Record Book uses the same one
+ * read. The page reads the seasons with the same columns, so seasons are not on
+ * this list. It also reads the playoff results of the last two seasons, one
+ * season at a time, to check the champions it names.
  */
 const RECORD_READS = [
   /\/rest\/v1\/matches_archive/,
@@ -443,6 +444,8 @@ const RECORD_TITLES = [
   'Highest season Power Score',
 ];
 
+/** One season's own rows, which the list shows. */
+const SEASON_ROWS = /\/rest\/v1\/team_season_stats\?.*season_id=eq\./;
 /** The career read behind Most career match wins (its own teams query). */
 const CAREER_READ = /\/rest\/v1\/teams\?select=id,divisions\(division_weight\)/;
 
@@ -457,22 +460,28 @@ const openHistory = async (page: Page) => {
 };
 
 test.describe('History Record Book, off-season', () => {
-  test('reads nothing closed, shows four records, explains them, and links the holder', async ({
+  test('adds no read while closed, shows four records, explains them, and links the holder', async ({
     page,
   }) => {
-    const recordReads: string[] = [];
+    const reads: string[] = [];
     page.on('request', (request) => {
-      const url = decoded(request.url());
-      if (request.method() === 'GET' && RECORD_READS.some((pattern) => pattern.test(url))) {
-        recordReads.push(url);
-      }
+      if (request.method() === 'GET') reads.push(decoded(request.url()));
     });
+    const isResults = (url: string) =>
+      RECORD_READS.some((pattern) => pattern.test(url)) && !CAREER_READ.test(url);
 
     await openHistory(page);
     await page.waitForLoadState('networkidle');
     const toggle = page.getByRole('button', { name: /League Record Book/ });
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(recordReads).toEqual([]);
+    // The seasons came first, then the results, each part once. The closed book adds nothing.
+    const results = reads.filter(isResults);
+    expect(results.some((url) => url.includes('matches_archive'))).toBe(true);
+    expect(new Set(results).size).toBe(results.length);
+    expect(reads.findIndex(isResults)).toBeGreaterThan(
+      reads.findIndex((url) => SEASON_ROWS.test(url))
+    );
+    expect(reads.filter((url) => CAREER_READ.test(url))).toEqual([]);
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -503,8 +512,9 @@ test.describe('History Record Book, off-season', () => {
       '10.15.26WWon vs Quarry Owls, in the run',
       'PlayoffsWWon vs Quarry Owls, in the run',
     ]);
-    // The positive control: opening the book is what read it.
-    expect(recordReads.some((url) => url.includes('matches_archive'))).toBe(true);
+    // Opening the book read the career totals, and the results not again.
+    expect(reads.some((url) => CAREER_READ.test(url))).toBe(true);
+    expect(reads.filter((url) => results.includes(url))).toEqual(results);
     await shot(page, 'j5-record-book');
 
     // How each record is counted: one closed panel at the foot.

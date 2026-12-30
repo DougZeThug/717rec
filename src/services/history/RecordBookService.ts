@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { fetchAllPages, SUPABASE_PAGE_SIZE } from '@/services/shared/pagination';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import type {
+  MatchGames,
   RecordBookSource,
   RecordPlayoffMatch,
   RecordRegularMatch,
@@ -27,6 +28,9 @@ const MATCH_COLUMNS =
 const isLevel = ({ team1_game_wins: one, team2_game_wins: two }: MatchRow): boolean =>
   one !== null && one > 0 && one === two;
 
+const gamesOf = (one: number | null, two: number | null): MatchGames =>
+  one === null || two === null ? null : [one, two];
+
 const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
   id: row.id,
   seasonId: row.season_id,
@@ -35,6 +39,7 @@ const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
   team2Id: row.team2_id,
   winnerId: row.winner_id,
   isLevel: isLevel(row),
+  games: gamesOf(row.team1_game_wins, row.team2_game_wins),
 });
 
 /**
@@ -110,7 +115,9 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
         (from, to) =>
           supabase
             .from('playoff_matches')
-            .select('id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id')
+            .select(
+              'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id, team1_score, team2_score'
+            )
             .not('winner_id', 'is', null)
             .order('id', { ascending: true })
             .range(from, to),
@@ -168,6 +175,7 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       team1Id: row.team1_id,
       team2Id: row.team2_id,
       winnerId: row.winner_id,
+      games: gamesOf(row.team1_score, row.team2_score),
     })),
   };
 };

@@ -77,9 +77,22 @@ starts on **Career**, because there are no season grades yet (2026-12-23). Caree
 Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.
 
-**The season card, a test version (2026-12-28).** It is not on the normal page. The
-address with `?card=last` opens the team page with the card at the top. It is for
-the three teams that try it first. It covers one **finished** season (the season and its
+**The story of last season (2026-12-30).** Between the label and the two cards stands one
+headline: the first story of the team's season card, for example "Seeded seventh. Finished
+first." Every team has it, by the league's decision. The headline and "See the season card"
+under it are one link, which opens that card at that story. Back returns to the team page,
+with the focus on the link. A season with only a plain record has no story, and the cards
+say the record already: then the link stands alone. Its place is held while the season is
+read. When the read fails, with no signal, when there is no card, or when the card is about another season
+than the cards, nothing stands there. A season of only ties has no headline.
+
+The headline is there only while last season is: with the first result of the new season,
+this season's cards take the place of all of it. A title that the bracket denies (a final
+corrected after the season closed) is not in the headline, and the label and the career
+sections then read "Place under review".
+
+**The season card (2026-12-28).** The headline above opens it, and so does an address with
+`?card=last`: the team page with the card at the top. It covers one **finished** season (the season and its
 playoffs are both closed): the season, the division, the playoff finish, the regular
 season, playoff and full records, and one headline with the results that prove it.
 

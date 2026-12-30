@@ -17,18 +17,21 @@ type TeamSeason = Pick<RecordSeasonStat, 'teamId' | 'seasonId'>;
 export interface CheckedTotals {
   /** The team's record. Null while the results prove it wrong and do not give the right one. */
   record: { wins: number; losses: number } | null;
-  /** A result changed after the record was made, so its Power Score and games are old too. */
+  /** The games of a record that was counted again, when every match has them. Else null. */
+  games: { wins: number; losses: number } | null;
+  /** A result changed after the record was made, so its Power Score is old too. */
   isStale: boolean;
   /** The team won at least and at most this many. Both are `record.wins` when it is known. */
   fewestWins: number;
   mostWins: number;
   /**
-   * Corrections of this team that can cancel out in its wins: as many turned to a win
-   * as to a loss. They can still move its Power Score, because opponents weigh differently.
+   * Corrections of this team that its wins do not show: as many turned to a win as to a
+   * loss, or the same winner with other games (2–1 to 2–0). They still move its Power Score.
    */
   offsets: number;
 }
-type TeamCheck = Omit<CheckedTotals, 'offsets'>;
+/** `gamesMoved`: how far the games are off, beyond what the changed wins explain. */
+type TeamCheck = Omit<CheckedTotals, 'offsets'> & { gamesMoved: number };
 
 const keyOf = ({ teamId, seasonId }: TeamSeason): string => `${teamId}|${seasonId}`;
 
@@ -37,8 +40,14 @@ interface Count {
   losses: number;
   /** Matches with a score and no winner. A record counts none of them. */
   ties: number;
+  gamesWon: number;
+  gamesLost: number;
+  /** Matches whose games are not stored. */
+  gaps: number;
 }
-const NO_RESULTS: Count = { wins: 0, losses: 0, ties: 0 };
+const NO_RESULTS: Count = { wins: 0, losses: 0, ties: 0, gamesWon: 0, gamesLost: 0, gaps: 0 };
+/** A best-of-three winner takes two games: a match turned round moves no more than that. */
+export const GAMES_TO_WIN = 2;
 
 const isLevelMatch = (match: RecordRegularMatch | RecordPlayoffMatch): boolean =>
   match.winnerId === null && 'isLevel' in match && match.isLevel === true;
@@ -60,12 +69,16 @@ const countResults = (source: RecordBookSource) => {
     const { seasonId } = match;
     const isTie = isLevelMatch(match);
     if (!seasonId || (!isTie && !isDecided(match))) continue;
-    for (const teamId of [match.team1Id, match.team2Id]) {
+    for (const [side, teamId] of [match.team1Id, match.team2Id].entries()) {
       if (!teamId) continue;
       const key = keyOf({ teamId, seasonId });
       const count = counts.get(key) ?? { ...NO_RESULTS };
       if (isTie) count.ties += 1;
       else count[match.winnerId === teamId ? 'wins' : 'losses'] += 1;
+      if (match.games) {
+        count.gamesWon += match.games[side];
+        count.gamesLost += match.games[1 - side];
+      } else count.gaps += 1;
       counts.set(key, count);
     }
   }
@@ -88,18 +101,41 @@ const findOldResults = (source: RecordBookSource, doubted: readonly TeamSeason[]
   return old;
 };
 
-const known = (wins: number, losses: number, isStale: boolean): TeamCheck => ({
-  record: { wins, losses },
-  isStale,
-  fewestWins: wins,
-  mostWins: wins,
+/** The record is right as it is stored. */
+const asStored = ({ matchWins, matchLosses }: RecordSeasonStat): TeamCheck => ({
+  record: { wins: matchWins, losses: matchLosses },
+  games: null,
+  isStale: false,
+  fewestWins: matchWins,
+  mostWins: matchWins,
+  gamesMoved: 0,
 });
+
+/** Every match of the record is there: the results say what it is. */
+const counted = (row: RecordSeasonStat, count: Count): TeamCheck => {
+  const { wins, losses, gamesWon, gamesLost } = count;
+  const games = count.gaps === 0 ? { wins: gamesWon, losses: gamesLost } : null;
+  const moved = games
+    ? Math.max(Math.abs(gamesWon - row.gameWins), Math.abs(gamesLost - row.gameLosses))
+    : 0;
+  if (wins === row.matchWins && moved === 0) return asStored(row);
+  return {
+    record: { wins, losses },
+    games,
+    isStale: true,
+    fewestWins: wins,
+    mostWins: wins,
+    gamesMoved: Math.max(0, moved - Math.abs(wins - row.matchWins) * GAMES_TO_WIN),
+  };
+};
 
 const unknown = (fewestWins: number, mostWins: number): TeamCheck => ({
   record: null,
+  games: null,
   isStale: true,
   fewestWins,
   mostWins,
+  gamesMoved: 0,
 });
 
 /** By how many wins the results can differ from the record. */
@@ -125,12 +161,14 @@ export const checkTotals = (source: RecordBookSource, doubted: readonly TeamSeas
     if (old.has(key)) {
       return unknown(Math.max(0, matchWins - 1), matchWins + (denied.has(key) ? 0 : 1));
     }
-    const { wins, losses, ties } = counts.get(key) ?? NO_RESULTS;
+    const count = counts.get(key) ?? NO_RESULTS;
+    const { wins, losses, ties } = count;
     const missing = matchWins + matchLosses - wins - losses;
-    if (missing === 0) return known(wins, losses, wins !== matchWins);
+    // A tie has games too, and a record can leave them out.
+    if (missing === 0) return counted(row, ties > 0 ? { ...count, gaps: ties } : count);
     if (missing < 0) return unknown(Math.min(wins, matchWins), Math.max(wins, matchWins));
     return missing > ties && wins <= matchWins && losses <= matchLosses
-      ? known(matchWins, matchLosses, false)
+      ? asStored(row)
       : unknown(wins, wins + missing);
   };
 
@@ -140,12 +178,13 @@ export const checkTotals = (source: RecordBookSource, doubted: readonly TeamSeas
     movedInSeason.set(row.seasonId, before + winsMoved(row, checkTeam(row)));
   }
   return (row: RecordSeasonStat): CheckedTotals => {
-    const totals = checkTeam(row);
+    const check = checkTeam(row);
+    const { gamesMoved, ...totals } = check;
     // Every corrected match moves an opponent's wins too. What this team's own wins do
     // not explain can be pairs that cancel out.
-    const own = winsMoved(row, totals);
+    const own = winsMoved(row, check);
     const others = (movedInSeason.get(row.seasonId) ?? own) - own;
-    return { ...totals, offsets: Math.max(0, Math.floor((others - own) / 2)) };
+    return { ...totals, offsets: Math.max(0, Math.floor((others - own) / 2), gamesMoved) };
   };
 };
 
