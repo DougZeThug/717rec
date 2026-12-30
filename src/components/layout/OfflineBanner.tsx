@@ -22,6 +22,9 @@ interface OfflineBannerProps {
  * sits in normal flow directly under the header, where it pushes the page down
  * rather than covering it, and scrolls away once it has been read.
  *
+ * The return says only "Back online". This bar does not know if anything waits,
+ * so it never says that something is sent: the form or the scorer screen does.
+ *
  * `role="status"` and not a landmark: `role="banner"` would be a second one on
  * every page and the accessibility gate forbids that.
  */
@@ -54,7 +57,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ showRecoveredForMs
         className="paper-offline flex items-center justify-center gap-2 border-b border-green-500/30 bg-green-50 px-4 py-2 text-sm font-medium text-green-800 dark:bg-green-950/30 dark:text-green-400"
       >
         <Wifi className="size-4 shrink-0" aria-hidden />
-        Back online. Anything waiting to send is on its way.
+        Back online
       </div>
     );
   }

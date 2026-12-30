@@ -43,7 +43,7 @@ describe('OfflineBanner', () => {
 
     act(() => onlineManager.setOnline(false));
     act(() => onlineManager.setOnline(true));
-    expect(screen.getByTestId('offline-banner')).toHaveTextContent(/back online/i);
+    expect(screen.getByTestId('offline-banner')).toHaveTextContent(/^Back online$/);
 
     act(() => vi.advanceTimersByTime(4000));
     expect(screen.queryByTestId('offline-banner')).not.toBeInTheDocument();
