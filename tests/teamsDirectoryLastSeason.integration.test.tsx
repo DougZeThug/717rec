@@ -21,7 +21,8 @@ import type { LeagueSeasonResult } from '@/types/teamAdvancedStats';
  * season on a Teams card as on the team page.
  */
 
-const { mockFetchTeams, mockFetchAll, mockFetchTeam } = vi.hoisted(() => ({
+const { mockFetchTeams, mockFetchAll, mockFetchTeam, mockFetchResults } = vi.hoisted(() => ({
+  mockFetchResults: vi.fn(),
   mockFetchTeams: vi.fn(),
   mockFetchAll: vi.fn(),
   mockFetchTeam: vi.fn(),
@@ -33,6 +34,9 @@ vi.mock('@/services/teams/TeamFetchService', () => ({
 vi.mock('@/services/teamSeasonStats/fetchTeamSeasonResults', () => ({
   fetchAllTeamSeasonResults: mockFetchAll,
   fetchTeamSeasonResults: mockFetchTeam,
+}));
+vi.mock('@/services/history/RecordBookService', () => ({
+  fetchSeasonResults: mockFetchResults,
 }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => false }));
 vi.mock('@/hooks/useAdminAccess', () => ({
@@ -87,6 +91,7 @@ const result = (
   playoffRank: null,
   isChampion: false,
   isRunnerUp: false,
+  isOver: true,
 });
 // In read order (season id, then team id), not newest first.
 const LEAGUE = [
@@ -132,8 +137,27 @@ const renderPage = (extra?: React.ReactNode) => {
   return queryClient;
 };
 
+/** The results of the Aces' last season: as many wins and losses, all 2–0. */
+const resultsOf = ([wins, losses]: [number, number]) => ({
+  brackets: [],
+  playoffMatches: [],
+  regularMatches: Array.from({ length: wins + losses }, (_, index) => ({
+    id: `m${index}`,
+    seasonId: 'fall-2026',
+    date: null,
+    team1Id: 'a',
+    team2Id: 'elsewhere',
+    winnerId: index < wins ? 'a' : 'elsewhere',
+    games: index < wins ? ([2, 0] as const) : ([0, 2] as const),
+  })),
+});
+
 const card = (name: string) =>
   within(screen.getByRole('heading', { name }).closest('.paper-panel') as HTMLElement);
+const loadedCard = async (name: string) => {
+  await screen.findByRole('heading', { name });
+  return card(name);
+};
 const cardOrder = () =>
   screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
 
@@ -143,6 +167,7 @@ describe('Teams page off-season (integration)', () => {
     localStorage.setItem('teamsSortMode', JSON.stringify('rank'));
     mockFetchTeams.mockResolvedValue(TEAMS);
     mockFetchAll.mockResolvedValue(LEAGUE);
+    mockFetchResults.mockResolvedValue(resultsOf([12, 4]));
     mockFetchTeam.mockImplementation((teamId: string) => Promise.resolve(teamRead(teamId)));
   });
 
@@ -235,5 +260,52 @@ describe('Teams page off-season (integration)', () => {
     expect(screen.getByText('Last season · Fall 2026')).toBeInTheDocument();
     expect(await card('Middle Men').findByText('Ties only')).toBeInTheDocument();
     expect(card('Middle Men').getByText('Fall 2026')).toBeInTheDocument();
+  });
+
+  it('counts a record again when a result of a closed season was corrected, in one read', async () => {
+    mockFetchResults.mockResolvedValue(resultsOf([11, 5]));
+    renderPage();
+
+    expect(await (await loadedCard('Aces')).findByText('11–5')).toBeInTheDocument();
+    expect(card('Aces').getByText('Under review')).toBeInTheDocument();
+    expect(card('Aces').queryByText('60.0')).not.toBeInTheDocument();
+    // A team whose results are not all there keeps its record.
+    expect(card('Zeta Club').getByText('9–7')).toBeInTheDocument();
+    expect(mockFetchResults).toHaveBeenCalledTimes(1);
+    expect(mockFetchResults).toHaveBeenCalledWith(['fall-2026', 'summer-2026']);
+  });
+
+  it('asks for no season of a team that is not on the page', async () => {
+    mockFetchAll.mockResolvedValue([...LEAGUE, result('left-long-ago', 'fall-2025', [8, 2])]);
+    renderPage();
+    await (await loadedCard('Aces')).findByText('12–4');
+    await waitFor(() => expect(mockFetchResults).toHaveBeenCalled());
+    expect(mockFetchResults).toHaveBeenCalledWith(['fall-2026', 'summer-2026']);
+  });
+
+  it('gives no record when the results deny it and do not hold the right one', async () => {
+    mockFetchResults.mockResolvedValue(resultsOf([13, 4]));
+    renderPage();
+
+    expect(await (await loadedCard('Aces')).findAllByText('Under review')).toHaveLength(2);
+    expect(card('Aces').queryByText(/12–4|13–4/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the stored records when the results do not load, and checks them on the next read', async () => {
+    mockFetchResults.mockRejectedValueOnce(new Error('network down'));
+    const client = renderPage();
+    expect(await (await loadedCard('Aces')).findByText('12–4')).toBeInTheDocument();
+    expect(card('Aces').getByText('60.0')).toBeInTheDocument();
+
+    mockFetchResults.mockResolvedValue(resultsOf([11, 5]));
+    await client.invalidateQueries({ queryKey: ['team-season-results'] });
+    expect(await (await loadedCard('Aces')).findByText('11–5')).toBeInTheDocument();
+  });
+
+  it('does not check a season that still runs', async () => {
+    mockFetchAll.mockResolvedValue(LEAGUE.map((row) => ({ ...row, isOver: false })));
+    renderPage();
+    expect(await (await loadedCard('Aces')).findByText('12–4')).toBeInTheDocument();
+    expect(mockFetchResults).not.toHaveBeenCalled();
   });
 });

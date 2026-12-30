@@ -12,6 +12,9 @@ export interface CardSeason {
   /** Stored totals, playoffs included. */
   matchWins: number;
   matchLosses: number;
+  /** Stored games. Without them, no correction of a score alone can be seen. */
+  gameWins?: number;
+  gameLosses?: number;
   playoffRank: number | null;
   isChampion: boolean;
   isRunnerUp: boolean;
@@ -28,6 +31,8 @@ export interface CardMatch {
   result: 'W' | 'L' | 'T';
   /** Games won and lost, or null when the score was not stored. */
   games: [number, number] | null;
+  /** A stored score that denies the result: for the sum of the games only, never shown. */
+  deniedGames?: [number, number];
   /** The stored start time. A playoff match has none. */
   date: string | null;
   /** Null for a regular-season match. */

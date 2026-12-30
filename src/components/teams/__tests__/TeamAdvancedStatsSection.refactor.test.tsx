@@ -349,4 +349,16 @@ describe('Team advanced stats refactor behavior', () => {
     expect(within(card).queryByText('Stable')).not.toBeInTheDocument();
     expect(within(card).queryByText(/^Last/)).not.toBeInTheDocument();
   });
+
+  it('gives no average while its only Power Score is from before a corrected result', () => {
+    trendCard({
+      averagePowerScore: null,
+      seasons: [
+        { ...baseSeason, powerScore: null, correction: { hasRecord: true, hasGames: true } },
+      ],
+    });
+    const average = screen.getByText('Avg Power Score').closest('.paper-panel');
+    expect(average).toHaveTextContent('Under review');
+    expect(average).not.toHaveTextContent('0.0');
+  });
 });

@@ -50,6 +50,12 @@ A team with a result this season always shows its current record, so in a new
 season only that team's card changes. A list card then shows the last season's record and Power; its Games and SOS
 blocks, which could only read "—", are left out.
 
+A last season whose results were corrected after it closed shows the record that the
+results give, and "Under review" for its Power (2026-12-30). When the results do not give the
+right record, that reads "Under review" too. The rule is on the
+[team page](team-details.md#the-simple-case). All results of those seasons come from one
+read for the whole list, after the cards are on the screen; if it fails, the stored figures stay.
+
 The user opens a team, reads it, and presses Back. `/teams` returns with the
 same layout and the same grouping, and at the same scroll position: in the
 2026-11-06 test it landed within 1 pixel of where the user had left.

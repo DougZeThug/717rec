@@ -3,8 +3,10 @@ import React from 'react';
 
 import { SectionError } from '@/components/ui/SectionError';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
 import { PLACE_UNDER_REVIEW } from '@/utils/career/playoffPlace';
+import type { CorrectedSeason } from '@/utils/seasonCard/trustBracket';
 import { isTiesOnly, lastSeasonFinish, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
 
 import { useDeniedSeason } from './seasonCard/deniedSeason';
@@ -30,33 +32,63 @@ interface LastSeasonCardsProps {
   onRetry: () => void;
   /** Shown while the read has no answer yet (paused offline): the plain current cards. */
   fallback: React.ReactNode;
+  /** What the results say of a season whose stored record they deny, or null (useChecksOfCard). */
+  correctionOf?: (seasonId: string) => CorrectedSeason | null;
   /** The headline of that season, over its figures. Not for a season of only ties. */
   story?: (seasonId: string) => React.ReactNode;
 }
 
-/** Last season's record and Power Score, side by side. */
-const LastSeasonFigures: React.FC<{ last: TeamSeasonResult }> = ({ last }) => (
-  <div className="grid grid-cols-2 gap-3">
-    <div className={CARD}>
-      <div className={LABEL}>Record</div>
-      <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
-        {last.matchWins}-{last.matchLosses}
-      </span>
-      {last.divisionName !== 'Unknown' && (
-        <span className="text-xs text-muted-foreground font-medium">{last.divisionName}</span>
-      )}
-    </div>
-    <div className={CARD}>
-      <div className={LABEL}>
-        <Gauge className="size-3.5" aria-hidden="true" />
-        Power Score
-      </div>
-      <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
-        {last.powerScore === null ? '—' : last.powerScore.toFixed(1)}
-      </span>
-    </div>
-  </div>
+/** A figure, or "Under review" where the results deny the stored one. */
+const Figure: React.FC<{ children: string | null }> = ({ children }) => (
+  <span
+    className={cn(
+      'mt-1 text-foreground',
+      children ? 'paper-num text-3xl font-bebas tracking-wide' : 'text-sm font-medium'
+    )}
+  >
+    {children ?? 'Under review'}
+  </span>
 );
+
+/**
+ * Last season's record and Power Score, side by side. After a corrected result the
+ * record is the one the results give, and the old Power Score is not shown.
+ */
+const LastSeasonFigures: React.FC<{
+  last: TeamSeasonResult;
+  correction: CorrectedSeason | null;
+}> = ({ last, correction }) => {
+  const record = correction
+    ? correction.record
+    : { wins: last.matchWins, losses: last.matchLosses };
+  const power = last.powerScore === null ? '—' : last.powerScore.toFixed(1);
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-3">
+        <div className={CARD}>
+          <div className={LABEL}>Record</div>
+          <Figure>{record && `${record.wins}-${record.losses}`}</Figure>
+          {last.divisionName !== 'Unknown' && (
+            <span className="text-xs text-muted-foreground font-medium">{last.divisionName}</span>
+          )}
+        </div>
+        <div className={CARD}>
+          <div className={LABEL}>
+            <Gauge className="size-3.5" aria-hidden="true" />
+            Power Score
+          </div>
+          <Figure>{correction ? null : power}</Figure>
+        </div>
+      </div>
+      {correction && (
+        <p className="text-xs text-muted-foreground">
+          A result changed after the season closed.
+          {correction.record && ' The record is counted again from the results.'}
+        </p>
+      )}
+    </>
+  );
+};
 
 /**
  * The team page's top cards when the team has no game and no Power Score this
@@ -75,6 +107,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
   error,
   onRetry,
   fallback,
+  correctionOf,
   story,
 }) => {
   const deniedSeason = useDeniedSeason();
@@ -116,7 +149,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
       ) : (
         <>
           {story?.(last.seasonId)}
-          <LastSeasonFigures last={last} />
+          <LastSeasonFigures last={last} correction={correctionOf?.(last.seasonId) ?? null} />
         </>
       )}
     </div>

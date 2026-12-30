@@ -2,7 +2,11 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 import type { SeasonCardSource } from '@/types/seasonCard';
-import { deniedSeasonOf } from '@/utils/seasonCard/trustBracket';
+import {
+  type CorrectedSeason,
+  correctedSeason,
+  deniedSeasonOf,
+} from '@/utils/seasonCard/trustBracket';
 
 /**
  * Where a season card's stored rows are kept: under the root of the team's
@@ -21,15 +25,18 @@ export const readLastCard = (client: QueryClient, teamId: string, season: string
   return last?.data?.season?.id === season ? last : undefined;
 };
 
+interface CardChecks {
+  /** The season whose stored place the card on this page does not take over, or null. */
+  deniedSeason: string | null;
+  /** What the results say of a season whose stored record they deny, or null. */
+  correctionOf: (seasonId: string) => CorrectedSeason | null;
+}
+
 /**
- * The season whose stored place the card on this page does not take over, or
- * null. It reads the rows that the card itself has loaded (`useSyncExternalStore`),
+ * What the season card on this page knows of the team's stored records. It reads the rows that the card itself has loaded (`useSyncExternalStore`),
  * so it asks the server for nothing, and a page with no card loads no card code.
  */
-export const useDeniedSeasonOfCard = (
-  teamId: string | undefined,
-  season: string | null
-): string | null => {
+export const useChecksOfCard = (teamId: string | undefined, season: string | null): CardChecks => {
   const client = useQueryClient();
   const cache = client.getQueryCache();
   const subscribe = useCallback((onChange: () => void) => cache.subscribe(onChange), [cache]);
@@ -39,5 +46,11 @@ export const useDeniedSeasonOfCard = (
         readLastCard(client, teamId, season)?.data)
       : undefined;
   const rows = useSyncExternalStore(subscribe, readRows, () => undefined);
-  return useMemo(() => (rows ? deniedSeasonOf(rows) : null), [rows]);
+  return useMemo(
+    () => ({
+      deniedSeason: rows ? deniedSeasonOf(rows) : null,
+      correctionOf: (seasonId) => (rows ? correctedSeason(rows, seasonId) : null),
+    }),
+    [rows]
+  );
 };

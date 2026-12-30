@@ -47,7 +47,7 @@ export interface CardPresentation {
   text: string;
   /** One short fact for the pasted text, or null when the headline says it all. */
   share: string | null;
-  /** Why the card names no finish, while it is in doubt. */
+  /** Why the card names no finish or no record, while it is in doubt. */
   notice: string | null;
   isTitle: boolean;
   /** The matches of the headline, each with its score. Empty for a strip. */

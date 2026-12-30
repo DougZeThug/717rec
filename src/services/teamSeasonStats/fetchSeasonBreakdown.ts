@@ -7,6 +7,7 @@ import { findTiedPlaces } from '@/utils/career/playoffPlace';
 import { applyRealDivisions } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import { findTeamSeasonBracketHref } from '@/utils/history/bracketLinks';
+import { decideFrom, scoreRange } from '@/utils/history/verifiedTotals';
 import { DEFAULT_DIVISION_WEIGHT } from '@/utils/rankingUtils/defaultDivisionWeight';
 
 import { buildSeasonBreakdown } from './assemblers';
@@ -16,8 +17,81 @@ import {
   getPowerScoreTrendCounts,
 } from './calculations';
 import { buildBracketInfoMap, buildTeamDivisionMap, groupMatchesBySeason } from './mappers';
-import { fetchBracketsByIds, fetchSeasonBreakdownQueries } from './queries';
+import {
+  fetchBracketsByIds,
+  fetchSeasonBreakdownQueries,
+  type FetchSeasonBreakdownQueryResults,
+} from './queries';
 import type { SeasonStatRow } from './types';
+
+type Rows<K extends 'archivedMatchesResult' | 'playoffMatchesResult'> = NonNullable<
+  FetchSeasonBreakdownQueryResults[K]['data']
+>;
+
+/**
+ * Checks a stored season row against the team's own results, with the same decision as
+ * the season card, History and Insights. A row that they deny gets the record they give,
+ * and loses its Power Score: that one cannot be worked out here.
+ */
+const checkStats = (
+  teamId: string,
+  matches: Rows<'archivedMatchesResult'>,
+  playoffs: Rows<'playoffMatchesResult'>,
+  brackets: readonly { id: string; season_id: string | null }[]
+) => {
+  const gamesOf = (one: number | null, two: number | null) =>
+    one === null || two === null ? null : ([one, two] as const);
+  const decide = decideFrom({
+    brackets: brackets.map((row) => ({ id: row.id, seasonId: row.season_id, format: null })),
+    regularMatches: matches.map((row) => ({
+      id: row.id,
+      seasonId: row.season_id,
+      date: null,
+      team1Id: row.team1_id,
+      team2Id: row.team2_id,
+      winnerId: row.winner_id,
+      isLevel: Boolean(row.team1_game_wins) && row.team1_game_wins === row.team2_game_wins,
+      games: gamesOf(row.team1_game_wins, row.team2_game_wins),
+    })),
+    playoffMatches: playoffs.map((row) => ({
+      id: row.id,
+      bracketId: row.bracket_id,
+      round: null,
+      position: null,
+      matchType: null,
+      team1Id: row.team1_id,
+      team2Id: row.team2_id,
+      winnerId: row.winner_id,
+      games: gamesOf(row.team1_score, row.team2_score),
+    })),
+  });
+  return (stat: SeasonStatRow) => {
+    const isOpen = stat.seasons?.is_active === true || stat.seasons?.playoffs_active === true;
+    const stored = {
+      teamId,
+      seasonId: stat.season_id,
+      powerScore: stat.power_score,
+      matchWins: stat.match_wins ?? 0,
+      matchLosses: stat.match_losses ?? 0,
+      gameWins: stat.game_wins ?? 0,
+      gameLosses: stat.game_losses ?? 0,
+    };
+    const totals = decide(stored);
+    if (isOpen || !totals.isStale) return { stat, correction: null, highestScore: null };
+    const { record, games } = totals;
+    return {
+      stat: {
+        ...stat,
+        power_score: null,
+        ...(record && { match_wins: record.wins, match_losses: record.losses }),
+        ...(games && { game_wins: games.wins, game_losses: games.losses }),
+      },
+      correction: { hasRecord: record !== null, hasGames: games !== null },
+      /** The most the Power Score can be now, on the 0-100 scale. */
+      highestScore: scoreRange(stored, { ...totals, offsets: totals.gamesMoved }).high * 100,
+    };
+  };
+};
 
 /**
  * Fetch season-by-season breakdown stats for a team.
@@ -71,9 +145,11 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
   // A bye is not a playoff win: only matches with two teams count.
   const playoffMatchesRaw = (playoffMatchesResult.data ?? []).filter(isPlayedPlayoffMatch);
 
+  // A match can be in both tables: its current row counts, and only once.
   const allMatches = [
-    ...(Array.isArray(currentMatches) ? currentMatches : []),
-    ...(Array.isArray(archivedMatches) ? archivedMatches : []),
+    ...new Map(
+      [...(archivedMatches ?? []), ...(currentMatches ?? [])].map((row) => [row.id, row])
+    ).values(),
   ];
 
   if (!seasonStats || seasonStats.length === 0) {
@@ -138,10 +214,14 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
       )
     ).has(stat.playoff_rank);
 
-  const seasons: SeasonBreakdown[] = seasonStats.map((stat) =>
+  const checked = seasonStats.map(
+    checkStats(teamId, allMatches, playoffMatchesRaw, brackets ?? [])
+  );
+  const seasons: SeasonBreakdown[] = checked.map(({ stat, correction }) =>
     buildSeasonBreakdown(stat, teamId, matchesBySeason, playoffMatchesBySeason, teamDivisionMap, {
       isTiedPlace: isTied(stat),
       bracketHref: findTeamSeasonBracketHref(teamBrackets, stat.season_id),
+      correction,
     })
   );
 
@@ -150,14 +230,19 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
     seasonsWithPowerScore.length > 0
       ? seasonsWithPowerScore.reduce((sum, season) => sum + (season.powerScore || 0), 0) /
         seasonsWithPowerScore.length
-      : 0;
+      : null;
 
-  const bestSeason =
+  const highestKnown =
     seasonsWithPowerScore.length > 0
       ? seasonsWithPowerScore.reduce((best, season) =>
           (season.powerScore || 0) > (best.powerScore || 0) ? season : best
         )
       : null;
+  // No best season while one with an old score could be it.
+  const isInReview = checked.some(
+    ({ highestScore }) => highestScore !== null && highestScore >= (highestKnown?.powerScore ?? 0)
+  );
+  const bestSeason = isInReview ? null : highestKnown;
 
   const worstSeason =
     seasonsWithPowerScore.length > 0

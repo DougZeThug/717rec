@@ -33,6 +33,9 @@ export const TeamAdvancedStatsSummaryCards = ({
 
   // The seasons the trend really compares. None: there is no trend to name.
   const trendCounts = advancedStats.powerScoreTrendCounts;
+  const average = advancedStats.averagePowerScore;
+  // The only scores there are come from before a corrected result.
+  const isInReview = advancedStats.seasons.some((season) => season.correction);
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
@@ -48,14 +51,13 @@ export const TeamAdvancedStatsSummaryCards = ({
           <Zap size={14} className="text-muted-foreground" />
           <span className="text-xs text-muted-foreground">Avg Power Score</span>
         </div>
-        <div
-          className={cn(
-            'font-mono text-lg font-semibold',
-            getPowerScoreColor(advancedStats.averagePowerScore)
-          )}
-        >
-          {advancedStats.averagePowerScore.toFixed(1)}
-        </div>
+        {average === null ? (
+          <div className="text-sm font-medium">{isInReview ? 'Under review' : '—'}</div>
+        ) : (
+          <div className={cn('font-mono text-lg font-semibold', getPowerScoreColor(average))}>
+            {average.toFixed(1)}
+          </div>
+        )}
       </div>
       <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">

@@ -92,7 +92,7 @@ const MATCHES = [
   game(BURNING_HOLES.teamId, BURNING_HOLES.seasonId, false),
   game(ZOO_PALS.teamId, ZOO_PALS.seasonId, true),
   game(TOMATO_SAUCERS.teamId, TOMATO_SAUCERS.seasonId, true),
-];
+].map((row, index) => ({ id: `match-${index}`, ...row }));
 
 const result = <T>(data: T) => Promise.resolve({ data, error: null });
 

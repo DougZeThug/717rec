@@ -536,11 +536,13 @@ describe('a title won through a bracket reset', () => {
     expect(card.finish).toBe('Runner-up');
   });
 
-  // The stored totals are frozen too, so the rows do not add up to them any more.
+  // The stored totals are frozen too, so they are counted again from the results.
   describe('a final corrected after the season record was frozen', () => {
     const frozen = { ...CHAMPION, matchWins: 5, matchLosses: 1 };
     const NOTICE =
       'The season record and the playoff results do not agree yet, so this card names no finish.';
+    const NO_RECORD =
+      'The season record and the results do not agree yet, so this card gives no record.';
     const lostFinal = () => {
       const matches = comeback();
       Object.assign(matches[5], { result: 'L', games: [1, 2] });
@@ -562,18 +564,25 @@ describe('a title won through a bracket reset', () => {
         )
         .join('\n');
 
-    it('withholds the title everywhere, says why, and names no opponent', () => {
+    it('withholds the title everywhere, says why, names no opponent, and counts again', () => {
       const rows = source(
         lostFinal(),
         { ...BRACKET, champions: { us: 'Recreational' }, editions: [recap] },
         frozen
       );
       const card = build(rows);
-      expect(card).toMatchObject({ total: '5–1', parts: null, finish: null, notice: NOTICE });
+      expect(card).toMatchObject({
+        total: '4–2',
+        parts: { regular: '1–0', playoffs: '3–2' },
+        finish: null,
+        notice: NOTICE,
+      });
       expect(deniedSeasonOf(rows)).toBe(rows.season?.id);
       expect(keys(card)).toEqual(['record']);
-      expect(everything(card)).not.toMatch(/\btitle|champ|runner|2nd|Dogs/i);
-      expect(cardMessage(presentCard(card, lead(card)))).toContain(NOTICE);
+      expect(everything(card)).not.toMatch(/\btitle|champ|runner|2nd|5–1/i);
+      const copied = cardMessage(presentCard(card, lead(card)));
+      expect(copied).toContain(NOTICE);
+      expect(copied).not.toMatch(/Dogs/);
       // The old link still opens, and says what it can.
       expect(readMoment(card, { key: 'title', event: null })).toMatchObject({
         option: { key: 'record' },
@@ -585,7 +594,7 @@ describe('a title won through a bracket reset', () => {
       const second = { isRunnerUp: true, playoffRank: 2, matchWins: 4, matchLosses: 2 };
       const rows = source(comeback(), BRACKET, second);
       const card = build(rows);
-      expect(card).toMatchObject({ total: '4–2', finish: null, notice: NOTICE });
+      expect(card).toMatchObject({ total: '5–1', finish: null, notice: NOTICE });
       expect(deniedSeasonOf(rows)).toBe(rows.season?.id);
       expect(keys(card)).toEqual(['record']);
     });
@@ -603,25 +612,43 @@ describe('a title won through a bracket reset', () => {
 
     it('knows two playoff losses deny a title when a row is missing too', () => {
       const card = build(source(lostFinal().slice(1), BRACKET, frozen));
-      expect(card).toMatchObject({ finish: null, notice: NOTICE });
+      expect(card).toMatchObject({
+        total: null,
+        finish: null,
+        notice: NO_RECORD.replace('no record', 'no record and no finish'),
+      });
+      expect(everything(card)).not.toMatch(/5–1/);
     });
 
-    it.each<[string, (matches: CardMatch[]) => unknown]>([
-      ['a missing regular-season row', (matches) => matches.splice(0, 1)],
-      ['a missing last final', (matches) => matches.splice(5, 1)],
-      ['a final stored twice', (matches) => matches.push({ ...matches[5], id: 'copy' })],
+    it.each<[string, string | null, (matches: CardMatch[]) => unknown]>([
+      ['a missing regular-season row', '5–1', (matches) => matches.splice(0, 1)],
+      ['a missing last final', '5–1', (matches) => matches.splice(5, 1)],
+      // More results than the record counts: History holds that record back too.
+      ['a final stored twice', null, (matches) => matches.push({ ...matches[5], id: 'copy' })],
       // One loss stored twice is still one loss.
-      ['a loss stored twice', (matches) => matches.push({ ...matches[2], id: 'copy' })],
-      [
-        'a corrected regular-season match',
-        (matches) => Object.assign(matches[0], { result: 'L', games: [1, 2] }),
-      ],
-    ])('keeps the stored title beside %s', (_why, change) => {
+      ['a loss stored twice', null, (matches) => matches.push({ ...matches[2], id: 'copy' })],
+    ])('keeps the stored title beside %s', (_why, total, change) => {
       const matches = comeback();
       change(matches);
       const card = build(source(matches, BRACKET, frozen));
-      expect(card).toMatchObject({ parts: null, finish: 'Champion', notice: null });
+      const notice = total ? null : NO_RECORD;
+      expect(card).toMatchObject({ total, parts: null, finish: 'Champion', notice });
       expect(keys(card)).toEqual(['title', 'record']);
+      expect(everything(card).includes('5–1')).toBe(total !== null);
+    });
+
+    it('keeps the title and counts the record again after a corrected regular-season match', () => {
+      const matches = comeback();
+      Object.assign(matches[0], { result: 'L', games: [1, 2] });
+      const card = build(source(matches, BRACKET, frozen));
+      expect(card).toMatchObject({
+        total: '4–2',
+        parts: { regular: '0–1', playoffs: '4–1' },
+        finish: 'Champion',
+        notice: null,
+      });
+      expect(lead(card).key).toBe('title');
+      expect(everything(card)).not.toMatch(/5–1/);
     });
   });
 

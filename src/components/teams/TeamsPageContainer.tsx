@@ -11,7 +11,7 @@ import {
 import { SectionError } from '@/components/ui/SectionError';
 import { ToggleButtonGroup, ToggleOption } from '@/components/ui/ToggleButtonGroup';
 import { useTeamsArray } from '@/hooks/teams';
-import { useLastSeasonByTeam } from '@/hooks/teams/useTeamSeasonResults';
+import { useLastSeasonByTeam, useLastSeasonCorrections } from '@/hooks/teams/useTeamSeasonResults';
 import { useIsMobile } from '@/hooks/useMobile';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { DisplayMode, useTeamsPreferences, ViewMode } from '@/hooks/useTeamsPreferences';
@@ -64,19 +64,22 @@ const TeamsPageContainer: React.FC = () => {
   const { teams } = useTeamsArray();
   // A team with no result this season (every team, off-season) shows its last
   // season instead of 0-0. One read for the whole league, only when needed.
-  const needsLastSeason = teams.some((team) => !hasCurrentResults(team));
+  const waiting = useMemo(() => teams.filter((team) => !hasCurrentResults(team)), [teams]);
+  const needsLastSeason = waiting.length > 0;
   // No listed team has a result this season (the off-season): there is no
   // Power Score to sort by, so the cards go A-Z. The saved choice is kept and
   // applies again once the season has results.
-  const noResultsYet = needsLastSeason && !teams.some(hasCurrentResults);
+  const noResultsYet = needsLastSeason && waiting.length === teams.length;
   const effectiveSortMode = noResultsYet ? 'alpha' : sortMode;
   const lastSeasons = useLastSeasonByTeam(needsLastSeason);
+  const corrections = useLastSeasonCorrections(lastSeasons.data, waiting);
   const lastSeasonLookup: LastSeasonLookup = useMemo(
     () => ({
       byTeam: lastSeasons.data,
+      corrections,
       failed: lastSeasons.isError && !lastSeasons.data,
     }),
-    [lastSeasons.data, lastSeasons.isError]
+    [lastSeasons.data, lastSeasons.isError, corrections]
   );
 
   const viewModeOptions: ToggleOption<ViewMode>[] = useMemo(

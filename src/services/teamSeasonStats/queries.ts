@@ -12,10 +12,10 @@ export interface FetchSeasonBreakdownQueryResults {
     division_name: string | null;
     playoff_rank: number | null;
   }[];
-  currentMatchesResult: { data: MatchRecord[] | null; error: unknown | null };
-  archivedMatchesResult: { data: MatchRecord[] | null; error: unknown | null };
+  currentMatchesResult: { data: (MatchRecord & { id: string })[] | null; error: unknown | null };
+  archivedMatchesResult: { data: (MatchRecord & { id: string })[] | null; error: unknown | null };
   playoffMatchesResult: {
-    data: Omit<PlayoffMatchRecord, 'bracketInfo'>[] | null;
+    data: (Omit<PlayoffMatchRecord, 'bracketInfo'> & { id: string })[] | null;
     error: unknown | null;
   };
 }
@@ -48,7 +48,7 @@ export const fetchSeasonBreakdownQueries = async (
         runner_up,
         playoff_rank,
         division_name,
-        seasons!inner(id, name, start_date, is_archived)
+        seasons!inner(id, name, start_date, is_archived, is_active, playoffs_active)
       `
       )
       .eq('team_id', teamId)
@@ -67,6 +67,7 @@ export const fetchSeasonBreakdownQueries = async (
       .from('matches')
       .select(
         `
+        id,
         winner_id,
         loser_id,
         team1_game_wins,
@@ -82,6 +83,7 @@ export const fetchSeasonBreakdownQueries = async (
       .from('matches_archive')
       .select(
         `
+        id,
         winner_id,
         loser_id,
         team1_game_wins,
@@ -97,6 +99,7 @@ export const fetchSeasonBreakdownQueries = async (
       .from('playoff_matches')
       .select(
         `
+        id,
         winner_id,
         loser_id,
         team1_score,

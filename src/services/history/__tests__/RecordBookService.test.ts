@@ -31,6 +31,7 @@ const builderFor = (table: string) => {
       select: chained('select'),
       eq: chained('eq'),
       not: chained('not'),
+      in: chained('in'),
       order: chained('order'),
       range: (...args: unknown[]) => {
         log('range', args);
@@ -45,7 +46,7 @@ vi.mock('@/integrations/supabase/client', () => ({
   supabase: { from: (table: string) => builderFor(table) },
 }));
 
-import { fetchRecordBookSource } from '../RecordBookService';
+import { fetchRecordBookSource, fetchSeasonResults } from '../RecordBookService';
 
 const ok = (data: unknown[]): Result => ({ data, error: null });
 
@@ -326,4 +327,91 @@ describe('fetchRecordBookSource', () => {
 
     await expect(fetchRecordBookSource()).rejects.toBeInstanceOf(DatabaseError);
   });
+});
+
+describe('fetchSeasonResults', () => {
+  beforeEach(() => {
+    calls.clear();
+    pages = {};
+  });
+
+  it('reads the finished results of the asked seasons only, in both match tables', async () => {
+    const match = {
+      season_id: 's1',
+      date: '2026-10-08T23:00:00Z',
+      team1_id: 'a',
+      team2_id: 'b',
+      winner_id: 'a',
+      team1_game_wins: 2,
+      team2_game_wins: 1,
+    };
+    pages = {
+      matches: [
+        ok([{ ...match, id: 'm1', winner_id: 'b', team1_game_wins: 0, team2_game_wins: 2 }]),
+      ],
+      matches_archive: [
+        ok([
+          { ...match, id: 'm1' },
+          { ...match, id: 'm2' },
+        ]),
+      ],
+      playoff_matches: [
+        ok([
+          {
+            id: 'p1',
+            bracket_id: 'br',
+            round: 1,
+            position: 1,
+            match_type: 'finals',
+            team1_id: 'a',
+            team2_id: 'b',
+            winner_id: 'b',
+            team1_score: 1,
+            team2_score: 2,
+            brackets: { id: 'br', season_id: 's1', format: 'Double Elimination' },
+          },
+        ]),
+      ],
+    };
+    const results = await fetchSeasonResults(['s1', 's2']);
+
+    // The match in both tables counts once, as the last correction left it.
+    expect(results.regularMatches).toMatchObject([
+      { id: 'm1', winnerId: 'b', games: [0, 2] },
+      { id: 'm2', winnerId: 'a', games: [2, 1] },
+    ]);
+    expect(results.playoffMatches).toMatchObject([
+      { id: 'p1', bracketId: 'br', winnerId: 'b', games: [1, 2] },
+    ]);
+    expect(results.brackets).toEqual([{ id: 'br', seasonId: 's1', format: 'Double Elimination' }]);
+
+    for (const table of ['matches', 'matches_archive']) {
+      expect(calls.get(table)).toContainEqual(['in', ['season_id', ['s1', 's2']]]);
+      expect(calls.get(table)).toContainEqual(['eq', ['iscompleted', true]]);
+      expect(ordersOf(table)).toEqual(['id']);
+    }
+    expect(calls.get('playoff_matches')).toContainEqual([
+      'in',
+      ['brackets.season_id', ['s1', 's2']],
+    ]);
+    expect(calls.get('playoff_matches')).toContainEqual(['not', ['winner_id', 'is', null]]);
+    for (const table of calls.keys()) expect(selectOf(table)).not.toMatch(/metadata|players|\*/);
+  });
+
+  it('reads nothing for no season', async () => {
+    expect(await fetchSeasonResults([])).toEqual({
+      brackets: [],
+      regularMatches: [],
+      playoffMatches: [],
+    });
+    expect(calls.size).toBe(0);
+  });
+
+  it.each(['matches', 'matches_archive', 'playoff_matches'])(
+    'throws when the read of %s fails: half the results check nothing',
+    async (table) => {
+      pages = { [table]: [{ data: null, error: { message: 'down', code: '500' } }] };
+      await expect(fetchSeasonResults(['s1'])).rejects.toThrow(DatabaseError);
+    }
+  );
 });

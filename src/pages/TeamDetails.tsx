@@ -40,7 +40,7 @@ import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type LiveCheck, useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { useTeamsQuery } from '@/hooks/teams';
-import { useDeniedSeasonOfCard } from '@/hooks/teams/seasonCardCache';
+import { useChecksOfCard } from '@/hooks/teams/seasonCardCache';
 import { useRecordFollowsResults } from '@/hooks/teams/useRecordFollowsResults';
 import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
 import { useEntryState, useIsReturnVisit } from '@/hooks/useEntryState';
@@ -390,6 +390,7 @@ interface TeamFiguresColumnProps {
   matchesError: TeamMatches['matchesError'];
   refetchMatches: TeamMatches['refetchMatches'];
   seasonResults: ReturnType<typeof useTeamSeasonResults>;
+  correctionOf: ReturnType<typeof useChecksOfCard>['correctionOf'];
   currentCards: ReactNode;
   /** Where this team's season card opens. */
   cardPath: string;
@@ -411,6 +412,7 @@ const TeamFiguresColumn = ({
   matchesError,
   refetchMatches,
   seasonResults,
+  correctionOf,
   currentCards,
   cardPath,
   isOnCardPage = false,
@@ -449,6 +451,7 @@ const TeamFiguresColumn = ({
               seasonResults.refetch().catch(() => undefined);
             }}
             fallback={currentCards}
+            correctionOf={correctionOf}
             // Not on a card's own page: when that card could not be shown, neither can this.
             story={
               isOnCardPage
@@ -501,7 +504,7 @@ const TeamDetailsPage = () => {
   const cardSeason = readCardSeason(searchParams.get('card'));
   // A place that the bracket denies is not on the season card, nor in its headline on
   // this page: no section repeats it. Without either, nothing was read and nothing is denied.
-  const deniedSeason = useDeniedSeasonOfCard(teamId, cardSeason ?? 'last');
+  const { deniedSeason, correctionOf } = useChecksOfCard(teamId, cardSeason ?? 'last');
 
   // Back and Forward land where the reader was, not at the section a link named.
   const isReturnVisit = useIsReturnVisit(`team:${teamParam}`);
@@ -705,6 +708,7 @@ const TeamDetailsPage = () => {
       matchesError={matchesLoadError}
       refetchMatches={refetchMatches}
       seasonResults={seasonResults}
+      correctionOf={correctionOf}
       currentCards={currentCards}
       cardPath={cardPath}
       {...card}
