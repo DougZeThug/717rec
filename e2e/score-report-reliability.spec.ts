@@ -70,8 +70,11 @@ const mockServer = async (
   let lose = loseReplies;
   const stored = new Set<string>();
   const messages: string[] = [];
-  /** What the league holds for the match now. A test may change it. */
-  const league = { match: { iscompleted: false } as Record<string, unknown>, readDelayMs: 0 };
+  /** What the league holds for the match now. A test may change it. Null: removed. */
+  const league = {
+    match: { iscompleted: false } as Record<string, unknown> | null,
+    readDelayMs: 0,
+  };
 
   await page.route(/\/auth\/v1\//, (route) => route.fulfill(jsonResponse({ user: null })));
   await page.route(/\/rest\/v1\//, (route) => preflight(route) ?? route.fulfill(jsonResponse([])));
@@ -85,7 +88,7 @@ const mockServer = async (
     if (league.readDelayMs) await new Promise((done) => setTimeout(done, league.readDelayMs));
     const { team1_id, team2_id, date } = PENDING_MATCH;
     await route
-      .fulfill(jsonResponse([{ team1_id, team2_id, date, ...league.match }]))
+      .fulfill(jsonResponse(league.match ? [{ team1_id, team2_id, date, ...league.match }] : []))
       // The form can stop asking while the answer is held.
       .catch(() => undefined);
   });
@@ -334,6 +337,22 @@ test.describe('Score report on a weak signal', () => {
     expect(server.messages).toEqual([]);
     await shot(page, 'w1-score-match-moved');
   });
+
+  // A removed match is a row that is gone; a postponed one has a new date.
+  for (const [what, match] of [
+    ['removed', null],
+    ['moved to a later night', { date: new Date(Date.now() + 864e5).toISOString() }],
+  ] as const) {
+    test(`a match ${what} while the report waited takes no report`, async ({ page }) => {
+      const server = await submitOffline(page);
+      server.league.match = match;
+      await reconnect(page);
+      await expect(dialog(page).getByRole('alert')).toContainText('This match changed');
+      await expect(dialog(page).getByRole('link', { name: 'See the schedule' })).toBeVisible();
+      await expect(page.getByLabel(/Score Report/)).toHaveValue(BEFORE);
+      expect(server.messages).toEqual([]);
+    });
+  }
 
   test.describe('at 200% text on a small phone', () => {
     test.use({ viewport: { width: 320, height: 568 } });
