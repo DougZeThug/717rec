@@ -11,7 +11,9 @@ import React from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 interface QuickLinkProps {
   to: string;
@@ -20,7 +22,7 @@ interface QuickLinkProps {
 }
 
 const QuickLink: React.FC<QuickLinkProps> = ({ to, icon: Icon, label }) => (
-  <Button asChild variant="outline" className="w-full justify-start">
+  <Button asChild variant="outline" className={cn(growingButton, 'w-full flex-wrap justify-start')}>
     <Link to={to}>
       <Icon className="size-4 mr-2" aria-hidden="true" />
       {label}
@@ -102,7 +104,8 @@ export const HelpQuickLinks: React.FC = () => {
         <CardTitle className="text-lg">Quick Navigation</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {/* Two in a row on a phone, and one when large text needs the width. */}
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7rem),1fr))] sm:grid-cols-3 gap-3">
           <QuickLink to="/teams" icon={Users} label="Teams" />
           <QuickLink to="/schedule" icon={Calendar} label="Schedule" />
           <QuickLink to="/stats" icon={BarChart3} label="Standings" />

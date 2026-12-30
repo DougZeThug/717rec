@@ -30,17 +30,19 @@ export const RoundLog: React.FC<RoundLogProps> = ({
   const newestFirst = [...rounds].sort((a, b) => b.round_number - a.round_number);
 
   return (
-    <ul className="divide-y rounded-lg border bg-card" aria-label="Round history">
+    <ul className="@container divide-y rounded-lg border bg-card" aria-label="Round history">
       {newestFirst.map((round) => {
-        // The team name gives way, not the points: a long name used to push
-        // the row past the list edge and hide "+N". The space between stays real
-        // text, so the row still reads "Name +3".
+        // The name wraps and the points keep their place: a long name used to push the
+        // row past the list edge and hide "+N", and a cut name can be either team. The
+        // space between stays real text, so the row still reads "Name +3".
         const netLabel =
           round.winner_team === null ? (
             'Wash'
           ) : (
             <>
-              <span className="truncate">{round.winner_team === 1 ? team1Name : team2Name}</span>{' '}
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {round.winner_team === 1 ? team1Name : team2Name}
+              </span>{' '}
               <span className="shrink-0">+{round.net_points}</span>
             </>
           );
@@ -50,18 +52,24 @@ export const RoundLog: React.FC<RoundLogProps> = ({
         const bags2 = bagSummary(round.team2_bags_in, round.team2_bags_on);
 
         return (
-          <li key={round.id} className="flex items-center gap-3 px-3 py-2 text-sm">
+          <li
+            key={round.id}
+            className="flex items-center gap-x-3 gap-y-1 px-3 py-2 text-sm @max-[24rem]:flex-wrap"
+          >
             <span className="w-8 shrink-0 text-xs text-muted-foreground">
               R{round.round_number}
             </span>
             <span className="shrink-0 font-semibold tabular-nums">
               {round.team1_score}–{round.team2_score}
             </span>
-            <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+            {/* On a phone the throwers and the bags have their own line, so they are whole. */}
+            <span className="min-w-0 flex-1 text-xs text-muted-foreground [overflow-wrap:anywhere] @max-[24rem]:order-last @max-[24rem]:basis-full @max-[24rem]:empty:hidden">
               {[thrower1, thrower2].filter(Boolean).join(' vs ')}
               {bags1 || bags2 ? ` · ${[bags1, bags2].filter(Boolean).join(' / ')}` : ''}
             </span>
-            <span className="flex min-w-0 max-w-[50%] gap-1 text-xs font-medium">{netLabel}</span>
+            <span className="flex min-w-0 max-w-[50%] gap-1 text-xs font-medium @max-[24rem]:max-w-none @max-[24rem]:flex-1 @max-[24rem]:justify-end @max-[15rem]:basis-full @max-[15rem]:justify-start">
+              {netLabel}
+            </span>
           </li>
         );
       })}

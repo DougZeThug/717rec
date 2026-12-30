@@ -93,6 +93,22 @@ test('Sign in: the buttons and the password link show all their words', async ({
   await atEachSize(page, (about) => nothingIsCut(page.getByRole('main'), about));
 });
 
+test('Help and Contact: the quick links and the chosen topic show all their words', async ({
+  page,
+}) => {
+  await start(page);
+  await page.goto('/help');
+  const links = page.getByRole('main').getByRole('link', { name: 'Compare' }).locator('xpath=..');
+  await expect(links).toBeVisible();
+  await atEachSize(page, async (about) => {
+    for (const link of await links.getByRole('link').all()) await nothingIsCut(link, about);
+  });
+  await page.goto('/contact');
+  const topic = page.getByRole('combobox', { name: 'What is this about?' });
+  await expect(topic).toHaveText('General question');
+  await atEachSize(page, (about) => nothingIsCut(topic, about));
+});
+
 test('Home, a visitor: the stamp stands clear of the crest', async ({ page }) => {
   await start(page);
   await mockLeague(page);
@@ -272,6 +288,31 @@ test.describe('live scoring', () => {
       );
       expect((await boxOf(save(page))).bottom, about).toBeLessThanOrEqual((await boxOf(bar)).top);
       expect((await boxOf(result)).top, about).toBeGreaterThanOrEqual(0);
+    });
+  });
+
+  test('the scores and the round history name both teams whole', async ({ page }) => {
+    const league = await openMatch(page, { teamNames: [SOULS, NAMES] });
+    await tap(page, SOULS, 0);
+    await tap(page, NAMES, 9);
+    await save(page).click();
+    await expect.poll(() => league.rounds.length).toBe(1);
+    const history = page.getByRole('list', { name: 'Round history' });
+    await expect(history).toContainText(`${NAMES} +9`);
+    const games = page.getByTestId('game-wins').locator('xpath=../..');
+    const score = page.getByRole('group', { name: /^Game 1 score/ });
+    const throwers = page.getByText(`${SOULS} throwing`).locator('xpath=../..');
+    await atEachSize(page, async (about) => {
+      for (const part of [games, throwers, history]) await nothingIsCut(part, about);
+      for (const name of [SOULS, NAMES]) {
+        const label = score.getByText(name, { exact: true });
+        await nothingIsCut(label, about);
+        // Words stay whole: no line of one or two letters in a narrow column.
+        const lines = await label.evaluate(
+          (element) => element.clientHeight / parseFloat(getComputedStyle(element).lineHeight)
+        );
+        expect(lines, `${about}, ${name}`).toBeLessThanOrEqual(4);
+      }
     });
   });
 

@@ -296,11 +296,12 @@ scorer who fails twice quickly sees both messages; see
 **URL state.** Nothing about a round is in the URL.
 
 **On a phone.** This is the screen the phone-first design exists for. The team name
-above each score grid is whole and wraps (since 2026-12-30). A long team
-name ends in "…" inside the scoreboard and in each round history row, where the
-"+N" always stays on screen (the name gives way, never the points). At 320 and
-390 pixels both names under the big totals used to run past the screen edges
-and long-name rows ran past the list. The thrower headings are 12 pixels. The
+above each score grid is whole and wraps (since 2026-12-30). So are the names in the header,
+under the big totals, over the throwers and in each round history row, where the "+N" always
+stays on screen (before, they ended in "…", and two teams that start with the same words read
+the same). On a phone the throwers and the bags of a round stand on the line under it. With large text the two teams stand one under the other in the header, the
+scoreboard and the thrower bar. A player's name on a thrower button still ends in "…" when it
+is too long. The thrower headings are 12 pixels. The
 selected score button is blue-600 or red-600 with white text, about 5.3:1 and
 4.8:1 in every theme (it was 3.8:1).
 
