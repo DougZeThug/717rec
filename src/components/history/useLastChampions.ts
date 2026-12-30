@@ -1,10 +1,5 @@
 import { useHistoricalSeasons } from '@/hooks/useSeasons';
-import {
-  divisionLabel,
-  isFinishedSeason,
-  pickChampions,
-  underReviewLabel,
-} from '@/utils/history/champions';
+import { isFinishedSeason, pickChampions, titleUnderReview } from '@/utils/history/champions';
 import { leagueTodayKey } from '@/utils/leagueNight';
 
 import { useSeasonData } from './useSeasonData';
@@ -52,10 +47,10 @@ export const useLastChampions = () => {
     seasonId: last?.id,
     seasonName: last?.name ?? '',
     champions: isReady ? pickChampions(now.rows ?? [], before.rows ?? []) : [],
-    /** "Competitive result under review", for each title that the results deny. */
+    /** One line for each title that the results deny. */
     underReview: (now.rows ?? [])
       .filter((row) => row.isUnderReview)
-      .map((row) => underReviewLabel(divisionLabel(row.divisionName))),
+      .map((row) => titleUnderReview(row.teamId, row.divisionName)),
     isLoading: seasons.isLoading || now.isLoading || before.isLoading,
   };
 };

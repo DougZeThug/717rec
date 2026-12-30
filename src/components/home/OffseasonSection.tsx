@@ -53,8 +53,8 @@ const OffseasonChampions: React.FC = () => {
             <ChampionCell key={champion.teamId} champion={champion} />
           ))}
         </ul>
-        {underReview.map((label) => (
-          <p key={label} className="mt-3 text-sm">
+        {underReview.map(({ teamId, label }) => (
+          <p key={teamId} className="mt-3 text-sm">
             {label}
           </p>
         ))}

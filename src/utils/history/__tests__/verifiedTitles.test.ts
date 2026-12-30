@@ -189,7 +189,9 @@ describe('the headlines, with the last title denied', () => {
     ]);
     expect(champions?.champions.map(({ teamName }) => teamName)).toEqual(['Mill Foxes']);
     expect(champions?.headline).toBe('Fall 2026 champions');
-    expect(champions?.underReview).toEqual(['Competitive result under review']);
+    expect(champions?.underReview).toEqual([
+      { teamId: 'hawks', label: 'Competitive result under review' },
+    ]);
     expect(JSON.stringify(champions)).not.toContain('Harbor Hawks');
   });
 

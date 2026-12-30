@@ -92,8 +92,8 @@ const ChampionsStory: React.FC<{
           </p>
         </li>
       ))}
-      {story.underReview.map((label) => (
-        <li key={label} className={cn('border-t py-4 first:border-t-0 md:px-6', ROWS, INNER_RULE)}>
+      {story.underReview.map(({ teamId, label }) => (
+        <li key={teamId} className={cn('border-t py-4 first:border-t-0 md:px-6', ROWS, INNER_RULE)}>
           <p className="text-sm md:text-lg">{label}</p>
         </li>
       ))}

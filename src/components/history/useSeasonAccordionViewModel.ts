@@ -1,7 +1,7 @@
 import React from 'react';
 
 import type { PlayoffRecord } from '@/utils/career/playoffPlace';
-import { divisionLabel, underReviewLabel } from '@/utils/history/champions';
+import { titleUnderReview } from '@/utils/history/champions';
 import { formatSeasonDates } from '@/utils/history/seasonDates';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
 
@@ -98,7 +98,7 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
     seasonData?.filter((team) => team.champion && !team.denied_place_record) || [];
   const titlesUnderReview = (seasonData ?? [])
     .filter((team) => team.champion && team.denied_place_record)
-    .map((team) => underReviewLabel(divisionLabel(team.division_name)));
+    .map((team) => titleUnderReview(team.team_id, team.division_name));
 
   const teamCount = visibleTeams.length;
   const totalMatches =

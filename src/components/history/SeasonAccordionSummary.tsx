@@ -6,6 +6,7 @@ import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { PaperStamp } from '@/components/ui/PaperStamp';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { TitleUnderReview } from '@/utils/history/champions';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
 import { confirmLeavingClick } from '@/utils/unsavedChanges';
 
@@ -18,7 +19,7 @@ interface ChampionsSummaryCardProps {
   seasonName: string;
   championTeams: SeasonData[];
   /** "Competitive result under review", for a title that the results deny. */
-  titlesUnderReview: string[];
+  titlesUnderReview: TitleUnderReview[];
 }
 
 /**
@@ -97,8 +98,8 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
         <p className="text-xs italic text-muted-foreground">No champion</p>
       )
     )}
-    {titlesUnderReview.map((label) => (
-      <p key={label} className="mt-2 text-xs text-muted-foreground">
+    {titlesUnderReview.map(({ teamId, label }) => (
+      <p key={teamId} className="mt-2 text-xs text-muted-foreground">
         {label}
       </p>
     ))}
@@ -204,7 +205,7 @@ interface SeasonAccordionSummaryProps {
   isLoading: boolean;
   seasonData?: SeasonData[];
   championTeams: SeasonData[];
-  titlesUnderReview?: string[];
+  titlesUnderReview?: TitleUnderReview[];
   highlights: Highlights | null;
 }
 

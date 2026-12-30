@@ -16,7 +16,8 @@ import {
   pickChampions,
   type SeasonChampion,
   type SeasonTeamRow,
-  underReviewLabel,
+  type TitleUnderReview,
+  titleUnderReview,
 } from './champions';
 import {
   buildRecordBook,
@@ -55,8 +56,8 @@ interface ChampionsStory {
   seasonId: string;
   headline: string;
   champions: (SeasonChampion<SeasonTeamRow & TeamRef & { record: string }> & { note: string })[];
-  /** "Competitive result under review", one for each title the results deny. */
-  underReview: string[];
+  /** One line for each title the results deny. */
+  underReview: TitleUnderReview[];
 }
 
 interface TitleRaceStory {
@@ -149,7 +150,7 @@ const tellChampions = ({ seasons, teams, last, previous }: Shelf): ChampionsStor
     record: recordOf(row),
   }));
   const picked = pickChampions(rows, previous?.rows ?? []);
-  const underReview = last.doubted.map((row) => underReviewLabel(divisionLabel(row.divisionName)));
+  const underReview = last.doubted.map((row) => titleUnderReview(row.teamId, row.divisionName));
   if (picked.length + underReview.length === 0) return null;
   const champions = picked.map((champion) => {
     const titles = seasons.filter((season) =>

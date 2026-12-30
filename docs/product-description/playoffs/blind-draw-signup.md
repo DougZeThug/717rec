@@ -87,8 +87,10 @@ The card orders its blocks by the event's phase:
 "Max & Sam take Week 3." The event's name stands above it. The date stands under it until the league closes the event. Under
 "Past winners" every week is a plain list, newest first. One name alone reads "Week 3 goes
 to Sam." The card keeps the event's name as its title before and during the draw, and when
-the newest saved week does not prove a winner: no names yet, no week number, or two pairs in
-first place. The names print as the league typed them and link to nobody, because a first
+the newest saved week does not prove a winner: no names yet, or two pairs in first place.
+"Newest" is the highest week number. A week saved without a number counts as the oldest, so
+the title is then the winner of the newest numbered week, also when the league added the other
+one later. When no week has a number, the title stays the event's name. The names print as the league typed them and link to nobody, because a first
 name does not say who a player is. Two long names print smaller. The league does not store
 a date for each week, so the card says "Last draw was on …" and not that Week 3 was that day.
 

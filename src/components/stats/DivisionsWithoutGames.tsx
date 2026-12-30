@@ -142,8 +142,8 @@ const LastChampions: React.FC = () => {
           </li>
         ))}
       </ul>
-      {underReview.map((label) => (
-        <p key={label} className="border-t border-border py-2 text-sm">
+      {underReview.map(({ teamId, label }) => (
+        <p key={teamId} className="border-t border-border py-2 text-sm">
           {label}
         </p>
       ))}
