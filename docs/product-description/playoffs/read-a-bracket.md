@@ -68,7 +68,9 @@ first and the champion stood under it). From the top:
 6. "Match by match": the champion's matches, as in [One team's path](#one-teams-path).
 7. The drawing, then the final standings.
 
-**The page names a champion only when the bracket proves it.** The last final that was
+**The page names a champion only when the bracket proves it.** There is one exception: an
+old draw without any result for its final still names its stored champion (see
+[Edge cases](#edge-cases)). In every other draw the last final that was
 needed must have a stored winner, and that team must be the bracket's stored champion:
 
 - A second grand final counts only when the team from the losers bracket won the first.
@@ -77,8 +79,8 @@ needed must have a stored winner, and that team must be the bracket's stored cha
 - A team that lost twice (once in single elimination) won no title.
 - A champion whose team was removed keeps the name that the bracket stored.
 
-If this does not hold, the page names no champion. One line says "The result is under
-review." The drawing and the list of teams stay, and so do the final standings, as they
+When one of these draws does not pass, the page names no champion. One line says "The
+result is under review." The drawing and the list of teams stay, and so do the final standings, as they
 are stored.
 This happens, for example, when an admin corrects the final and the standings are not
 calculated again.

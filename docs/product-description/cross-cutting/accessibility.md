@@ -187,7 +187,7 @@ When the root text size grows (checked at 200% on 320 and 390 pixel phones):
   figure's value goes under its label. A last-season record, shown alone on its
   line, keeps its value beside its label.
 
-- **Nothing a person must read or press is cut (2026-12-30).** Checked at 150% and
+- **The words in this list are never cut (2026-12-30).** Checked at 150% and
   200% on 320 and 390 pixel phones:
   - The buttons of the Join, sign-in, password, contact and score forms wrap their
     words and grow.
@@ -198,19 +198,21 @@ When the root text size grows (checked at 200% on 320 and 390 pixel phones):
   - On the Schedule, **Change date** goes under the label. The date stays on one line
     between its arrows, so it grows less than the other text (to about 160%).
   - In live scoring the winner and the points are whole before Save Round
-    ([enter a round](../live-scoring/enter-a-round.md#while-editing)).
+    ([enter a round](../live-scoring/enter-a-round.md#while-editing)). Team names in the
+    scoreboard, the match header, the "throwing" labels and the round history take as
+    many lines as they need.
+  - The quick links on Help and the chosen topic on the Contact form show all their words.
 
-At normal text size these rules change nothing, with one exception: on a 320 pixel
-phone a long team name above a score grid takes two lines instead of ending in "…".
+At normal text size these rules change nothing, with two exceptions. On a 320 pixel
+phone a long team name above a score grid takes two lines instead of ending in "…". In
+live scoring a long team name takes a second line in the four places named above.
 
 **Known gaps** at large text:
 
 - The signed-in user menu (the pop-up under the profile button) is wider than a 390
   pixel phone at double text size.
-- Team names still end in "…" in the live scoreboard, the "throwing" labels, the
-  match header and the round history, also at normal text size.
-- A long name on a Top Teams card, the chosen topic on the Contact form and the quick
-  links on Help are cut or run into each other.
+- A long player's name on a thrower button ends in "…", also at normal text size.
+- A long team name on a Top Teams card is cut after two lines.
 
 > _Technical note:_ these are container queries measured in rem (the nav and
 > the Standings header), `min()` caps on the tab label and the page title, a

@@ -94,7 +94,9 @@ read on the pages that show them.
 
 **After a corrected result (2026-12-30)** the career table, its cards and its CSV follow the
 [team page's rule](../teams/team-details.md): a figure counts the new result or reads "Under
-review". The teams whose figure is under review stand last and have no number. A team that one
+review". The teams whose figure is under review have no number, and they stand last. Only
+in the order by titles they do not stand last: they keep the place that their stored count
+gives them, still with no number. A team that one
 of them can be ahead of or behind shows "–" in place of its number, and nobody moves up into a
 place that is not sure. The all-teams chart draws no point for a score under review and names
 it under the chart. One line over the table says why. The stored numbers show first; the league's results come after them, from
