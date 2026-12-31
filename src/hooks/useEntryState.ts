@@ -1,5 +1,5 @@
 import { type Dispatch, type SetStateAction, useEffect, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigationType } from 'react-router';
 
 /**
  * What a page was showing, kept for each entry in the browser history. In
@@ -23,6 +23,13 @@ export const useEntryState = <T>(name: string, initial: T): [T, Dispatch<SetStat
   const [value, setValue] = useState<T>(() =>
     entryMemory.has(slot) ? (entryMemory.get(slot) as T) : initial
   );
+  // Back and Forward between two entries of a page that stays open: each has its own view.
+  const [shownSlot, setShownSlot] = useState(slot);
+  const isBackOrForward = useNavigationType() === 'POP';
+  if (slot !== shownSlot) {
+    setShownSlot(slot);
+    if (isBackOrForward && entryMemory.has(slot)) setValue(entryMemory.get(slot) as T);
+  }
   // Written for the entry the page is on now: a link to a section of the same
   // page, or a tidied address, gives the page a new entry while it stays open.
   useEffect(() => {
