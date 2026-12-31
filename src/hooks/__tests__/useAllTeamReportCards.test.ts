@@ -60,14 +60,14 @@ const match = (
   team2_game_wins: team2Games,
 });
 
-describe('useAllTeamReportCards', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUseTeamRankings.mockReturnValue({ rankings: [], isLoading: false });
-    mockUseRankingsData.mockReturnValue({ latestMatches: [], matchesLoading: false });
-    mockUseCareerRankings.mockReturnValue({ data: [], isLoading: false });
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockUseTeamRankings.mockReturnValue({ rankings: [], isLoading: false });
+  mockUseRankingsData.mockReturnValue({ latestMatches: [], matchesLoading: false });
+  mockUseCareerRankings.mockReturnValue({ data: [], isLoading: false });
+});
 
+describe('useAllTeamReportCards', () => {
   it('returns an empty leaderboard with no rankings', () => {
     const { result } = renderHook(() => useAllTeamReportCards('season'));
     expect(result.current.leaderboard).toEqual([]);

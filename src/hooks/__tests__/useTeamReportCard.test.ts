@@ -80,14 +80,14 @@ const careerTeam = (overrides: Record<string, unknown>) => ({
   ...overrides,
 });
 
-describe('useTeamReportCard', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUseTeamRankings.mockReturnValue({ rankings: [], isLoading: false });
-    mockUseRankingsData.mockReturnValue({ latestMatches: [], matchesLoading: false });
-    mockUseCareerRankings.mockReturnValue({ data: [], isLoading: false });
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockUseTeamRankings.mockReturnValue({ rankings: [], isLoading: false });
+  mockUseRankingsData.mockReturnValue({ latestMatches: [], matchesLoading: false });
+  mockUseCareerRankings.mockReturnValue({ data: [], isLoading: false });
+});
 
+describe('useTeamReportCard', () => {
   it('returns null grades when teamId is undefined', () => {
     const { result } = renderHook(() => useTeamReportCard(undefined, 'season'));
     expect(result.current.grades).toBeNull();
