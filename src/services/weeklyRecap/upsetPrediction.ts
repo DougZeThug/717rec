@@ -2,6 +2,8 @@ import { computeAllTeamsTotals } from '@/services/career/computeAllTeamsTotals';
 import { fetchDivisionWeights } from '@/services/divisionWeightsCache';
 import { fetchBatchHeadToHead, type HeadToHeadData } from '@/services/TeamCareerStatsService';
 import type { Team } from '@/types';
+import { isPredictionInReview } from '@/utils/career/careerReview';
+import type { TeamTotals } from '@/utils/career/types';
 import type { HeadToHeadStats, TeamStats } from '@/utils/predictions';
 
 /**
@@ -47,6 +49,17 @@ export const toHeadToHeadStats = (data: HeadToHeadData | undefined): HeadToHeadS
       }
     : null;
 
+/** The career figures the model reads: none while one of them is under review. */
+const careerStats = (career: TeamTotals | undefined) => {
+  const known = isPredictionInReview(career?.in_review) ? undefined : career;
+  const matches = known ? known.career_match_wins + known.career_match_losses : 0;
+  return {
+    career_power_score: known?.career_power_score ?? null,
+    career_sos: known?.career_sos ?? null,
+    career_win_percentage: known && matches > 0 ? known.career_match_wins / matches : null,
+  };
+};
+
 export async function fetchUpsetPredictionInputs(
   teamRows: PredictionTeamRow[],
   pairs: Array<{ team1: string; team2: string }>
@@ -75,17 +88,11 @@ export async function fetchUpsetPredictionInputs(
   const teamStats = new Map<string, TeamStats>();
 
   for (const row of teamRows) {
-    const career = careerTotals.get(row.team_id);
-    const careerMatches = career ? career.career_match_wins + career.career_match_losses : 0;
-
     teamStats.set(row.team_id, {
       power_score: row.power_score,
       sos: row.sos,
       division_id: row.division_id,
-      career_power_score: career?.career_power_score ?? null,
-      career_sos: career?.career_sos ?? null,
-      career_win_percentage:
-        career && careerMatches > 0 ? career.career_match_wins / careerMatches : null,
+      ...careerStats(careerTotals.get(row.team_id)),
     });
   }
 

@@ -17,7 +17,7 @@ vi.mock('@/hooks/useAllTeamReportCards', () => ({
 const entry = (
   teamId: string,
   teamName: string,
-  gpa: number,
+  gpa: number | null,
   overallGrade: LeaderboardEntry['overallGrade'] = 'A'
 ): LeaderboardEntry => ({ teamId, teamName, logoUrl: null, gpa, overallGrade });
 
@@ -117,5 +117,19 @@ describe('ReportCardLeaderboard', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Career' }));
 
     expect(mockUseAllTeamReportCards).toHaveBeenCalledWith('career');
+  });
+
+  it('gives no places while one GPA is under review', async () => {
+    mockUseAllTeamReportCards.mockReturnValue(
+      state({ leaderboard: [entry('t1', 'Alpha', 3.5), entry('t2', 'Beta', null, null)] })
+    );
+    await openLeaderboard();
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('No places now');
+    expect(dialog).toHaveTextContent('3.50');
+    expect(screen.getByText('Under review')).toBeInTheDocument();
+    // The two places, and the grade that is not known.
+    expect(screen.getAllByText('–')).toHaveLength(3);
   });
 });

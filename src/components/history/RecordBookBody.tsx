@@ -6,6 +6,7 @@ import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { useRecordBook } from '@/hooks/history/useRecordBook';
 import { cn } from '@/lib/utils';
+import { rangeText } from '@/utils/career/careerReview';
 import { formatDatelineDay } from '@/utils/dateline';
 import type {
   CareerWinsHolder,
@@ -199,11 +200,22 @@ const EmptyRecord: React.FC<{
 const holderKey = (holder: { teamId: string; seasonId?: string }): string =>
   `${holder.teamId}|${holder.seasonId ?? ''}`;
 
-const TitlesRecord: React.FC<{ record: LeagueRecord<TitlesHolder> | null }> = ({ record }) => {
+/** In the place of a holder that nobody can name now. */
+const IN_REVIEW = 'Under review. A result changed after its season closed.';
+
+const TitlesRecord: React.FC<{
+  record: LeagueRecord<TitlesHolder> | null;
+  isInReview: boolean;
+}> = ({ record, isInReview }) => {
   const title = 'Most championships';
-  if (!record) return <EmptyRecord place="lead" title={title} text="No champion recorded yet." />;
+  if (!record) {
+    const text = isInReview ? IN_REVIEW : 'No champion recorded yet.';
+    return <EmptyRecord place="lead" title={title} text={text} />;
+  }
+  const { value: low, mostValue: high } = record;
+  const value = high ? `${rangeText({ low, high })} titles` : count(low, 'title', 'titles');
   return (
-    <RecordEntry place="lead" title={title} value={count(record.value, 'title', 'titles')}>
+    <RecordEntry place="lead" title={title} value={value}>
       {record.holders.map((holder) => (
         <Holder
           key={holderKey(holder)}
@@ -222,10 +234,11 @@ const TitlesRecord: React.FC<{ record: LeagueRecord<TitlesHolder> | null }> = ({
 
 const CareerWinsRecord: React.FC<{
   record: LeagueRecord<CareerWinsHolder> | null;
+  isInReview: boolean;
   loading: boolean;
   failed: boolean;
   onRetry: () => void;
-}> = ({ record, loading, failed, onRetry }) => {
+}> = ({ record, isInReview, loading, failed, onRetry }) => {
   const title = 'Most career match wins';
   if (loading) return <EmptyRecord place="first" title={title} text="Loading career wins..." />;
   if (failed) {
@@ -237,7 +250,10 @@ const CareerWinsRecord: React.FC<{
       </EmptyRecord>
     );
   }
-  if (!record) return <EmptyRecord place="first" title={title} text="No match won yet." />;
+  if (!record) {
+    const text = isInReview ? IN_REVIEW : 'No match won yet.';
+    return <EmptyRecord place="first" title={title} text={text} />;
+  }
   return (
     <RecordEntry place="first" title={title} value={count(record.value, 'win', 'wins')}>
       {record.holders.map((holder) => (
@@ -342,9 +358,7 @@ const PowerScoreRecord: React.FC<{
 }> = ({ record, isInReview }) => {
   const title = 'Highest season Power Score';
   if (!record) {
-    const text = isInReview
-      ? 'Under review. A result changed after its season closed.'
-      : 'No completed season yet.';
+    const text = isInReview ? IN_REVIEW : 'No completed season yet.';
     return <EmptyRecord place="column" title={title} text={text} />;
   }
   return (
@@ -476,9 +490,10 @@ const RecordBookBody: React.FC = () => {
     <>
       {coverage && <p className="px-3 pt-3 md:px-6 text-xs text-muted-foreground">{coverage}</p>}
       <ol className="lg:grid lg:grid-cols-3">
-        <TitlesRecord record={book.titles} />
+        <TitlesRecord record={book.titles} isInReview={book.isTitlesInReview} />
         <CareerWinsRecord
           record={book.careerWins}
+          isInReview={book.isCareerWinsInReview}
           loading={careerLoading}
           failed={careerError}
           onRetry={refetch}

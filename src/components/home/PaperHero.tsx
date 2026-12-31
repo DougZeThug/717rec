@@ -81,8 +81,9 @@ export const PaperMobileHero: React.FC = () => (
       items={['Cornhole league', 'Marion Court', 'Lancaster, PA']}
       srText={VISITOR_CREDITS}
     />
-    <div className="px-4 pt-[18px]">
-      <div className="relative inline-block">
+    {/* The stamp goes under the crest where large text leaves no room beside it. */}
+    <div className="flex flex-wrap items-start gap-x-4 gap-y-6 pt-[18px] pr-[18px] pb-1.5 pl-4">
+      <div className="relative">
         <CropMarks />
         <img
           src={LOGO_SRC}
@@ -97,11 +98,12 @@ export const PaperMobileHero: React.FC = () => (
           className="block h-24 w-24"
         />
       </div>
+      {/* Below 357px the strip above has two lines. The stamp keeps its height on the page. */}
+      <Stamp
+        lines={STAMP_LINES}
+        className="mt-[4.5px] ml-auto border-4 px-2.5 pt-1.5 pb-1 text-2xl max-[356px]:-mt-2"
+      />
     </div>
-    <Stamp
-      lines={STAMP_LINES}
-      className="absolute top-[52px] right-[18px] z-2 border-4 px-2.5 pt-1.5 pb-1 text-2xl"
-    />
     {/* Only one real <h1> per page: the desktop hero owns it. This copy keeps
         level-1 heading semantics for screen readers. */}
     <div
@@ -192,9 +194,10 @@ export interface MastheadTeam {
 const MASTHEAD_CELL = 'max-[360px]:min-h-[41px]';
 
 /**
- * The team's logo and name, one link to its page. The name takes at most two
- * lines, and its box is two lines tall in every state (a one-line name, the
- * placeholder), so the band does not change height when the name arrives.
+ * The team's logo and name, one link to its page. The name's box is two lines
+ * tall in every state (a one-line name, the placeholder), so the band does not
+ * change height when the name arrives. A name that needs more gets more, and one
+ * whose longest word does not fit beside the logo goes under it.
  * With no team (the placeholder) the same boxes are drawn empty, with no link.
  * The phone copy keeps level-1 heading semantics.
  */
@@ -214,18 +217,18 @@ const MastheadTitle: React.FC<{ team: MastheadTeam | null; phone?: boolean }> = 
       </span>
       {/* min(): two lines of a long name must fit beside the logo on a 320px phone. */}
       <span
-        className="paper-display paper-misregister flex min-h-[1.8em] min-w-0 items-center"
+        className="paper-display paper-misregister flex min-h-[1.8em] min-w-0 grow basis-[min-content] items-center"
         style={{ fontSize: phone ? 'min(32px, 9vw)' : '56px', lineHeight: 0.9 }}
       >
         {team && (
-          <span className="line-clamp-2 decoration-2 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">
+          <span className="min-w-0 decoration-2 underline-offset-4 wrap-break-word group-hover:underline">
             {team.name}
           </span>
         )}
       </span>
     </>
   );
-  const rowClassName = cn('flex items-center', phone ? 'gap-4' : 'gap-7');
+  const rowClassName = cn('flex flex-wrap items-center', phone ? 'gap-4' : 'gap-7');
   const padding = phone ? 'px-4 pt-3.5 pb-4 short:pt-2 short:pb-2.5' : 'px-6 pt-[22px] pb-[26px]';
 
   if (!team) return <div className={cn(rowClassName, padding)}>{content}</div>;

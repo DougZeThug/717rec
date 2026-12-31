@@ -89,6 +89,12 @@ const paperLooks: Partial<Record<ButtonVariant, string>> = {
   outline: paperOutline,
 };
 
+/**
+ * For the button of a form or a question: at large text its words wrap inside it and it grows,
+ * 44 px tall at least. The `vw` limit changes nothing at normal text on 320 px or more.
+ */
+export const growingButton = 'h-auto min-h-[44px] px-[min(1rem,5vw)] whitespace-normal';
+
 interface ButtonClassOptions extends VariantProps<typeof buttonVariants> {
   className?: string;
 }

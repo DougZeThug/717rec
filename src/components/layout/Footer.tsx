@@ -26,14 +26,21 @@ const FooterLogo = () => (
   </div>
 );
 
+/** Two lines, with no dot and no icon, where they do not fit on one (large text, a small phone). */
 const FooterContact = () => (
   <div className="text-center md:text-left w-full md:w-auto" style={{ minHeight: '24px' }}>
-    <p className="text-sm flex items-center justify-center md:justify-start gap-2 font-inter transition-colors duration-300 text-muted-foreground">
-      <Mail size={16} className="text-muted-foreground" />
+    <p className="text-sm flex items-center justify-center md:justify-start gap-2 font-inter transition-colors duration-300 text-muted-foreground @max-[18.5rem]:flex-col @max-[18.5rem]:gap-0">
+      <Mail size={16} className="text-muted-foreground @max-[18.5rem]:hidden" />
       <a href="mailto:admin@717rec.com" className={footerLinkClasses}>
-        admin@717rec.com
+        <span>
+          admin@
+          <wbr />
+          717rec.com
+        </span>
       </a>
-      <span aria-hidden="true">·</span>
+      <span aria-hidden="true" className="@max-[18.5rem]:hidden">
+        ·
+      </span>
       <Link to="/contact" onClick={confirmLeavingClick} className={footerLinkClasses}>
         Contact us
       </Link>
@@ -56,7 +63,7 @@ const Footer = () => {
       // height clipped the taller links on a narrow phone.
       style={{ minHeight: '142px', contain: 'layout style' }}
     >
-      <div className="max-w-7xl mx-auto px-4" style={{ minHeight: '110px' }}>
+      <div className="@container max-w-7xl mx-auto px-4" style={{ minHeight: '110px' }}>
         <div
           className="flex flex-col md:flex-row items-center justify-between gap-4"
           style={{ minHeight: '56px' }}

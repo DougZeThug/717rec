@@ -237,7 +237,9 @@ that is the season card, in its own lazy chunk. It then went to 1465 kB (2026-12
 the points of design audit 1945: about 9 kB across score entry, the season card, Playoffs,
 Insights and History. No new package. It then went to 1475 kB (2026-12-30) for the points of
 design audit 1952: about 7 kB across Search, Schedule, Compare, the Teams page, the team page
-and the season card. No new package.
+and the season card. No new package. It then went to 1485 kB (2026-12-30) for the points of
+design audit 1953: about 8 kB, most of it the check of career figures and the finished
+Playoffs page. No new package.
 
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
 

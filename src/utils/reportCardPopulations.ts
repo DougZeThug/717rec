@@ -1,5 +1,6 @@
 import type { Ranking } from '@/types';
-import type { CareerRanking } from '@/types/career';
+import type { CareerFigure, CareerRanking } from '@/types/career';
+import { hasCertainPlace, rangeOf } from '@/utils/career/careerReview';
 import {
   EMPTY_LEAGUE_MATCH_STATS,
   type LeagueTeamMatchStats,
@@ -151,12 +152,23 @@ export const collectSeasonPopulations = (
 };
 
 /**
+ * A career figure to grade, or null while nobody can say how many teams it is ahead of:
+ * it is under review itself, or another team's can be on either side of it.
+ */
+export const gradedCareerFigure = (
+  team: CareerRanking,
+  careerRankings: readonly CareerRanking[],
+  figure: CareerFigure
+): number | null => (hasCertainPlace(team, careerRankings, figure) ? team[figure] : null);
+
+/**
  * Career populations, straight off the career ranking rows. Career sweep and
  * clutch figures are already counted per team by `useCareerRankings`, so there
  * is no match list to consult here.
  *
  * Only teams that have played a career match are in them — see
- * `isCareerGradeable`.
+ * `isCareerGradeable`. A figure under review counts with the least it can be, as in
+ * `useLeaguePercentiles`: left out, it would lift every team that is behind it.
  */
 export const collectCareerPopulations = (
   careerRankings: readonly CareerRanking[]
@@ -166,11 +178,14 @@ export const collectCareerPopulations = (
   for (const team of careerRankings) {
     if (!isCareerGradeable(team)) continue;
 
-    populations.powerScores.push(team.careerPowerScore);
-    populations.winPcts.push(team.careerWinPercentage);
-    populations.sos.push(team.careerSos);
-    populations.gameWinPcts.push(team.careerGameWinPercentage);
-    populations.sweepRates.push(team.careerSweepRate);
+    const add = (population: number[], figure: CareerFigure) => {
+      population.push(rangeOf(team, figure).low);
+    };
+    add(populations.powerScores, 'careerPowerScore');
+    add(populations.winPcts, 'careerWinPercentage');
+    add(populations.sos, 'careerSos');
+    add(populations.gameWinPcts, 'careerGameWinPercentage');
+    add(populations.sweepRates, 'careerSweepRate');
 
     if (team.careerClutchGame3s > 0) {
       populations.clutchRates.push(team.careerClutchWinPct);

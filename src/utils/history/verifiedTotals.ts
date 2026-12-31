@@ -24,6 +24,9 @@ export interface CheckedTotals {
   /** The team won at least and at most this many. Both are `record.wins` when it is known. */
   fewestWins: number;
   mostWins: number;
+  /** The same for its losses. */
+  fewestLosses: number;
+  mostLosses: number;
   /**
    * Corrections of this team that its wins do not show: as many turned to a win as to a
    * loss, or the same winner with other games (2–1 to 2–0). They still move its Power Score.
@@ -69,8 +72,8 @@ export const GAMES_TO_WIN = 2;
 const isLevelMatch = (match: RecordRegularMatch | RecordPlayoffMatch): boolean =>
   match.winnerId === null && 'isLevel' in match && match.isLevel === true;
 
-/** Each team's wins, losses and ties in each season, from the results. Each match counts once. */
-const countResults = (source: SeasonResults) => {
+/** Every match with a result, once, with the season it counts in. */
+const countedMatches = (source: SeasonResults) => {
   const bracketSeason = new Map(source.brackets.map(({ id, seasonId }) => [id, seasonId]));
   const matches = new Map(
     [
@@ -81,11 +84,19 @@ const countResults = (source: SeasonResults) => {
       })),
     ].map((match) => [match.id, match])
   );
-  const counts = new Map<string, Count>();
-  for (const match of matches.values()) {
-    const { seasonId } = match;
+  return [...matches.values()].flatMap((match) => {
     const isTie = isLevelMatch(match);
-    if (!seasonId || (!isTie && !isDecided(match))) continue;
+    const { seasonId } = match;
+    return seasonId && (isTie || isDecided(match)) ? [{ ...match, seasonId, isTie }] : [];
+  });
+};
+type CountedMatch = ReturnType<typeof countedMatches>[number];
+
+/** Each team's wins, losses and ties in each season, from the results. */
+const countResults = (matches: readonly CountedMatch[]) => {
+  const counts = new Map<string, Count>();
+  for (const match of matches) {
+    const { seasonId, isTie } = match;
     for (const [side, teamId] of [match.team1Id, match.team2Id].entries()) {
       if (!teamId) continue;
       const key = keyOf({ teamId, seasonId });
@@ -125,6 +136,8 @@ const asStored = ({ matchWins, matchLosses }: StoredTotals): TeamCheck => ({
   isStale: false,
   fewestWins: matchWins,
   mostWins: matchWins,
+  fewestLosses: matchLosses,
+  mostLosses: matchLosses,
   gamesMoved: 0,
 });
 
@@ -142,18 +155,27 @@ const counted = (row: StoredTotals, count: Count): TeamCheck => {
     isStale: true,
     fewestWins: wins,
     mostWins: wins,
+    fewestLosses: losses,
+    mostLosses: losses,
     gamesMoved: Math.max(0, moved - Math.abs(wins - row.matchWins) * GAMES_TO_WIN),
   };
 };
 
-const unknown = (fewestWins: number, mostWins: number): TeamCheck => ({
+/** @param wins the fewest and the most wins that the record can have, and the same for `losses` */
+const unknown = (wins: [number, number], losses: [number, number]): TeamCheck => ({
   record: null,
   games: null,
   isStale: true,
-  fewestWins,
-  mostWins,
+  fewestWins: wins[0],
+  mostWins: wins[1],
+  fewestLosses: losses[0],
+  mostLosses: losses[1],
   gamesMoved: 0,
 });
+const between = (one: number, two: number): [number, number] => [
+  Math.min(one, two),
+  Math.max(one, two),
+];
 
 /** By how many wins the results can differ from the record. */
 const winsMoved = ({ matchWins }: StoredTotals, { fewestWins, mostWins }: TeamCheck): number =>
@@ -172,16 +194,72 @@ export const decideTotals = (row: StoredTotals, count: Count = NO_RESULTS): Team
   const missing = matchWins + matchLosses - wins - losses;
   // A tie has games too, and a record can leave them out.
   if (missing === 0) return counted(row, ties > 0 ? { ...count, gaps: ties } : count);
-  if (missing < 0) return unknown(Math.min(wins, matchWins), Math.max(wins, matchWins));
+  if (missing < 0) return unknown(between(wins, matchWins), between(losses, matchLosses));
   return missing > ties && wins <= matchWins && losses <= matchLosses
     ? asStored(row)
-    : unknown(wins, wins + missing);
+    : unknown([wins, wins + missing], [losses, losses + missing]);
 };
 
 /** The same decision for many teams at once, by season record. */
 export const decideFrom = (results: SeasonResults) => {
-  const counts = countResults(results);
+  const counts = countResults(countedMatches(results));
   return (row: TeamSeason & StoredTotals): TeamCheck => decideTotals(row, counts.get(keyOf(row)));
+};
+
+interface CheckedRow {
+  row: RecordSeasonStat;
+  check: TeamCheck;
+}
+
+/**
+ * The rows of one season, where one team's correction reaches a team whose results are
+ * not all stored. Each win that a team loses is another team's gain. While the records
+ * that changed do not add up to zero, the rest went to such a team: its own results
+ * prove nothing, but its record can be off by the matches that it has with them.
+ */
+const spreadToGaps = (
+  season: readonly CheckedRow[],
+  counts: ReadonlyMap<string, Count>,
+  matches: readonly CountedMatch[]
+): readonly CheckedRow[] => {
+  const low = season.reduce((sum, { row, check }) => sum + check.fewestWins - row.matchWins, 0);
+  const high = season.reduce((sum, { row, check }) => sum + check.mostWins - row.matchWins, 0);
+  if (low <= 0 && high >= 0) return season;
+
+  const isGain = high < 0;
+  // By how many wins each team went the way of the change.
+  const moved = new Map(
+    season
+      .map(({ row, check }): [string, number] => [
+        keyOf(row),
+        isGain ? row.matchWins - check.fewestWins : check.mostWins - row.matchWins,
+      ])
+      .filter(([, by]) => by > 0)
+  );
+  return season.map(({ row, check }) => {
+    const { matchWins, matchLosses } = row;
+    const { wins, losses } = counts.get(keyOf(row)) ?? NO_RESULTS;
+    if (check.isStale || wins + losses >= matchWins + matchLosses) return { row, check };
+    // The matches with a changed team that went the way the change did. Not more than that
+    // team changed. The sum of the season says less: changes the other way hide in it.
+    const met = new Map<string, number>();
+    for (const { seasonId, team1Id, team2Id, winnerId, isTie } of matches) {
+      if (isTie || seasonId !== row.seasonId || !team1Id || !team2Id) continue;
+      if (team1Id !== row.teamId && team2Id !== row.teamId) continue;
+      const key = keyOf({ teamId: team1Id === row.teamId ? team2Id : team1Id, seasonId });
+      if ((winnerId === row.teamId) !== isGain || !moved.has(key)) continue;
+      met.set(key, (met.get(key) ?? 0) + 1);
+    }
+    const changed = [...met].reduce((sum, [key, n]) => sum + Math.min(n, moved.get(key) ?? 0), 0);
+    const most = Math.min(changed, isGain ? matchLosses : matchWins);
+    if (most === 0) return { row, check };
+    return {
+      row,
+      check: isGain
+        ? unknown([matchWins, matchWins + most], [matchLosses - most, matchLosses])
+        : unknown([matchWins - most, matchWins], [matchLosses, matchLosses + most]),
+    };
+  });
 };
 
 /**
@@ -191,24 +269,40 @@ export const decideFrom = (results: SeasonResults) => {
  * @param doubted titles that a newer read of the results denies: this source is older
  */
 export const checkTotals = (source: RecordBookSource, doubted: readonly TeamSeason[] = []) => {
-  const decide = decideFrom(source);
+  const matches = countedMatches(source);
+  const counts = countResults(matches);
   const old = findOldResults(source, doubted);
   const denied = new Set(doubted.map(keyOf));
   const checkTeam = (row: RecordSeasonStat): TeamCheck => {
-    const { matchWins } = row;
+    const { matchWins, matchLosses } = row;
     const key = keyOf(row);
-    return old.has(key)
-      ? unknown(Math.max(0, matchWins - 1), matchWins + (denied.has(key) ? 0 : 1))
-      : decide(row);
+    if (!old.has(key)) return decideTotals(row, counts.get(key));
+    // The team that lost the title can only have one win less.
+    const more = denied.has(key) ? 0 : 1;
+    return unknown(
+      [Math.max(0, matchWins - 1), matchWins + more],
+      [Math.max(0, matchLosses - more), matchLosses + 1]
+    );
   };
 
-  const movedInSeason = new Map<string, number>();
+  const seasons = new Map<string, CheckedRow[]>();
   for (const row of source.seasonStats) {
-    const before = movedInSeason.get(row.seasonId) ?? 0;
-    movedInSeason.set(row.seasonId, before + winsMoved(row, checkTeam(row)));
+    const season = seasons.get(row.seasonId) ?? [];
+    seasons.set(row.seasonId, season);
+    season.push({ row, check: checkTeam(row) });
+  }
+  const checks = new Map<string, TeamCheck>();
+  const movedInSeason = new Map<string, number>();
+  for (const [seasonId, season] of seasons) {
+    const rows = spreadToGaps(season, counts, matches);
+    for (const { row, check } of rows) checks.set(keyOf(row), check);
+    movedInSeason.set(
+      seasonId,
+      rows.reduce((sum, { row, check }) => sum + winsMoved(row, check), 0)
+    );
   }
   return (row: RecordSeasonStat): CheckedTotals => {
-    const check = checkTeam(row);
+    const check = checks.get(keyOf(row)) ?? checkTeam(row);
     const { gamesMoved, ...totals } = check;
     // Every corrected match moves an opponent's wins too. What this team's own wins do
     // not explain can be pairs that cancel out.

@@ -40,7 +40,7 @@ vi.mock('recharts', async () => {
 const category = (label: string, grade: GradeCategory['grade'], percentile: number | null) =>
   ({ label, grade, percentile, description: `${label} description` }) as GradeCategory;
 
-const grades = (gpa: number): TeamGrades => ({
+const grades = (gpa: number | null): TeamGrades => ({
   overall: category('Overall', 'A', 90),
   offense: category('Offense', 'B', 75),
   clutch: category('Clutch', 'C', 55),
@@ -191,5 +191,14 @@ describe('TeamReportCard', () => {
 
     expect(screen.getByRole('heading', { name: /report card/i })).toBeInTheDocument();
     expect(screen.getByText('A')).toBeInTheDocument();
+  });
+
+  it('says under review for a held grade and for the GPA that would count it', () => {
+    const held = { ...category('Overall', null, null), isInReview: true };
+    mockUseTeamReportCard.mockReturnValue(state({ grades: { ...grades(null), overall: held } }));
+    render(<TeamReportCard teamId="t1" standalone />);
+
+    expect(screen.getAllByText('Under review')).toHaveLength(2);
+    expect(screen.queryByText('Not enough data yet')).not.toBeInTheDocument();
   });
 });

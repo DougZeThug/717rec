@@ -8,7 +8,7 @@ import { fetchTeamSeasonResults } from '@/services/teamSeasonStats/fetchTeamSeas
 import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
 
 import LastSeasonCards from '../LastSeasonCards';
-import { DeniedSeasonContext } from '../seasonCard/deniedSeason';
+import { DeniedSeasonsContext } from '../seasonCard/deniedSeason';
 
 vi.mock('@/services/teamSeasonStats/fetchTeamSeasonResults', () => ({
   fetchTeamSeasonResults: vi.fn(),
@@ -117,7 +117,7 @@ describe('LastSeasonCards', () => {
 
   it('does not call a team champion when the bracket says another team won', () => {
     render(
-      <DeniedSeasonContext.Provider value="s-fall">
+      <DeniedSeasonsContext.Provider value={new Set(['s-fall'])}>
         <LastSeasonCards
           seasons={[season({ isChampion: true, playoffRank: 1 })]}
           isLoading={false}
@@ -125,7 +125,7 @@ describe('LastSeasonCards', () => {
           onRetry={vi.fn()}
           fallback={null}
         />
-      </DeniedSeasonContext.Provider>
+      </DeniedSeasonsContext.Provider>
     );
 
     expect(screen.getByText('Last season · Fall 2026 · Place under review')).toBeInTheDocument();

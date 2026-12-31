@@ -81,6 +81,8 @@ const BOOK: RecordBook = {
       },
     ],
   },
+  isTitlesInReview: false,
+  isCareerWinsInReview: false,
   isPowerScoreInReview: false,
   coverage: {
     seasonCount: 10,
@@ -509,5 +511,39 @@ describe('RecordBookSection', () => {
     expect(screen.getByText('No match won yet.')).toBeInTheDocument();
     expect(screen.getByText('No match results yet.')).toBeInTheDocument();
     expect(screen.getByText('No completed season yet.')).toBeInTheDocument();
+  });
+
+  it('names no team for career wins while one that can have the most is under review', async () => {
+    mockUseRecordBook.mockReturnValue(
+      state({ book: { ...BOOK, careerWins: null, isCareerWinsInReview: true } })
+    );
+    renderSection();
+    await openBook();
+
+    const item = recordItem('Most career match wins');
+    expect(item).toHaveTextContent('Under review');
+    expect(item).not.toHaveTextContent('Alpha');
+  });
+
+  it.each([
+    [4, '3 or 4 titles'],
+    [5, '3 to 5 titles'],
+  ])('says how many titles the leader can have (up to %i)', async (mostValue, text) => {
+    const titles = { ...BOOK.titles, value: 3, mostValue };
+    mockUseRecordBook.mockReturnValue(state({ book: { ...BOOK, titles } }));
+    renderSection();
+    await openBook();
+
+    expect(recordItem('Most championships')).toHaveTextContent(text);
+  });
+
+  it('names no champion while a title in doubt could make another team lead', async () => {
+    mockUseRecordBook.mockReturnValue(
+      state({ book: { ...BOOK, titles: null, isTitlesInReview: true } })
+    );
+    renderSection();
+    await openBook();
+
+    expect(recordItem('Most championships')).toHaveTextContent('Under review');
   });
 });

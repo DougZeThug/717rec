@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
+import { cn } from '@/lib/utils';
 import { getBagBreakdown, isAmbiguousScore } from '@/utils/liveScoring/bagBreakdown';
 import {
   clearRoundDraft,
@@ -264,7 +266,8 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
 
       <Button
         type="button"
-        className="min-h-[48px] w-full text-base"
+        // scroll-mb: its focus outline stops above the tab bar too.
+        className={cn(growingButton, 'min-h-[48px] w-full scroll-mb-2 text-base')}
         onClick={handleSubmit}
         disabled={!ready || isSubmitting || disabled}
       >

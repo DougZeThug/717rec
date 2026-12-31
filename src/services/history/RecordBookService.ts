@@ -109,7 +109,7 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
           supabase
             .from('team_season_stats')
             .select(
-              'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
+              'team_id, season_id, champion, runner_up, playoff_rank, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
             )
             .order('season_id', { ascending: true })
             .order('team_id', { ascending: true })
@@ -185,6 +185,8 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       teamId: row.team_id,
       seasonId: row.season_id,
       champion: row.champion === true,
+      runnerUp: row.runner_up === true,
+      playoffRank: row.playoff_rank,
       powerScore: row.power_score,
       matchWins: row.match_wins,
       matchLosses: row.match_losses,

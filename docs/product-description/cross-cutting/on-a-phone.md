@@ -56,7 +56,7 @@ shows its word from 380 pixels up (below that, only its icon).
 | Below 768                                                                                                                                                                                                                                                                                                                                      | From 768 up                                                                                                         |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | A fixed tab bar at the bottom of the screen, four tabs: Standings, Schedule, Teams, Playoffs                                                                                                                                                                                                                                                   | No bottom bar, and nothing replaces it — the top bar is the only navigation                                         |
-| No search                                                                                                                                                                                                                                                                                                                                      | A search icon in the top bar, and **Cmd/Ctrl+K** opens a command palette that jumps to a page or to any listed team |
+| No Search in the top bar. The Teams page has its own "Find a team" field                                                                                                                                                                                                                                                                       | A search icon in the top bar, and **Cmd/Ctrl+K** opens a command palette that jumps to a page or to any listed team |
 | Pages get five extra lines of bottom padding, plus the phone's own safe area, so the tab bar clears the content                                                                                                                                                                                                                                | Ordinary page padding                                                                                               |
 | Toasts fill the width at the top of the screen, below the notch                                                                                                                                                                                                                                                                                | Toasts are at most 420 pixels wide, bottom right                                                                    |
 | The teams list defaults to grouped by division                                                                                                                                                                                                                                                                                                 | The teams list defaults to one list                                                                                 |
@@ -177,8 +177,7 @@ step. Its six documents start at
   too (41 from 768 pixels wide; it was 33 on a phone). So is the tap area of a
   team name on a history phone card or table row, which is a link, and on the
   Champions panel (its rows are 14 pixels apart, so the areas do not overlap).
-  The team name on a Teams card, "Forgot password?", the "Sign up" and "Sign in"
-  links under the sign-in form, and the Performance Charts and Career Power
+  The team name on a Teams card, "Forgot password?", and the Performance Charts and Career Power
   Score Trends headers on Standings have a 44-pixel tap area too, with no change
   to how they look.
 - A few controls are still under 44 pixels, on purpose: the day cells of a
@@ -198,8 +197,7 @@ step. Its six documents start at
   Their Compact / Detailed switch is 44 pixels tall too (it was 40).
   The public pages were scanned control by control at 390 and 320 pixels, with
   fake data, after the admin console. Left as they are: the standings badge
-  buttons (32 pixels, side by side), the team links in the standings (36), and the "Sign in" and "Sign up" links inside the sentence under
-  the login form (39).
+  buttons (32 pixels, side by side), and the team links in the standings (36).
 - Other controls are whatever size the component library gives, which is
   smaller — but no row is now under **24 pixels**, the accessibility floor. The rows raised to it are the home page's
   weekly-recap team links, the teams page's Sort/View/Style row, a team page's
@@ -499,8 +497,8 @@ much of its traffic is phones. Nothing more precise is stored. See
 - **A large phone in landscape is a desktop** as far as the app is concerned, so
   the bottom tab bar vanishes at an angle rather than at a device.
 - **The command palette's keyboard shortcut is unreachable on a phone**, which is
-  harmless, but so is the Search button — there is no search anywhere below 768
-  pixels.
+  harmless, but so is the Search button. Below 768 pixels a team is found by name on the
+  [Teams page](../teams/browse-teams.md#the-simple-case) (2026-12-30); there is no search for pages.
 - **Seven dialogs become bottom drawers** on a phone (listed in the table
   above; Edit round in Live Corrections since 2026-11-10, Edit Team since
   2026-11-11). Every other dialog is a centred box with a 16-pixel gap each side,

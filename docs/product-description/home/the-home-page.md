@@ -30,8 +30,12 @@ and without it.
 A player on an approved team gets a compact **member masthead** instead, in the
 same dark blue. A thin strip names the season and "Marion Court", then the
 player's **own team** is the title: its square logo (or its initials when it has
-none) beside its name in large letters, at most two lines. The whole title is
-one link to that team's page (`/teams/<team name>`); a screen reader hears
+none) beside its name in large letters. The name is never cut. It has room for two
+lines and takes more when it needs them. When its longest word does not fit beside the
+logo, the whole name goes under the logo. At normal text size only a very long word does
+that, on a narrow phone. The whole title is
+one link to that team's page. The address has the name in small letters, with hyphens for
+the spaces and no other signs (`/teams/burning-holes-taking-souls`). A screen reader hears
 "<team name>, your team". The league's name stays in the top bar. There is no
 tagline, no stamp and no Join bar. From 768 pixels wide a bar of two links
 follows: **View standings** and **See schedule**. **Changed 2026-12-20:** the

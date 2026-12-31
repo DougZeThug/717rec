@@ -68,6 +68,21 @@ describe('useEntryState and useIsReturnVisit', () => {
     expect(search()).toHaveValue('jager');
   });
 
+  it('gives each entry its own view while the page stays open', async () => {
+    const { go, back, forward } = open();
+    await userEvent.type(search(), 'jager');
+    // The same page again, without its search in the address: nothing is mounted anew.
+    await go('/list?tab=1');
+    expect(search()).toHaveValue('jager');
+    await userEvent.clear(search());
+    await userEvent.type(search(), 'pin');
+
+    await back();
+    expect(search()).toHaveValue('jager');
+    await forward();
+    expect(search()).toHaveValue('pin');
+  });
+
   it('keeps the view when the page tidies its own address', async () => {
     const { go, replace, back } = open();
     await userEvent.type(search(), 'jager');

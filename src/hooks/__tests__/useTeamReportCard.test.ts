@@ -80,14 +80,14 @@ const careerTeam = (overrides: Record<string, unknown>) => ({
   ...overrides,
 });
 
-describe('useTeamReportCard', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUseTeamRankings.mockReturnValue({ rankings: [], isLoading: false });
-    mockUseRankingsData.mockReturnValue({ latestMatches: [], matchesLoading: false });
-    mockUseCareerRankings.mockReturnValue({ data: [], isLoading: false });
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  mockUseTeamRankings.mockReturnValue({ rankings: [], isLoading: false });
+  mockUseRankingsData.mockReturnValue({ latestMatches: [], matchesLoading: false });
+  mockUseCareerRankings.mockReturnValue({ data: [], isLoading: false });
+});
 
+describe('useTeamReportCard', () => {
   it('returns null grades when teamId is undefined', () => {
     const { result } = renderHook(() => useTeamReportCard(undefined, 'season'));
     expect(result.current.grades).toBeNull();
@@ -547,5 +547,37 @@ describe('useTeamReportCard', () => {
       const { result } = renderHook(() => useTeamReportCard('team-1', 'career'));
       expect(result.current.isLoading).toBe(true);
     });
+  });
+});
+
+describe('useTeamReportCard while a corrected result leaves a career figure open', () => {
+  const held = careerTeam({ inReview: { careerPowerScore: { low: 40, high: 50 } } });
+  const other = careerTeam({ teamId: 'team-2', careerPowerScore: 60 });
+  const cardOf = (teamId: string) => {
+    mockUseCareerRankings.mockReturnValue({ data: [held, other], isLoading: false });
+    const { result } = renderHook(() => useTeamReportCard(teamId, 'career'));
+    return required(result.current.grades);
+  };
+
+  it('grades no such figure, and gives no GPA that would count it', () => {
+    const grades = cardOf('team-1');
+    expect(grades.overall).toMatchObject({ grade: null, isInReview: true });
+    expect(grades.consistency.grade).not.toBeNull();
+    expect(grades.consistency.isInReview).toBeUndefined();
+    expect(grades.gpa).toBeNull();
+  });
+
+  it('gives no grade to a team that can be ahead of it or behind it', () => {
+    const near = careerTeam({ teamId: 'team-3', careerPowerScore: 45 });
+    mockUseCareerRankings.mockReturnValue({ data: [held, other, near], isLoading: false });
+    const { result } = renderHook(() => useTeamReportCard('team-3', 'career'));
+    expect(result.current.grades?.overall).toMatchObject({ grade: null, isInReview: true });
+    expect(result.current.grades?.gpa).toBeNull();
+  });
+
+  it('still grades the other teams', () => {
+    const grades = cardOf('team-2');
+    expect(grades.overall.grade).not.toBeNull();
+    expect(grades.gpa).toEqual(expect.any(Number));
   });
 });

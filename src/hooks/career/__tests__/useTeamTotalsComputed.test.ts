@@ -42,6 +42,12 @@ vi.mock('@/utils/logger', () => ({
   errorLog: vi.fn(),
 }));
 
+// The league's career read: tested in useCareerRankings and careerCheck.
+const league = vi.hoisted(() => ({ rows: undefined as object[] | undefined }));
+vi.mock('@/hooks/useCareerRankings', () => ({
+  useCareerRankings: () => ({ data: league.rows }),
+}));
+
 import { calculateCareerPowerScore } from '@/services/career/calculateCareerPowerScore';
 import { fetchCareerData } from '@/services/career/CareerService';
 
@@ -77,6 +83,7 @@ const mockCareerData = {
 describe('useTeamTotalsComputed', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    league.rows = undefined;
   });
 
   it('does not fetch when teamId is empty string', () => {
@@ -172,5 +179,57 @@ describe('useTeamTotalsComputed', () => {
 
     await waitFor(() => expect(result.current.totals?.career_match_wins).toBe(10));
     expect(fetchCareerData).toHaveBeenCalledTimes(2);
+  });
+
+  describe('after a corrected result', () => {
+    const sure = { low: 0, high: 0 };
+    const check = (wins: number, records = { fall: '10 5 0 0 1 0 1' }) => ({
+      wins: { low: wins, high: wins },
+      losses: { low: -wins, high: -wins },
+      gameWins: sure,
+      gameLosses: sure,
+      titles: sure,
+      runnerUps: sure,
+      seasonScores: sure,
+      bonus: sure,
+      isRecordKnown: true,
+      areGamesKnown: true,
+      isScoreKnown: true,
+      doubtfulMatches: 0,
+      deniedSeasons: new Set<string>(),
+      records,
+    });
+    const winsShown = async (own: object | undefined, rows?: object[]) => {
+      league.rows = rows;
+      vi.mocked(fetchCareerData).mockResolvedValue({
+        ...mockCareerData,
+        seasonStats: [
+          { ...mockCareerData.seasonStats[0], season_id: 'fall', match_wins: 10, match_losses: 5 },
+        ],
+        check: own,
+      } as never);
+      const { result } = renderHook(() => useTeamTotalsComputed('team-1'), {
+        wrapper: createWrapper(),
+      });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      return result.current.totals?.career_match_wins;
+    };
+
+    it('takes the answer of the team itself, until the league has one', async () => {
+      expect(await winsShown(undefined)).toBe(10);
+      expect(await winsShown(check(-1))).toBe(9);
+      expect(await winsShown(check(-1), [{ teamId: 'team-1' }])).toBe(9);
+      expect(await winsShown(check(-1), [{ teamId: 'team-1', check: check(-2) }])).toBe(8);
+      expect(await winsShown(undefined, [{ teamId: 'team-1', check: check(-2) }])).toBe(8);
+    });
+
+    it('leaves the answer of the league out when it is about older records', async () => {
+      // Other wins, then the same wins with another place.
+      for (const fall of ['11 4 0 0 1 0 1', '10 5 0 0 1 0 2']) {
+        const old = { teamId: 'team-1', check: check(-2, { fall }) };
+        expect(await winsShown(undefined, [old])).toBe(10);
+        expect(await winsShown(check(-1), [old])).toBe(9);
+      }
+    });
   });
 });

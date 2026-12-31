@@ -296,7 +296,8 @@ describe('BracketsViewerComponent', () => {
 
       resizeTo(region, 900, 390);
 
-      expect(screen.getByText(/swipe to see later rounds/i)).toBeInTheDocument();
+      const hint = screen.getByText(/swipe to see later rounds/i);
+      expect(hint.compareDocumentPosition(region)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('says nothing when the whole bracket fits', () => {
@@ -313,9 +314,16 @@ describe('BracketsViewerComponent', () => {
       const region = screen.getByRole('region', { name: /Playoff Bracket: Championship/i });
       resizeTo(region, 900, 390);
 
+      const hint = screen.getByText(/swipe to see later rounds/i);
+      expect(hint).not.toHaveClass('invisible');
+
       fireEvent.scroll(region);
 
-      expect(screen.queryByText(/swipe to see later rounds/i)).not.toBeInTheDocument();
+      // Out of sight with its words, so its lines stay and the drawing does not jump
+      // under the finger.
+      expect(hint).toHaveClass('invisible');
+      expect(region.previousElementSibling).toBe(hint);
+      expect(hint).toHaveTextContent(/swipe/i);
     });
 
     // Without a pointer, the arrow keys are the only way to reach the final.

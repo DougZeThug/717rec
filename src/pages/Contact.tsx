@@ -26,16 +26,6 @@ const SEO = (
   />
 );
 
-const PageHeading = (
-  <div className="mb-8">
-    <PageHeader
-      title="Contact the league"
-      description="A timeslot, a score, joining the league, or anything else — it all starts here."
-      className="mb-0"
-    />
-  </div>
-);
-
 function ContactPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const { toast } = useToast();
@@ -53,7 +43,7 @@ function ContactPage() {
           <MessageSentCard onSendAnother={() => setIsSuccess(false)} />
         ) : (
           <>
-            {PageHeading}
+            <PageHeader className="mb-8" title="Contact the league" />
             <ContactFormCard onSent={handleSent} />
           </>
         )}

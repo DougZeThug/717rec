@@ -133,14 +133,14 @@ const renderPrediction = (overrides: Partial<HookParams> = {}) =>
     { wrapper: createWrapper() }
   );
 
-describe('useMatchPrediction', () => {
-  beforeEach(() => {
-    mockFetchDivisionWeights.mockResolvedValue(divisionWeights);
-    mockUseCareerRankings.mockReturnValue({ data: [career1, career2], isLoading: false });
-    mockPredictMatch.mockReturnValue(prediction);
-    mockIsUpset.mockReturnValue(false);
-  });
+beforeEach(() => {
+  mockFetchDivisionWeights.mockResolvedValue(divisionWeights);
+  mockUseCareerRankings.mockReturnValue({ data: [career1, career2], isLoading: false });
+  mockPredictMatch.mockReturnValue(prediction);
+  mockIsUpset.mockReturnValue(false);
+});
 
+describe('useMatchPrediction', () => {
   describe('while data is missing', () => {
     it("reports loading with no prediction until the division weights arrive (today's behaviour)", async () => {
       // Hold the weights back until the test lets them go.
@@ -329,5 +329,27 @@ describe('useMatchPrediction', () => {
         expect(result.current.isUpsetResult).toBe(false);
       }
     );
+  });
+});
+
+describe('useMatchPrediction while a corrected result leaves a career figure open', () => {
+  // One missing figure alone would become a guess of the model: "50%" in the explanation.
+  it.each([
+    ['Power Score', { careerPowerScore: { low: 0.6, high: 0.71 } }],
+    ['record', { careerWinPercentage: { low: 0.5, high: 0.7 }, careerSos: { low: 0, high: 1 } }],
+  ])('uses no career figure of that team (its %s)', async (_figure, inReview) => {
+    mockUseCareerRankings.mockReturnValue({
+      data: [{ ...career1, inReview }, career2],
+      isLoading: false,
+    });
+    renderPrediction();
+    await waitFor(() => expect(mockPredictMatch).toHaveBeenCalled());
+    const [one, two] = mockPredictMatch.mock.lastCall ?? [];
+    expect(one).toMatchObject({
+      career_power_score: null,
+      career_sos: null,
+      career_win_percentage: null,
+    });
+    expect(two).toMatchObject({ career_power_score: 0.44 });
   });
 });

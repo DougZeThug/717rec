@@ -29,6 +29,10 @@ beforeAll(() => {
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 
+/** The rows in the order given, each with its number. */
+const placed = (rankings: CareerRanking[]) =>
+  rankings.map((row, index) => ({ ranking: row, place: index + 1 }));
+
 const ranking = (overrides: Partial<CareerRanking>): CareerRanking => ({
   teamId: 'team-1',
   teamName: 'Rail Riders',
@@ -75,7 +79,7 @@ const renderView = (props: Partial<React.ComponentProps<typeof CareerRankingsMob
   const view = render(
     <MemoryRouter>
       <CareerRankingsMobileView
-        rankings={rankings}
+        rows={placed(rankings)}
         sortOptions={sortOptions}
         onSortChange={onSortChange}
         {...props}
@@ -215,7 +219,7 @@ describe('CareerRankingsMobileView', () => {
 
     it('shows a dash for a team with no playoff match', () => {
       renderView({
-        rankings: [ranking({ careerPlayoffWins: 0, careerPlayoffLosses: 0 })],
+        rows: placed([ranking({ careerPlayoffWins: 0, careerPlayoffLosses: 0 })]),
         sortOptions: { field: 'careerPlayoffWins', direction: 'desc' },
       });
 
@@ -232,7 +236,7 @@ describe('CareerRankingsMobileView', () => {
   it('prints a navy runner-up seal for a team that never won', () => {
     localStorage.setItem('careerRankingsDetailedView', 'true');
     const { container } = renderView({
-      rankings: [ranking({ teamId: 'team-3', teamName: 'Corn Stars', runnerUps: 3 })],
+      rows: placed([ranking({ teamId: 'team-3', teamName: 'Corn Stars', runnerUps: 3 })]),
     });
 
     expect(screen.getByText('3 runner-up finishes')).toBeInTheDocument();
@@ -244,9 +248,9 @@ describe('CareerRankingsMobileView', () => {
   it('prints title and runner-up seals with counts on the detailed card', () => {
     localStorage.setItem('careerRankingsDetailedView', 'true');
     renderView({
-      rankings: [
+      rows: placed([
         ranking({ teamId: 'team-4', teamName: 'Sack Lunch', championships: 2, runnerUps: 1 }),
-      ],
+      ]),
     });
 
     expect(screen.getByText('2 titles')).toBeInTheDocument();
@@ -257,7 +261,7 @@ describe('CareerRankingsMobileView', () => {
   it('prints one title seal with a count on the compact card', () => {
     localStorage.setItem('careerRankingsDetailedView', 'false');
     renderView({
-      rankings: [ranking({ teamId: 'team-5', teamName: 'Bag Daddies', championships: 3 })],
+      rows: placed([ranking({ teamId: 'team-5', teamName: 'Bag Daddies', championships: 3 })]),
     });
 
     expect(screen.getByText('3 titles')).toBeInTheDocument();
@@ -282,7 +286,7 @@ describe('CareerRankingsMobileView', () => {
       <MemoryRouter>
         <div onClick={onOuterClick}>
           <CareerRankingsMobileView
-            rankings={rankings}
+            rows={placed(rankings)}
             sortOptions={sortOptions}
             onSortChange={vi.fn()}
           />
@@ -296,7 +300,7 @@ describe('CareerRankingsMobileView', () => {
   });
 
   it('renders an empty list without error when there are no rankings', () => {
-    renderView({ rankings: [] });
+    renderView({ rows: placed([]) });
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
@@ -311,7 +315,7 @@ describe('CareerRankingsMobileView', () => {
 
     for (const [pct, expectedClass] of bands) {
       const { unmount } = renderView({
-        rankings: [ranking({ teamId: 'solo', careerGameWinPercentage: pct })],
+        rows: placed([ranking({ teamId: 'solo', careerGameWinPercentage: pct })]),
       });
 
       const tile = screen.getByText('Game %').parentElement as HTMLElement;
@@ -372,10 +376,58 @@ describe('CareerRankingsMobileView', () => {
       const many = Array.from({ length: 10 }, (_, i) =>
         ranking({ teamId: `t${i}`, teamName: `Team ${i}` })
       );
-      const { container } = renderView({ rankings: many });
+      const { container } = renderView({ rows: placed(many) });
 
       const loading = [...container.querySelectorAll('img')].map((img) => img.dataset.loading);
       expect(loading).toEqual([...Array(8).fill('eager'), 'lazy', 'lazy']);
+    });
+  });
+
+  describe('while a corrected result leaves a figure open', () => {
+    const held = ranking({
+      inReview: {
+        careerPowerScore: { low: 60, high: 70 },
+        careerMatchWins: { low: 19, high: 20 },
+      },
+    });
+
+    it.each([['false'], ['true']])('shows no number for it and no rank (detailed: %s)', (view) => {
+      localStorage.setItem('careerRankingsDetailedView', view);
+      const { container } = renderView({ rows: [{ ranking: held, place: null }] });
+
+      expect(container).toHaveTextContent('Record under review');
+      expect(container).toHaveTextContent('–');
+      expect(container).not.toHaveTextContent('1520');
+      expect(container).not.toHaveTextContent('20-10');
+    });
+
+    it.each([['false'], ['true']])('says how many titles it can be (detailed: %s)', (view) => {
+      localStorage.setItem('careerRankingsDetailedView', view);
+      const open = ranking({
+        championships: 2,
+        runnerUps: 1,
+        inReview: { championships: { low: 2, high: 3 } },
+      });
+      const { container } = renderView({ rows: [{ ranking: open, place: null }] });
+
+      expect(container).toHaveTextContent('2 or 3 titles');
+      expect(container.querySelector('[data-placement="champion"]')).toBeNull();
+      // The second place is sure. Only the detailed card shows it.
+      expect(container.querySelectorAll('[data-placement="runner_up"]')).toHaveLength(
+        view === 'true' ? 1 : 0
+      );
+    });
+
+    it.each([['false'], ['true']])('says so with no sure title (detailed: %s)', (view) => {
+      localStorage.setItem('careerRankingsDetailedView', view);
+      const open = ranking({
+        championships: 0,
+        runnerUps: 0,
+        inReview: { championships: { low: 0, high: 1 } },
+      });
+      const { container } = renderView({ rows: [{ ranking: open, place: null }] });
+
+      expect(container).toHaveTextContent('Titles under review');
     });
   });
 });

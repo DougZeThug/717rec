@@ -13,12 +13,12 @@ import {
   Radio,
   Search,
   Trophy,
-  User,
   Users,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import {
   CommandDialog,
@@ -116,10 +116,18 @@ const TeamRows: React.FC<{
           onSelect={() => onGo(`/teams/${toTeamSlug(team.name)}`)}
           className="cursor-pointer"
         >
-          <User className="mr-2 size-4" />
+          <TeamLogo
+            imageUrl={team.logoUrl || team.imageUrl}
+            teamName={team.name}
+            size="xs"
+            decorative
+            className="mr-2"
+          />
           <span>{team.name}</span>
           {team.divisionName && (
-            <span className="ml-auto text-xs text-muted-foreground">{team.divisionName}</span>
+            <span className="ml-auto text-xs text-muted-foreground in-data-[selected=true]:text-inherit">
+              {team.divisionName}
+            </span>
           )}
         </CommandItem>
       ))}

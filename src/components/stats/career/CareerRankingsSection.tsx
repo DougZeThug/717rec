@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useCareerRankings } from '@/hooks/useCareerRankings';
+import { useCheckedCareerTable } from '@/hooks/career/useCheckedCareerTable';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
 import type { CareerRanking } from '@/types/career';
@@ -116,12 +116,7 @@ const CareerRankingsSection: React.FC<CareerRankingsSectionProps> = ({ defaultOp
   // The career read is large (every season's matches) and a closed card shows
   // none of it, so it waits until the card is opened. The table-only read: the
   // table and its CSV show no sweep, clutch or division record.
-  const {
-    data: careerRankings,
-    isLoading,
-    error,
-    refetch,
-  } = useCareerRankings({ includeHidden: true, enabled: isOpen, tableOnly: true });
+  const { data: careerRankings, isLoading, error, refetch } = useCheckedCareerTable(isOpen);
 
   // A shared link also goes down to the card, which sits below the season
   // standings. Only the first page of a visit has the key 'default', and only

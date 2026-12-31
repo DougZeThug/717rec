@@ -223,4 +223,24 @@ describe('usePlayoffPageData season and the bracket in the URL', () => {
     expect(searchParams.get('season')).toBe('other-season');
     expect(searchParams.get('bracket')).toBeNull();
   });
+
+  // The season card's link writes the same value, so a copied address shows the
+  // same team. Replace, or Back would step through teams.
+  it('puts the chosen team in the address in place, and takes it out again', () => {
+    searchParams = new URLSearchParams('season=past-season&bracket=b-past');
+    currentLocation.state = { fromList: true };
+    const { result, rerender } = renderHook(() => usePlayoffPageData());
+
+    act(() => result.current.showTeam?.('team-1'));
+    expect(searchParams.toString()).toBe('season=past-season&bracket=b-past&team=team-1');
+    expect(setSearchParams).toHaveBeenLastCalledWith(expect.anything(), {
+      replace: true,
+      preventScrollReset: true,
+      state: { fromList: true },
+    });
+
+    rerender();
+    act(() => result.current.showTeam?.(''));
+    expect(searchParams.toString()).toBe('season=past-season&bracket=b-past');
+  });
 });

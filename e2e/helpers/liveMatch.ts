@@ -107,6 +107,8 @@ interface MatchOptions {
   names?: Promise<void>;
   rounds?: Row[];
   games?: Row[];
+  /** Other names for the two teams. */
+  teamNames?: [string, string];
   /** Keep the live connection open, so that `league.live` can report changes. */
   isLive?: boolean;
 }
@@ -117,6 +119,7 @@ export const openMatch = async (
     names = Promise.resolve(),
     rounds = [],
     games = [storedGame(1)],
+    teamNames = [HOME.name, AWAY.name],
     isLive = false,
   }: MatchOptions = {}
 ): Promise<League> => {
@@ -136,8 +139,8 @@ export const openMatch = async (
   const match = {
     ...matchRow(600, HOME, AWAY, leagueTime(leagueDay(0), 19, 0), 1),
     best_of: 3,
-    team1: { id: HOME.team_id, name: HOME.name, logo_url: null, image_url: null },
-    team2: { id: AWAY.team_id, name: AWAY.name, logo_url: null, image_url: null },
+    team1: { id: HOME.team_id, name: teamNames[0], logo_url: null, image_url: null },
+    team2: { id: AWAY.team_id, name: teamNames[1], logo_url: null, image_url: null },
   };
   await seedMemberAuth(page, HOME);
   await mockLeague(page);

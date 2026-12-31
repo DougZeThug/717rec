@@ -43,7 +43,10 @@ the teams was the last block).
 "Career Statistics" starts with **Match Record**, the career wins and losses that
 used to sit under each name. Each block repeats both names over the columns, because
 the ticket has scrolled away by the second block on a phone. In each row of the three blocks the leader's number
-is drawn in the accent colour and the other is plain. The
+is drawn in the accent colour and the other is plain. When a result was corrected after its
+season closed, the figures follow the [team page's rule](team-details.md) (2026-12-30): they
+count the new result, or read "Under review". A row with a figure under review has no leader
+and no rank pill for that team, and one line under the ticket says why. The
 address becomes `/compare?team1=…&team2=…`, which can be copied and sent.
 
 ## The interaction, event by event
@@ -91,7 +94,7 @@ say) the page shows one of two things under the dropdowns:
   its teams is hidden now, the next ticket takes its place.
 - **One line**, "Pick two teams to see how they match up.", in every other case, also
   while the ticket's code loads. Between seasons a link to the rivalries on Insights stands
-  under it. While a season runs Insights has none, so there is no link. There is also no link
+  under it (`/insights#rivalries`; it lands on that heading, not at the top, since 2026-12-30). While a season runs Insights has none, so there is no link. There is also no link
   when the results were read and there is still no ticket to show.
 
 The page never asks for the league's results itself, because that read is large. The

@@ -134,7 +134,7 @@ describe('Compare with no team chosen', () => {
     renderWith(listed('hawks', 'owls'));
 
     expect(screen.getByText('Pick two teams to see how they match up.')).toBeInTheDocument();
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/insights');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/insights#rivalries');
   });
 
   it.each(['season', 'unknown'] as const)(

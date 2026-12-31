@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render as renderPlain, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { mockIsMobile, mockUsePrefs, setters, mockTeams, mockLastSeason } = vi.hoisted(() => ({
@@ -25,12 +26,24 @@ vi.mock('../TeamsHeader', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('../TeamsContainer', () => ({
-  default: (props: { displayMode: string; viewMode: string; sortMode: string }) => (
-    <p>{`teams ${props.displayMode} ${props.viewMode} ${props.sortMode}`}</p>
+  default: (props: {
+    displayMode: string;
+    viewMode: string;
+    sortMode: string;
+    search: { text: string };
+  }) => (
+    <>
+      <p>{`teams ${props.displayMode} ${props.viewMode} ${props.sortMode}`}</p>
+      <p data-testid="search">{props.search.text}</p>
+    </>
   ),
 }));
 
 import TeamsPageContainer from '../TeamsPageContainer';
+
+const render = (ui: React.ReactElement, address = '/teams') =>
+  renderPlain(<MemoryRouter initialEntries={[address]}>{ui}</MemoryRouter>);
+const findField = () => screen.queryByRole('searchbox', { name: 'Find a team' });
 
 describe('TeamsPageContainer', () => {
   beforeAll(() => {
@@ -105,6 +118,29 @@ describe('TeamsPageContainer', () => {
     expect(mockUsePrefs).toHaveBeenCalledWith(
       expect.objectContaining({ defaultDisplayMode: 'grouped' })
     );
+  });
+
+  it('has Find a team on a phone only: a wide screen has Search in the header', async () => {
+    const { unmount } = render(<TeamsPageContainer />);
+    expect(findField()).not.toBeInTheDocument();
+    unmount();
+
+    mockIsMobile.mockReturnValue(true);
+    render(<TeamsPageContainer />);
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Find a team' }), ' wrong ');
+    expect(findField()).toHaveValue(' wrong ');
+    expect(screen.getByTestId('search').textContent).toBe('wrong');
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(findField()).toHaveValue('');
+    expect(findField()).toHaveFocus();
+  });
+
+  it('shows the field on a wide screen for a link with a query, and keeps it', () => {
+    render(<TeamsPageContainer />, '/teams?q=hole');
+    expect(findField()).toHaveValue('hole');
+    expect(screen.getByTestId('search')).toHaveTextContent('hole');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    expect(findField()).toHaveValue('');
   });
 
   it('lets the desktop toggles change the view and the grouping', () => {

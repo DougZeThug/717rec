@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PlayoffFinish } from '@/utils/career/types';
 
-import { DeniedSeasonContext } from '../seasonCard/deniedSeason';
+import { DeniedSeasonsContext } from '../seasonCard/deniedSeason';
 import TeamTotals from '../TeamTotals';
 
 const { finishes, totalsExtra, brackets } = vi.hoisted(() => ({
@@ -73,9 +73,9 @@ const finish = (
 const renderTotals = (denied: string | null = null) =>
   render(
     <MemoryRouter>
-      <DeniedSeasonContext.Provider value={denied}>
+      <DeniedSeasonsContext.Provider value={new Set(denied === null ? [] : [denied])}>
         <TeamTotals teamId="team-1" standalone />
-      </DeniedSeasonContext.Provider>
+      </DeniedSeasonsContext.Provider>
     </MemoryRouter>
   );
 

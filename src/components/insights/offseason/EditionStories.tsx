@@ -4,7 +4,7 @@ import { INNER_RULE, LogoSquare, RULE, TeamPageLink } from '@/components/home/pa
 import PaperSection from '@/components/home/PaperSection';
 import { cn } from '@/lib/utils';
 import type { OffseasonStories } from '@/utils/history/offseasonStories';
-import { RECORD_BOOK_HREF } from '@/utils/historyLinks';
+import { RECORD_BOOK_HREF, RIVALRIES_ID } from '@/utils/historyLinks';
 import type { TitleLine } from '@/utils/seasonCard/titleLine';
 
 import { RivalryTicket } from './RivalryTicket';
@@ -18,14 +18,15 @@ const ROWS = 'px-[min(0.75rem,4vw)]';
 
 const Story: React.FC<{
   label: string;
+  headingId?: string;
   meta?: string;
   action?: { to: string; label: string };
   headline: string;
   /** Half the page wide on a big screen: a smaller headline. */
   half?: boolean;
   children: React.ReactNode;
-}> = ({ label, meta, action, headline, half, children }) => (
-  <PaperSection title={label} meta={meta} action={action} bleed={false}>
+}> = ({ label, headingId, meta, action, headline, half, children }) => (
+  <PaperSection title={label} headingId={headingId} meta={meta} action={action} bleed={false}>
     <h3
       className={cn(
         NAME,
@@ -146,7 +147,7 @@ const TitleRaceStory: React.FC<{ story: NonNullable<OffseasonStories['titleRace'
 const RivalriesStory: React.FC<{ story: NonNullable<OffseasonStories['rivalries']> }> = ({
   story,
 }) => (
-  <Story label="Rivalries" headline={story.headline}>
+  <Story label="Rivalries" headingId={RIVALRIES_ID} headline={story.headline}>
     <ul className={cn('grid gap-4 md:grid-cols-2', ROWS)}>
       {story.pairs.map((rivalry, index) => (
         <RivalryTicket

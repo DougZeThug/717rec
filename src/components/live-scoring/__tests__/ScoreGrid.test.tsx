@@ -57,6 +57,21 @@ beforeEach(() => {
 });
 
 describe('score entry where nothing moves', () => {
+  // The points stand beside the team name; a longer name would wrap when they came.
+  it('keeps the space of the points beside a whole team name from the start', () => {
+    render(<Panel />);
+    const name = screen.getAllByText('Baggers', { ignore: '.invisible, .invisible *' })[0];
+    const note = name.nextElementSibling;
+    expect(name.className).not.toMatch(/truncate|line-clamp/);
+    expect(note?.querySelector('.invisible')).toHaveAttribute('aria-hidden', 'true');
+    const space = note?.querySelector('.invisible')?.textContent ?? '';
+
+    tapScore('Baggers', 10);
+
+    expect(note?.querySelector('.invisible')).toHaveTextContent(space);
+    expect(note?.lastElementChild?.textContent.length).toBeLessThanOrEqual(space.length);
+  });
+
   it.each([
     [3, ['0 in / 3 on', '1 in / 0 on']],
     [4, ['0 in / 4 on', '1 in / 1 on']],

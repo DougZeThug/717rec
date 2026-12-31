@@ -17,6 +17,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { LeaderboardEntry, useAllTeamReportCards } from '@/hooks/useAllTeamReportCards';
 import { ReportCardMode } from '@/hooks/useTeamReportCard';
 import { cn } from '@/lib/utils';
+import { UNDER_REVIEW } from '@/utils/career/careerReview';
 import { getGradeColor } from '@/utils/reportCardUtils';
 
 import { TeamLogo } from '../ui/team/TeamLogo';
@@ -36,7 +37,8 @@ const getGpaColor = (gpa: number) => {
 
 const LeaderboardRow: React.FC<{
   entry: LeaderboardEntry;
-  rank: number;
+  /** Null while a team's GPA is under review: it can belong anywhere in the list. */
+  rank: number | null;
   isCurrentTeam: boolean;
 }> = ({ entry, rank, isCurrentTeam }) => {
   return (
@@ -47,15 +49,19 @@ const LeaderboardRow: React.FC<{
       )}
     >
       <span className="text-sm font-mono text-muted-foreground w-6 text-right shrink-0">
-        {rank}
+        {rank ?? '–'}
       </span>
       <TeamLogo imageUrl={entry.logoUrl} teamName={entry.teamName} size="sm" />
       <span className={cn('text-sm font-medium truncate flex-1', isCurrentTeam && 'font-semibold')}>
         {entry.teamName}
       </span>
-      <span className={cn('text-sm font-bold font-mono shrink-0', getGpaColor(entry.gpa))}>
-        {entry.gpa.toFixed(2)}
-      </span>
+      {entry.gpa === null ? (
+        <span className="shrink-0 text-xs text-muted-foreground">{UNDER_REVIEW}</span>
+      ) : (
+        <span className={cn('text-sm font-bold font-mono shrink-0', getGpaColor(entry.gpa))}>
+          {entry.gpa.toFixed(2)}
+        </span>
+      )}
       <span
         className={cn(
           'text-sm font-bold font-mono w-7 text-right shrink-0',
@@ -71,6 +77,7 @@ const LeaderboardRow: React.FC<{
 const ReportCardLeaderboard: React.FC<ReportCardLeaderboardProps> = ({ teamId, initialMode }) => {
   const [mode, setMode] = useState<ReportCardMode>(initialMode);
   const { leaderboard, isLoading, error, retry } = useAllTeamReportCards(mode);
+  const isInReview = leaderboard.some((entry) => entry.gpa === null);
 
   return (
     <Dialog>
@@ -124,11 +131,17 @@ const ReportCardLeaderboard: React.FC<ReportCardLeaderboardProps> = ({ teamId, i
             <p className="text-sm text-muted-foreground text-center py-8">No data available yet.</p>
           ) : (
             <div className="space-y-1 p-1">
+              {isInReview && (
+                <p className="px-3 py-1 text-xs text-muted-foreground">
+                  No places now: a result changed after its season closed, so one GPA or more is
+                  under review.
+                </p>
+              )}
               {leaderboard.map((entry, idx) => (
                 <LeaderboardRow
                   key={entry.teamId}
                   entry={entry}
-                  rank={idx + 1}
+                  rank={isInReview ? null : idx + 1}
                   isCurrentTeam={entry.teamId === teamId}
                 />
               ))}

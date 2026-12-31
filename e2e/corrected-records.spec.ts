@@ -55,6 +55,29 @@ const copiedText = async (page: Page) => {
   return page.evaluate(() => navigator.clipboard.readText());
 };
 
+const COMPARE = `/compare?team1=${teamId('Aces')}&team2=${teamId('Bulls')}`;
+const CAREER_TABLE = '/stats?csort=careerPowerScore-desc';
+/** The row of one comparison: the figure of each team, and its place in the league. */
+const compareRow = (page: Page, label: string) =>
+  main(page)
+    .getByText(label, { exact: true })
+    .locator('xpath=ancestor::*[contains(@class,"grid")][1]');
+/** One figure of a team in the career table, found by the name of its column. */
+const careerCell = async (page: Page, team: string, column: string) => {
+  const row = main(page).getByRole('row').filter({ hasText: team });
+  await expect(row).toBeVisible();
+  const columns = await main(page).getByRole('columnheader').allInnerTexts();
+  const index = columns.findIndex((name) => name.trim().toLowerCase() === column.toLowerCase());
+  expect(index, `the column ${column}`).toBeGreaterThan(-1);
+  return row.getByRole('cell').nth(index);
+};
+/** One figure under "Career & Achievements". The figures of last season stand above it. */
+const careerTile = (page: Page, label: string) =>
+  page.locator('#career').getByText(label, { exact: true }).first().locator('xpath=..');
+/** One record of the League Record Book. */
+const bookEntry = (page: Page, title: string) =>
+  page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) });
+
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
 const open = async (page: Page, fix?: (league: SmallLeague) => void) => {
@@ -95,13 +118,13 @@ test.describe('one regular win turned into a loss', () => {
     await expect(main(page)).toContainText('Last season · Fall 2026 · Champion');
     await expect(main(page)).toContainText('The record is counted again from the results.');
     await expect(lastRecord(page)).toContainText('7-2');
-    await expect(main(page).getByText('Under review', { exact: true })).toBeVisible();
+    await expect(page.locator('#performance').getByText('Under review')).toBeVisible();
     // Between seasons Career & Achievements is open: its chart holds the old score back too.
     await expect(main(page).getByRole('img', { name: /^Line chart/u })).toHaveAccessibleName(
       /Fall 2026 under review, Champion/u
     );
     await expect(main(page)).toContainText(
-      'A result changed after the season closed: Fall 2026. These career figures still count the old result.'
+      'A result changed after the season closed: Fall 2026. These career figures count the new result. The ones that it leaves open are under review.'
     );
 
     await page.goto('/history');
@@ -130,6 +153,51 @@ test.describe('one regular win turned into a loss', () => {
     const copied = await copiedText(page);
     expect(copied).toContain('7–2');
     expect(copied).not.toMatch(OLD);
+  });
+
+  test('gives the same career figures on the team page, Compare, the table and the Record Book', async ({
+    page,
+  }) => {
+    await open(page, fix);
+
+    await page.goto(TEAM);
+    await expect(careerTile(page, 'Career Record')).toContainText('7-2');
+    await expect(careerTile(page, 'Career Games')).toContainText('15-6');
+    await expect(careerTile(page, 'Career Power Score')).toContainText('Under review');
+    // The title came from the bracket, and that did not change.
+    await expect(page.locator('#career')).toContainText('Championships');
+    await expect(page.locator('#career')).toContainText(/Champion/);
+
+    await page.goto(COMPARE);
+    await expect(main(page)).toContainText('2–2');
+    await expect(compareRow(page, 'Match Record')).toContainText('7-2');
+    await expect(compareRow(page, 'Match Record')).toContainText('6-2');
+    await expect(compareRow(page, 'Win %')).toContainText('77.8%');
+    // Both old scores are out: no number, no place and nobody ahead.
+    await expect(compareRow(page, 'Power Score').getByText('Under review')).toHaveCount(2);
+    await expect(compareRow(page, 'Power Score')).not.toContainText(/\d/);
+    await expect(main(page)).not.toContainText(OLD);
+
+    await page.goto(CAREER_TABLE);
+    const table = main(page).getByRole('table').filter({ hasText: 'Aces' });
+    const row = (name: string) => table.getByRole('row').filter({ hasText: name });
+    await expect(row('Aces')).toContainText('7-2');
+    await expect(row('Aces')).toContainText('Under review');
+    await expect(row('Bulls')).toContainText('6-2');
+    // The Aces and the Bulls can be on either side of the Chips. The Dukes are last for sure.
+    await expect(row('Chips').getByRole('cell').first()).toHaveText('–');
+    await expect(row('Dukes').getByRole('cell').first()).toHaveText('4');
+    await expect(table).not.toContainText(OLD);
+    await page.getByRole('button', { name: /Career Power Score Trends/ }).click();
+    await expect(main(page)).toContainText(
+      'Power Score under review: Aces (Fall 2026), Bulls (Fall 2026).'
+    );
+
+    await page.goto('/history#record-book');
+    await expect(bookEntry(page, 'Most career match wins')).toContainText('7–2 career');
+    await expect(bookEntry(page, 'Most championships')).toContainText('Aces');
+    await expect(bookEntry(page, 'Highest season Power Score')).toContainText('Under review');
+    await expect(main(page)).not.toContainText(OLD);
   });
 
   test('a link that was copied before the correction opens with the new record', async ({
@@ -184,6 +252,39 @@ test.describe('the last final turned into a loss', () => {
       await expect(main(page)).not.toContainText(OLD);
     }
   });
+});
+
+test('a title in doubt is nobody’s: no seal, no leader and no zero', async ({ page }) => {
+  await open(page, (league) => correct(league, '17', [2, 0]));
+  await page.goto(TEAM);
+  await expect(careerTile(page, 'Runner-ups')).toContainText('Under review');
+  await expect(careerTile(page, 'Career Record')).toContainText('7-2');
+  await expect(page.locator('#career')).toContainText('Place under review');
+  await expect(page.locator('#career')).not.toContainText(/champion ·|CHAMPION/);
+
+  await page.goto(COMPARE);
+  await expect(compareRow(page, 'Championships').getByText('Under review')).toHaveCount(2);
+  await expect(compareRow(page, 'Championships')).not.toContainText(/\d/);
+
+  await page.goto('/history#record-book');
+  await expect(bookEntry(page, 'Most championships')).toContainText('Under review');
+});
+
+test('a career with an unknown record is out of every comparison', async ({ page }) => {
+  await open(page, (league) => {
+    correct(league, '05', [0, 2]);
+    league.matches_archive = league.matches_archive.filter(({ id }) => !id.startsWith('00000001'));
+  });
+  await page.goto(COMPARE);
+  await expect(compareRow(page, 'Match Record')).toContainText('Under review');
+  await expect(compareRow(page, 'Match Record')).toContainText('6-2');
+  await expect(main(page)).not.toContainText(OLD);
+  await page.goto(CAREER_TABLE);
+  await expect(await careerCell(page, 'Aces', 'Record')).toHaveText('Under review');
+  await expect(main(page)).not.toContainText(OLD);
+  await page.goto('/history#record-book');
+  // The Aces have six or seven wins. The Bulls have six: nobody can say who leads.
+  await expect(bookEntry(page, 'Most career match wins')).toContainText('Under review');
 });
 
 test('a result that says less than the record says gives no number', async ({ page }) => {

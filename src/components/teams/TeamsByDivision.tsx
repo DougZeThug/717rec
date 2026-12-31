@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 
 import { TeamsDivisionSection } from '@/components/teams/TeamsDivisionSection';
+import { useEntryState } from '@/hooks/useEntryState';
 import { Team } from '@/types';
 
 import { SectionDivisionContext } from './shared/sectionDivision';
@@ -23,15 +24,12 @@ export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
   isLoading,
   viewMode,
 }) => {
-  // `byVisitor` travels with the selection so the section knows whether to
-  // scroll itself into view: opening one by default must leave the page alone.
-  const [expanded, setExpanded] = React.useState<{
-    division: string;
-    byVisitor: boolean;
-  } | null>(null);
-  // Set once the default has been applied, and by any toggle, so a visitor who
-  // closes the opening division is never overridden.
-  const hasChosenDivision = React.useRef(false);
+  // Null until the first division is opened, '' when a visitor closed the open one.
+  // Kept for the history entry: Back from a team finds the same division open.
+  const [open, setOpen] = useEntryState<string | null>('open-division', null);
+  // Only a division the visitor opened scrolls itself into view: one that opens by
+  // default, or that was open before Back, must leave the page alone.
+  const [isByVisitor, setIsByVisitor] = React.useState(false);
 
   // Filter out empty divisions
   const nonEmptyDivisions = useMemo(
@@ -47,16 +45,12 @@ export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
   // still {} — so it settled on null and no division ever opened, leaving a
   // phone visitor looking at three collapsed headings and no teams.
   React.useEffect(() => {
-    if (hasChosenDivision.current || nonEmptyDivisions.length === 0) return;
-    hasChosenDivision.current = true;
-    setExpanded({ division: nonEmptyDivisions[0], byVisitor: false });
-  }, [nonEmptyDivisions]);
+    if (open === null && nonEmptyDivisions.length > 0) setOpen(nonEmptyDivisions[0]);
+  }, [open, setOpen, nonEmptyDivisions]);
 
   const toggleDivision = (displayDivision: string) => {
-    hasChosenDivision.current = true;
-    setExpanded((prev) =>
-      prev?.division === displayDivision ? null : { division: displayDivision, byVisitor: true }
-    );
+    setIsByVisitor(true);
+    setOpen(open === displayDivision ? '' : displayDivision);
   };
 
   if (nonEmptyDivisions.length === 0) {
@@ -72,7 +66,7 @@ export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
       {nonEmptyDivisions.map((displayDivision) => {
         const divisionTeams = teamsByDivision[displayDivision];
         const divisionName = getDivisionName(displayDivision);
-        const isExpanded = expanded?.division === displayDivision;
+        const isExpanded = open === displayDivision;
 
         return (
           <SectionDivisionContext.Provider key={displayDivision} value={displayDivision}>
@@ -80,7 +74,7 @@ export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
               divisionName={divisionName}
               teams={divisionTeams}
               isExpanded={isExpanded}
-              scrollIntoViewOnExpand={isExpanded && expanded.byVisitor}
+              scrollIntoViewOnExpand={isExpanded && isByVisitor}
               onToggleExpand={() => toggleDivision(displayDivision)}
               onEditTeam={onEditTeam}
               onDeleteTeam={onDeleteTeam}

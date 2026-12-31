@@ -2,11 +2,13 @@ import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import LastMatchHighlight from '@/components/teams/LastMatchHighlight';
 import { Badge } from '@/components/ui/badge';
 import { TeamLogo } from '@/components/ui/team/TeamLogo';
-import { useTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { blueAmberHeading } from '@/styles/design-system/blueAmber';
 import { Match, Team } from '@/types';
+import { countText, UNDER_REVIEW } from '@/utils/career/careerReview';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
+
+import { useDeniedSeasons, useShownSeals } from './seasonCard/deniedSeason';
 
 interface TeamHeaderProps {
   team: Team;
@@ -14,12 +16,22 @@ interface TeamHeaderProps {
   pastMatches?: Match[];
 }
 
-/** "8 titles": the count of the title seals, so nobody has to count them. */
+/**
+ * "8 titles": the count of the title seals, so nobody has to count them. A season whose
+ * final was corrected can hold one more: "7 or 8 titles", as the career figures say.
+ */
 const TitleCount = ({ teamId }: { teamId: string }) => {
-  const { data: badges = [] } = useTeamBadges(teamId);
+  const badges = useShownSeals(teamId) ?? [];
+  const open = useDeniedSeasons().size;
   const titles = badges.filter((badge) => badge.badge_type.endsWith('_champion')).length;
-  if (titles < 2) return null;
-  return <p className="paper-mono mt-1 text-sm font-semibold md:mt-2">{titles} titles</p>;
+  const range = { low: titles, high: titles + open };
+  const text = countText(
+    open > 0 ? { inReview: { championships: range } } : null,
+    'championships',
+    titles
+  );
+  if (range.high < 2 || text === UNDER_REVIEW) return null;
+  return <p className="paper-mono mt-1 text-sm font-semibold md:mt-2">{text} titles</p>;
 };
 
 const EMPTY_PAST_MATCHES: Match[] = [];
@@ -76,6 +88,7 @@ const TeamHeader = ({
         <div className="flex justify-center @5xl:justify-start">
           <TeamBadgeCollection
             teamId={team.id}
+            prefetchedBadges={useShownSeals(team.id)}
             size="md"
             // 0 = no limit: the trophy case shows every title the team won.
             maxDisplay={0}

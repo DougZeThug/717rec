@@ -11,7 +11,7 @@
 import { playoffGroup } from '@/utils/playoffs/playoffGroup';
 
 import { isDecided } from './isDecided';
-import { verifiedStats } from './verifiedTitles';
+import { findDeniedPlace, verifiedStats } from './verifiedTitles';
 import { checkTotals, scoreRange } from './verifiedTotals';
 
 export interface RecordSeason {
@@ -42,6 +42,10 @@ export interface RecordSeasonStat {
   teamId: string;
   seasonId: string;
   champion: boolean;
+  /** Only for the career figures, which count second places too. */
+  runnerUp?: boolean;
+  /** The stored place. A 1 is a title too, also without the champion's flag. */
+  playoffRank?: number | null;
   /** Stored 0-1 scale. Null: the team had no rated match that season. */
   powerScore: number | null;
   matchWins: number;
@@ -105,6 +109,8 @@ export interface RecordCareerWins {
   teamId: string;
   wins: number;
   losses: number;
+  /** Only when a corrected result leaves the wins unknown: the most that they can be. */
+  mostWins?: number;
 }
 
 export interface TeamRef {
@@ -159,13 +165,19 @@ export interface PowerScoreHolder extends TeamRef {
 
 export interface LeagueRecord<Holder> {
   value: number;
+  /** The holder leads for certain and can have up to this many. Missing: it has `value`. */
+  mostValue?: number;
   holders: Holder[];
 }
 
 export interface RecordBook {
   titles: LeagueRecord<TitlesHolder> | null;
+  /** No team is named: a title that the results put in doubt could make another one lead. */
+  isTitlesInReview: boolean;
   /** Null until the career rankings arrive (they load on their own). */
   careerWins: LeagueRecord<CareerWinsHolder> | null;
+  /** No team is named: one whose wins nobody can say now could have the most. */
+  isCareerWinsInReview: boolean;
   streak: LeagueRecord<StreakHolder> | null;
   /** value is the STORED 0-1 score; show it x100 to one decimal. */
   powerScore: LeagueRecord<PowerScoreHolder> | null;
@@ -254,6 +266,46 @@ export const computeMostTitles = (
   return { value: best, holders: holders.sort(byTeamName) };
 };
 
+/**
+ * Most titles, without the ones that the results deny. Such a title can still be the old
+ * champion's, or belong to the team that won the last final now. The leader stands while
+ * no other team can reach it with that title. Else nobody is named.
+ */
+const verifiedTitles = (
+  source: RecordBookSource,
+  seasons: readonly RecordSeason[],
+  teams: TeamLookup,
+  alsoDoubted: Parameters<typeof verifiedStats>[1]
+): Pick<RecordBook, 'titles' | 'isTitlesInReview'> => {
+  const { stats, doubted } = verifiedStats(source, alsoDoubted);
+  const titles = computeMostTitles(stats, seasons, teams);
+  // The seasons that a team with an open one can have won, each once.
+  const seasonsOf = new Map<string, Set<string>>();
+  for (const row of doubted) {
+    for (const teamId of [row.teamId, findDeniedPlace(source, row)?.winnerId]) {
+      if (!teamId) continue;
+      const sure = stats
+        .filter((stat) => stat.champion && stat.teamId === teamId)
+        .map(({ seasonId }) => seasonId);
+      // The winner of the final can be stored as a champion already.
+      if (sure.includes(row.seasonId)) continue;
+      const won = seasonsOf.get(teamId) ?? new Set(sure);
+      seasonsOf.set(teamId, won.add(row.seasonId));
+    }
+  }
+  const leaders = titles?.holders.map((holder) => holder.teamId) ?? [];
+  const isTitlesInReview = [...seasonsOf].some(
+    ([teamId, won]) =>
+      won.size >= (titles?.value ?? 0) && !(leaders.length === 1 && leaders[0] === teamId)
+  );
+  if (!titles || isTitlesInReview) return { titles: null, isTitlesInReview };
+  const most = seasonsOf.get(leaders[0])?.size ?? 0;
+  return {
+    titles: most > titles.value ? { ...titles, mostValue: most } : titles,
+    isTitlesInReview,
+  };
+};
+
 // ── Most career match wins ──────────────────────────────────────────────────
 
 /**
@@ -274,6 +326,22 @@ export const computeMostCareerWins = (
     .map((career) => ({ ...makeTeamRef(teams, career.teamId), losses: career.losses }))
     .sort(byTeamName);
   return { value: best, holders };
+};
+
+/**
+ * Most career wins among the teams whose wins are known. A team under review holds no
+ * record, and when it could have the most, nobody does: the next team is not moved up.
+ */
+const verifiedCareerWins = (
+  careers: readonly RecordCareerWins[],
+  teams: TeamLookup
+): Pick<RecordBook, 'careerWins' | 'isCareerWinsInReview'> => {
+  const known = careers.filter((career) => career.mostWins === undefined);
+  const careerWins = computeMostCareerWins(known, teams);
+  const isCareerWinsInReview = careers.some(
+    ({ mostWins }) => mostWins !== undefined && mostWins >= (careerWins?.value ?? 0)
+  );
+  return { careerWins: isCareerWinsInReview ? null : careerWins, isCareerWinsInReview };
 };
 
 // ── Longest winning streak within one season ───────────────────────────────
@@ -563,8 +631,8 @@ export const buildRecordBook = (
   const firstWithResults = seasons.find((season) => seasonsWithResults.has(season.id));
 
   return {
-    titles: computeMostTitles(verifiedStats(source, doubted).stats, seasons, teams),
-    careerWins: careers ? computeMostCareerWins(careers, teams) : null,
+    ...verifiedTitles(source, seasons, teams, doubted),
+    ...verifiedCareerWins(careers ?? [], teams),
     streak,
     ...verifiedPowerScore(source, seasons, teams, doubted),
     coverage: {

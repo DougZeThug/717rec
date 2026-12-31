@@ -24,7 +24,7 @@ const ThrowerSide: React.FC<ThrowerSideProps> = ({
   disabled,
 }) => (
   <div className="min-w-0 flex-1">
-    <div className="mb-1 truncate text-xs uppercase tracking-wide text-muted-foreground">
+    <div className="mb-1 text-xs uppercase tracking-wide text-muted-foreground [overflow-wrap:anywhere]">
       {label}
     </div>
     {/* One name to a row on a phone, whatever its length: names load after the
@@ -82,20 +82,22 @@ export const ThrowerBar: React.FC<ThrowerBarProps> = ({
   onChangeTeam2,
   disabled = false,
 }) => (
-  <div className="flex gap-4 rounded-lg border bg-card p-3">
-    <ThrowerSide
-      label={`${team1Label} throwing`}
-      options={team1Options}
-      activeId={team1ActiveId}
-      onChange={onChangeTeam1}
-      disabled={disabled}
-    />
-    <ThrowerSide
-      label={`${team2Label} throwing`}
-      options={team2Options}
-      activeId={team2ActiveId}
-      onChange={onChangeTeam2}
-      disabled={disabled}
-    />
+  <div className="@container rounded-lg border bg-card p-3">
+    <div className="flex gap-4 @max-[15rem]:flex-col">
+      <ThrowerSide
+        label={`${team1Label} throwing`}
+        options={team1Options}
+        activeId={team1ActiveId}
+        onChange={onChangeTeam1}
+        disabled={disabled}
+      />
+      <ThrowerSide
+        label={`${team2Label} throwing`}
+        options={team2Options}
+        activeId={team2ActiveId}
+        onChange={onChangeTeam2}
+        disabled={disabled}
+      />
+    </div>
   </div>
 );

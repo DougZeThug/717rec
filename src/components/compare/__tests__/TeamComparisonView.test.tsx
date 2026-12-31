@@ -329,3 +329,38 @@ describe('TeamComparisonView when career totals could not be read', () => {
     expect(screen.queryByText(/couldn't load career statistics/i)).not.toBeInTheDocument();
   });
 });
+
+describe('TeamComparisonView while a corrected result leaves figures open', () => {
+  const NOTE = /A result changed after its season closed/;
+  const held = (): TeamComparisonSide => {
+    const one = side('Alpha');
+    if (!one.totals) throw new Error('no totals');
+    one.totals.in_review = { careerPowerScore: { low: 60, high: 70 } };
+    return one;
+  };
+
+  it('says so on that row alone, and why', () => {
+    render(<TeamComparisonView team1={held()} team2={side('Beta')} headToHead={null} />);
+    expect(screen.getAllByText('Under review')).toHaveLength(1);
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
+  });
+
+  it('prints no zero for a title that nobody can say now', () => {
+    const [one, two] = [side('Alpha'), side('Beta')];
+    if (!one.totals || !two.totals) throw new Error('no totals');
+    Object.assign(one.totals, {
+      championships: 7,
+      in_review: { championships: { low: 7, high: 8 } },
+    });
+    two.totals.in_review = { championships: { low: 0, high: 1 }, runnerUps: { low: 0, high: 1 } };
+    render(<TeamComparisonView team1={one} team2={two} headToHead={null} />);
+    expect(screen.getByText('7 or 8')).toBeInTheDocument();
+    expect(screen.getAllByText('Under review')).toHaveLength(2);
+  });
+
+  it('says nothing when every figure is known', () => {
+    render(<TeamComparisonView team1={side('Alpha')} team2={side('Beta')} headToHead={null} />);
+    expect(screen.queryByText('Under review')).not.toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+});

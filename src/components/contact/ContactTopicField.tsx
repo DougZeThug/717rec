@@ -33,7 +33,11 @@ export const ContactTopicField: React.FC<ContactTopicFieldProps> = ({ topic, onC
       What is this about?
     </Label>
     <Select value={topic.value} onValueChange={(value) => onChange(value as ContactTopic)}>
-      <SelectTrigger id="contact-topic" className="mt-1">
+      {/* The chosen topic is whole at every text size: the box grows with it. */}
+      <SelectTrigger
+        id="contact-topic"
+        className="mt-1 h-auto min-h-11 text-left [&>span]:line-clamp-none"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

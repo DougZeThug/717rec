@@ -9,7 +9,7 @@ import { PLACE_UNDER_REVIEW } from '@/utils/career/playoffPlace';
 import type { CorrectedSeason } from '@/utils/seasonCard/trustBracket';
 import { isTiesOnly, lastSeasonFinish, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
 
-import { useDeniedSeason } from './seasonCard/deniedSeason';
+import { useDeniedSeasons } from './seasonCard/deniedSeason';
 
 const CARD =
   'paper-panel rounded-xl border border-border bg-card p-3 flex flex-col items-center gap-1';
@@ -110,7 +110,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
   correctionOf,
   story,
 }) => {
-  const deniedSeason = useDeniedSeason();
+  const deniedSeasons = useDeniedSeasons();
   // A failed read is not a first season, and not a 0-0 record either.
   if (error) return <SectionError title="Last season" error={error} onRetry={onRetry} />;
   if (isLoading) {
@@ -135,7 +135,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
   }
 
   const correction = correctionOf?.(last.seasonId) ?? null;
-  const finish = last.seasonId === deniedSeason ? PLACE_UNDER_REVIEW : lastSeasonFinish(last);
+  const finish = deniedSeasons.has(last.seasonId) ? PLACE_UNDER_REVIEW : lastSeasonFinish(last);
   return (
     <div className="space-y-1.5">
       <p className={KICKER}>

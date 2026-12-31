@@ -434,7 +434,7 @@ describe('Member masthead', () => {
   });
 
   // jsdom does no layout, so this pins the classes.
-  it('clamps a long name to two lines, in a box two lines tall', () => {
+  it('prints a long name whole, in a box at least two lines tall', () => {
     const long = 'The Extremely Long Named Cornhole Collective of Lancaster County';
     mockMembership.mockReturnValue({
       activeMembership: { ...member, team: { ...member.team, name: long } },
@@ -445,8 +445,10 @@ describe('Member masthead', () => {
     const names = screen.getAllByText(long);
     expect(names).toHaveLength(2);
     for (const name of names) {
-      expect(name).toHaveClass('line-clamp-2');
+      expect(name.className).not.toMatch(/line-clamp|truncate/);
       expect(name.parentElement).toHaveClass('paper-display', 'min-h-[1.8em]');
+      // A name that does not fit beside the logo goes under it.
+      expect(name.parentElement?.parentElement).toHaveClass('flex-wrap');
     }
   });
 
@@ -470,7 +472,6 @@ describe('Member masthead', () => {
     expect(heroKind(container)).toBe('placeholder');
     expect(boxes(container)).toEqual(loadedBoxes);
     expect(container.querySelectorAll('.size-16')).toHaveLength(2);
-    expect(container.querySelector('.line-clamp-2')).toBeNull();
     expect(container).not.toHaveTextContent("Cuzzo's Clinic");
     expect(container.querySelector('a[href^="/teams/"]')).toBeNull();
   });

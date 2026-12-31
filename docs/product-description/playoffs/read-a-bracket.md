@@ -40,30 +40,68 @@ its score in games. The winning row is marked.
 A slot with nobody in it yet is not blank. It reads what will fill it: "Winner of
 WB 1.1", "Loser of WB Semi 1". A slot that will never be filled reads "Bye".
 
-When the bracket is finished, a "Tournament Champion" panel below it names the
-winner. Under that, a "Final Standings" card lists every team in placement order
-with a trophy, a medal and an award badge for the first three, and each team's
-match and game record. The bracket comes first, so it is on the first screen; a
-**Final standings** button beside the bracket's status jumps down to the card
-(since 2026-12-23; before, the card sat above the bracket). Opening it throws no confetti:
-confetti fires once, on the admin's screen, when the admin finalizes the
-season's playoffs.
+When the bracket is finished, the result comes first; see
+[A finished bracket](#a-finished-bracket). Below the drawing, a "Final Standings"
+card lists every team in placement order with a trophy, a medal and an award
+badge for the first three, and each team's match and game record. A
+**Final standings** button beside the bracket's status jumps down to the card.
+Opening a finished bracket throws no confetti: confetti fires once, on the
+admin's screen, when the admin finalizes the season's playoffs.
 
 **A finished bracket whose drawing is not complete is not drawn** (since
 2026-12-26). In its place is one sentence, "The drawing of this bracket is not
 complete.", and a **Results in History** link that opens that season on the
-History page. The champion and the final standings stay below it. An admin sees
+History page. The final standings stay below it. An admin sees
 the same sentence above the drawing, because the drawing is the way into the
 score editor. See [Edge cases](#edge-cases) for the rule.
+
+### A finished bracket
+
+A finished bracket opens with its result (since 2026-12-30; before, the drawing came
+first and the champion stood under it). From the top:
+
+1. "Final results", with the buttons **Full bracket** and **Final standings**. They jump down.
+2. The bracket's name, small. It carries the division and the season.
+3. "<Champion> take the title.", with the team's logo.
+4. The match that decided it: "Beat Here for Fireball 2–1 in the grand final."
+5. **Show another team**, a list of the teams by name.
+6. "Match by match": the champion's matches, as in [One team's path](#one-teams-path).
+7. The drawing, then the final standings.
+
+**The page names a champion only when the bracket proves it.** There is one exception: an
+old draw without any result for its final still names its stored champion (see
+[Edge cases](#edge-cases)). In every other draw the last final that was
+needed must have a stored winner, and that team must be the bracket's stored champion:
+
+- A second grand final counts only when the team from the losers bracket won the first.
+- A final with an empty place is a bye, so it proves nothing.
+- A final won by forfeit is a win. The line then names the opponent and no score.
+- A team that lost twice (once in single elimination) won no title.
+- A champion whose team was removed keeps the name that the bracket stored.
+
+When one of these draws does not pass, the page names no champion. One line says "The
+result is under review." The drawing and the list of teams stay, and so do the final standings, as they
+are stored.
+This happens, for example, when an admin corrects the final and the standings are not
+calculated again.
+
+**Show another team** puts that team's matches first. The choice goes into the address in
+place of the last one, so a copied link shows the same team and **Back** still leaves the
+bracket. The page does not jump, and the list keeps the focus. The first choice, "The
+champion", goes back to the champion's view.
+
+A bracket that is not finished has none of this: its status and its drawing come first.
 
 ### One team's path
 
 A link about one team can carry it (`?team=<team id>` beside the bracket, 2026-12-29). The
-season card's **See the bracket** does. Then "<team>, match by match" stands above the
-bracket: each match in the order the team played it, with the round, the opponent and the
+season card's **See the bracket** does, and so does **Show another team** on a finished
+bracket. Then "<team>, match by match" stands above the bracket, also when the team is not
+the champion: each match in the order the team played it, with the round, the opponent and the
 result ("Won 2–0"). Games that disagree with the stored winner are left out, so it then says
 "Won" alone. A match still to play says "To play". A bye and a second final that
-nobody needed are left out. A **Full bracket** button jumps down to the drawing. A team that
+nobody needed are left out. A **Full bracket** button jumps down to the drawing. On a
+finished bracket a "Tournament Champion" panel then stands under the drawing. A team that
 is not in the bracket gives the normal page. Opening another bracket, going back to the list
 or changing the season takes the team out of the address.
 
@@ -78,7 +116,7 @@ stateDiagram-v2
     failed --> loading : press Try Again
     drawn --> drawn : a score arrives over realtime (redraw)
     drawn --> finished : the last match completes
-    finished --> finished : Champion and Final Standings appear below
+    finished --> finished : the champion leads, Final Standings appear below
 ```
 
 ### Arrive
@@ -147,9 +185,11 @@ redraw when nothing that shows has changed, so a burst of writes produces one
 redraw rather than five.
 
 The bracket is wider than the screen almost always. It scrolls sideways inside
-its own card; the page behind it does not. Until it has been scrolled, a phone
-shows **"Swipe to see later rounds →"** underneath, which goes away for good
-after the first swipe and never appears when the whole bracket already fits. The
+its own card; the page behind it does not. Until it has been scrolled, a line
+above it says **"Swipe to see later rounds →"** ("Swipe or scroll" on a wide
+screen). It goes away for good after the first swipe and never appears when the
+whole bracket already fits. (Until 2026-12-30 it stood under the drawing, on a
+phone only.) The
 scrolling box takes keyboard focus, so the arrow keys reach the later rounds
 without a pointer, and it is named "Playoff Bracket: _title_. Scroll sideways to
 see later rounds."
@@ -208,7 +248,7 @@ appears stuck.
 | The user's role       | A visitor and a player get the same bracket, with a read-only score pop-up on each match card. An admin gets an editable score pop-up and a toolbar above the bracket: Repair Bracket, Rearrange Teams, Update Seeding, Edit Bracket, Delete, and — on a completed bracket missing its standings — Recalculate Standings. On a phone those six are behind a single **⋯** menu. | Admin granted or revoked elsewhere does not reach this card until it refetches.                                       |
 | The record's state    | A completed bracket shows the Final Standings card and greys out Rearrange and Update Seeding. Those two buttons stay pressable on an in-progress bracket, but the dialog behind Update Seeding refuses to save once a single result has been entered — see [`glossary.md`](../glossary.md) on _bracket state_.                                                                | A bracket completing while it is open adds the standings card and announces "That's a wrap — Final standings are in." |
 | The season's state    | No effect. A bracket is drawn the same way whatever season it belongs to, including an archived one.                                                                                                                                                                                                                                                                           | No effect.                                                                                                            |
-| Viewport              | The bracket scrolls sideways in its own container at every width; it is never scaled down to fit. Below 768px the match cards narrow and the swipe hint appears while the bracket overflows. On a phone the admin toolbar collapses from a row of buttons into one **⋯** menu.                                                                                                 | No effect beyond re-flowing on rotation.                                                                              |
+| Viewport              | The bracket scrolls sideways in its own container at every width; it is never scaled down to fit. Below 768px the match cards narrow. The swipe hint appears above the drawing while the bracket overflows. On a phone the admin toolbar collapses from a row of buttons into one **⋯** menu.                                                                                  | No effect beyond re-flowing on rotation.                                                                              |
 | Keys the page honours | Nothing is focused and there are no shortcuts. The bracket is drawn as plain elements, so Tab does not step through matches.                                                                                                                                                                                                                                                   | No shortcuts.                                                                                                         |
 
 ## Cancel and interrupt
@@ -260,8 +300,9 @@ See [`the-playoffs-page.md`](the-playoffs-page.md).
 "That's a wrap" once, the first time the bracket completes while the page
 is open.
 
-**URL state.** The bracket id, and the season, which the page adds beside it once it has read the bracket. For a bracket that cannot be read, or an old bracket with no season, the page adds no season: the address keeps what the link carried, such as `?bracket=<id>`. There
-is no address for a round, a match, or a team inside a bracket.
+**URL state.** The bracket id, and the season, which the page adds beside it once it has read the bracket. For a bracket that cannot be read, or an old bracket with no season, the page adds no season: the address keeps what the link carried, such as `?bracket=<id>`. A team
+can be in it too (`?team=<id>`, see [One team's path](#one-teams-path)). There is no address
+for a round or a match.
 
 **On a phone.** The bracket scrolls sideways: it is never scaled to fit, and a
 sixteen-team double-elimination bracket is several screens wide. It is drawn at
@@ -317,9 +358,13 @@ a session takes noticeably longer than the second.
 - **A completed bracket with no standings row shows no Final Standings card at
   all** rather than an empty one. Only an admin sees anything is missing, via the
   "Recalculate Standings" button that appears for exactly that case.
-- **The champion panel reads the bracket's stored champion**, not the final
-  match. A bracket whose last match is scored but whose champion was never
-  written shows a finished bracket and no champion.
+- **The stored champion and the final must agree.** A bracket whose last match is
+  scored but whose champion was never written names no champion and says "The
+  result is under review." (since 2026-12-30; before, the page trusted the stored
+  champion alone). So does one whose matches deny the stored champion, or whose
+  second grand final was needed and has no result. **An old draw without any result
+  for its final denies nothing** (Competitive Fall 2025): it names the stored
+  champion under the bracket, as before, and has no list of the champion's matches.
 
 ## Open questions and verification
 

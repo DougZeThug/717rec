@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BracketState } from '@/constants/brackets';
 import type { PlayoffBracket, Team } from '@/types/playoffTypes';
+import type { PathStep, TeamPath } from '@/utils/playoffs/teamPath';
 
 import BracketDetail from '../BracketDetail';
 
@@ -214,6 +215,162 @@ describe('BracketDetail status line, above the bracket', () => {
   });
 });
 
+const step = (round: string, name: string, isWon: boolean, score: string | null): PathStep => ({
+  id: `${round} ${name}`,
+  round,
+  opponent: { name, logoUrl: null },
+  isWon,
+  score,
+});
+const DOGS: TeamPath = {
+  teamId: 'dogs',
+  teamName: 'Hole Enchilada Dogs',
+  logoUrl: null,
+  steps: [
+    step('Winners Semi-Final', 'Corn Kitties', true, '2–0'),
+    step('Winners Final', 'Here for Fireball', true, '2–0'),
+    step('Grand Final', 'Here for Fireball', true, '2–1'),
+  ],
+};
+const KITTIES: TeamPath = {
+  teamId: 'kitties',
+  teamName: 'Corn Kitties',
+  logoUrl: null,
+  steps: [step('Winners Semi-Final', 'Hole Enchilada Dogs', false, '0–2')],
+};
+
+/** A finished bracket with a verified champion. */
+const renderFinished = (props: Partial<React.ComponentProps<typeof BracketDetail>> = {}) =>
+  render(
+    <BracketDetail
+      bracketId="b1"
+      bracket={bracket('completed')}
+      teams={[]}
+      bracketLoading={false}
+      championPath={DOGS}
+      teamPaths={[KITTIES, DOGS]}
+      onShowTeam={vi.fn()}
+      {...props}
+    />
+  );
+
+const isBefore = (one: HTMLElement, two: HTMLElement) =>
+  Boolean(one.compareDocumentPosition(two) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+describe('BracketDetail on a finished bracket', () => {
+  const headline = () =>
+    screen.queryByRole('heading', { name: 'Hole Enchilada Dogs take the title.' });
+  const picker = () => screen.getByRole('combobox', { name: 'Show another team' });
+
+  it('leads with the champion and the final, then the path, then the drawing', () => {
+    renderFinished();
+
+    const title = headline() as HTMLElement;
+    const final = screen.getByText(/^Beat/);
+    const path = screen.getByRole('region', { name: 'Match by match' });
+    expect(final).toHaveTextContent('Beat Here for Fireball 2–1 in the grand final.');
+    expect(within(path).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByText('Competitive Playoffs').tagName).toBe('P');
+    expect(isBefore(title, final) && isBefore(final, path)).toBe(true);
+    expect(isBefore(path, screen.getByTestId('bracket-view'))).toBe(true);
+    expect(screen.getByRole('button', { name: 'Full bracket' })).toBeInTheDocument();
+    // One champion is enough: not again under the drawing.
+    expect(screen.queryByTestId('champion-display')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Grand Final - Round 2', '2–0', 'Beat Bulls 2–0 in the second grand final.'],
+    ['Final Round', '2–1', 'Beat Bulls 2–1 in the final.'],
+    // A forfeit: a winner, and no games to print.
+    ['Grand Final', null, 'Beat Bulls in the grand final.'],
+  ])('tells a title won in the %s (%s)', (round, score, words) => {
+    renderFinished({ championPath: { ...DOGS, steps: [step(round, 'Bulls', true, score)] } });
+    expect(screen.getByText(/^Beat/)).toHaveTextContent(words);
+  });
+
+  it('names nobody when the result is not certain, and keeps the rest', () => {
+    renderFinished({ championPath: null, isInReview: true });
+
+    expect(screen.getByText('The result is under review.')).toBeInTheDocument();
+    expect(screen.queryByText(/take the title/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('champion-display')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Competitive Playoffs' })).toBeInTheDocument();
+    expect(screen.getByTestId('bracket-view')).toBeInTheDocument();
+    expect(picker()).toHaveDisplayValue('Choose a team');
+  });
+
+  it('keeps the stored champion when the old draw has no result for its final', () => {
+    renderFinished({ championPath: null });
+
+    expect(screen.queryByText(/under review|take the title/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('champion-display')).toBeInTheDocument();
+    expect(picker()).toHaveDisplayValue('Choose a team');
+  });
+
+  it('leads with the team of the address, champion or not', () => {
+    const { unmount } = renderFinished({ teamPath: KITTIES });
+    expect(screen.getByRole('region', { name: 'Corn Kitties, match by match' })).toBeVisible();
+    expect(headline()).not.toBeInTheDocument();
+    expect(picker()).toHaveDisplayValue('Corn Kitties');
+    expect(screen.getByTestId('champion-display')).toBeInTheDocument();
+    unmount();
+
+    renderFinished({ teamPath: DOGS });
+    expect(
+      screen.getByRole('region', { name: 'Hole Enchilada Dogs, match by match' })
+    ).toBeVisible();
+    expect(headline()).not.toBeInTheDocument();
+  });
+
+  it('keeps an uncertain champion off the page of a team too', () => {
+    renderFinished({ championPath: null, isInReview: true, teamPath: KITTIES });
+
+    expect(screen.getByRole('region', { name: 'Corn Kitties, match by match' })).toBeVisible();
+    expect(screen.getByText('The result is under review.')).toBeInTheDocument();
+    expect(screen.queryByTestId('champion-display')).not.toBeInTheDocument();
+  });
+
+  it('offers every team, and the champion’s view first', async () => {
+    const onShowTeam = vi.fn();
+    const { rerender } = renderFinished({ onShowTeam });
+    expect(
+      within(picker())
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    ).toEqual(['The champion', 'Corn Kitties', 'Hole Enchilada Dogs']);
+    picker().focus();
+    await userEvent.selectOptions(picker(), 'Corn Kitties');
+    expect(onShowTeam).toHaveBeenCalledExactlyOnceWith('kitties');
+
+    // The same field stays on the page, so the focus stays in it.
+    rerender(
+      <BracketDetail
+        bracketId="b1"
+        bracket={bracket('completed')}
+        teams={[]}
+        bracketLoading={false}
+        championPath={DOGS}
+        teamPath={KITTIES}
+        teamPaths={[KITTIES, DOGS]}
+        onShowTeam={onShowTeam}
+      />
+    );
+    expect(picker()).toHaveFocus();
+    await userEvent.selectOptions(picker(), 'The champion');
+    expect(onShowTeam).toHaveBeenLastCalledWith('');
+  });
+
+  it.each(['in_progress', 'pending'] as const)('changes nothing on a %s bracket', (state) => {
+    renderFinished({ bracket: bracket(state), championPath: null });
+
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByText(/under review/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Full bracket')).not.toBeInTheDocument();
+    expect(screen.getByTestId('champion-display')).toBeInTheDocument();
+  });
+});
+
 describe('BracketDetail final standings', () => {
   const row = {
     placement: 1,
@@ -227,7 +384,7 @@ describe('BracketDetail final standings', () => {
 
   it('come after the bracket and the champion', () => {
     env.standings = [row];
-    renderDetail('completed');
+    renderFinished({ teamPath: KITTIES });
 
     const heading = screen.getByRole('heading', { name: 'Final Standings' });
     for (const before of ['bracket-view', 'champion-display']) {
@@ -405,7 +562,9 @@ describe('BracketDetail admin tools', () => {
 
 describe('BracketDetail, for a link about one team', () => {
   const teamPath = {
+    teamId: 'dogs',
     teamName: 'Hole Enchilada Dogs',
+    logoUrl: null,
     steps: [
       {
         id: 'm1',

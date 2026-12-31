@@ -11,6 +11,9 @@ sorted are remembered in the browser between visits. They are remembered per
 browser, not per account, and they are never in the address, so the choice
 cannot be shared or linked to.
 
+On a phone it also has **Find a team** (2026-12-30): a reader who knows only the name of
+a team does not have to know its division. Its text is in the address (`?q=`).
+
 It also **remembers where the user was scrolled to** and puts them back when they
 come back with the browser's Back button. In a 2026-11-06 test in headless Chromium
 against fake data it did so in every run tried; the interrupt table has the
@@ -56,8 +59,18 @@ right record, that reads "Under review" too. The rule is on the
 [team page](team-details.md#the-simple-case). All results of those seasons come from one
 read for the whole list, after the cards are on the screen; if it fails, the stored figures stay.
 
+**Find a team (2026-12-30).** Below 768 pixels one search field stands above the list. (A
+wider screen has Search in the top bar.) While there is text, the page shows one flat list of
+the teams that match, best match first, in the chosen style, also when the view is By
+Division: a team is found in every division, not only in the open one. The search is the
+same one as in the top bar: it forgives case, quotes, dots and spaces, and "and" for "&". A line says
+"3 teams found". With no match it says "No team matches “xyz”." with a **Clear search**
+button. If the last read of the teams failed, "We couldn't load the teams. Please try again."
+stands there too, because the team can be new (2026-12-31). The × in the field clears it too. With no text the page is the normal one, with the
+same division open.
+
 The user opens a team, reads it, and presses Back. `/teams` returns with the
-same layout and the same grouping, and at the same scroll position: in the
+same layout, the same grouping, the same open division and the same search text, and at the same scroll position: in the
 2026-11-06 test it landed within 1 pixel of where the user had left.
 
 ## The interaction, event by event
@@ -71,6 +84,9 @@ stateDiagram-v2
     listed --> division_open : By Division — open one division
     division_open --> listed : close it
     division_open --> division_open : open another (the first one closes)
+    listed --> searching : type in Find a team (phone)
+    searching --> listed : clear the text
+    searching --> [*] : open a team
     failed --> loading : press Try Again
     listed --> [*] : open a team
 ```
@@ -94,7 +110,8 @@ Then the teams are fetched. **Hidden teams are removed**; see
 else is listed, in every division, with no paging and no limit.
 
 While the fetch is in flight the page shows three placeholder cards in the
-chosen style. Nothing is focused and nothing is prefilled.
+chosen style. Nothing is focused. An address with `?q=` fills in Find a team and shows the
+field at every width; it then stays, also when the text is gone.
 
 Arriving does write something, quietly: the three preferences are saved back to
 the browser on the first render, whether or not the user touches anything.
@@ -110,8 +127,8 @@ Nothing else is recorded, and no draft of anything is kept.
 
 ### Begin editing
 
-There is nothing to edit here. "Editing" on this page means changing one of the
-three preferences, and each takes effect immediately: the list fades out and
+There is nothing to edit here. "Editing" on this page means a search (see the simple
+case), or changing one of the three preferences, and each takes effect immediately: the list fades out and
 back in, re-sorted or re-grouped, and the choice is written to the browser at
 once. There is no Apply and no Cancel.
 
@@ -148,7 +165,9 @@ division that starts open does not, so arriving on the page never moves it.
 One division starts open, as soon as the teams have loaded. Which one is not
 chosen: it is whichever non-empty division happens to come first, which follows
 from the alphabetical order the teams arrive in. A visitor who closes it is not
-overruled — the page does not re-open it.
+overruled — the page does not re-open it. Back from a team opens the division the visitor
+had open (2026-12-30; before, the first one opened again), and a new sort or view keeps it
+too. A reload starts with the first one.
 
 A card does not repeat its section's heading (2026-12-30): when the heading names
 the same division, the badge is not drawn, and a screen reader still hears the
@@ -158,7 +177,10 @@ Sorting applies inside each division as well as across the whole list. Power
 Score sorts by power score, highest first, treating a team with no power score as
 zero. A-Z sorts by name, ignoring case.
 
-The address never changes. `/teams` is `/teams` in every combination.
+The address holds the text of Find a team as `?q=`, and nothing else: a preference never
+changes it. Each letter takes the place of the one before, so typing adds no step to Back.
+Enter puts the phone's keyboard away. It opens no team, so nobody lands on a page by
+surprise.
 
 ### Submit
 
@@ -179,21 +201,21 @@ link as the team's name and picture).
 | The record's state   | A hidden team is not listed at all. A team with no players, no matches, or no power score is listed like any other.                                                                                                                                                                                 | A team hidden elsewhere stays on screen until this page refetches.                                                                       |
 | The season's state   | The list is not filtered by season; it is every team the league has, minus hidden ones. Records and power scores on the cards are the active season's; a team with none shows last season (see the simple case).                                                                                    | A season changeover changes every record on the page at the next refetch, with no sign that it has happened.                             |
 | Viewport             | Decides the first-ever grouping default, the card layout, and whether Sort can be changed at all. On a phone a **grid** card shows only the logo, the name, and the record; the division badge, the power score, and the "…" menu are all dropped. A **list** card keeps everything, menu included. | Re-flows on rotation. The stored preferences do not change, so a window resized past the breakpoint keeps the grouping it had.           |
-| Keys the app honours | No shortcuts. Tab reaches the preference buttons, then each card's name, and for an admin its menu.                                                                                                                                                                                                 | Enter opens the focused link. Escape closes an open preference dropdown or card menu.                                                    |
+| Keys the app honours | No shortcuts. Tab reaches the preference buttons, Find a team on a phone, then each card's name, and for an admin its menu.                                                                                                                                                                         | Enter opens the focused link. Escape closes an open preference dropdown or card menu.                                                    |
 
 ## Cancel and interrupt
 
 | Event                                                       | Before the first edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | While editing or submitting                                                                                                                                          |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Closes an open dropdown or card menu. It does not undo a preference that has already been chosen — there is no undo.                                                 |
-| In-app navigation away, or switching tab within the page    | Preferences are already saved. The scroll position is saved too, and was right at the moment of leaving in every 2026-11-06 run (on this page the code before the fix saved it right as well: 5 of 5 after a team link and 3 of 3 after the bottom tab bar; the overwrite with a smaller number was measured on `/history`). An open division is not: coming back opens the default one again.                                                                                                                                                                                                                                                                                                                          | Same. No request is ever in flight from this page except the initial read.                                                                                           |
+| In-app navigation away, or switching tab within the page    | Preferences are already saved. The scroll position is saved too, and was right at the moment of leaving in every 2026-11-06 run (on this page the code before the fix saved it right as well: 5 of 5 after a team link and 3 of 3 after the bottom tab bar; the overwrite with a smaller number was measured on `/history`). An open division and the search text are kept for Back; a new visit starts without them.                                                                                                                                                                                                                                                                                                   | Same. No request is ever in flight from this page except the initial read.                                                                                           |
 | Browser back or forward                                     | **Back into `/teams` restores the scroll position.** Measured 2026-11-06 (fake data, headless Chromium, 390 pixels wide): within 1 pixel in 5 of 5 runs at an offset of 304 pixels and in 5 of 5 runs across offsets of 100, 200 and 250 (two, two and one runs); after the Schedule tab of the bottom tab bar, then Back, 3 of 3. The page jumps to the saved spot, holds it for up to three seconds, and stops at once when the reader scrolls (a wheel turn, a touch, a key press or a mouse press). Three other routes (`/stats`, `/history`, `/insights`) run the same code. Forward is the same kind of move; it was not measured in a browser and is covered by unit tests only. Safari and iOS were not tested. | Same.                                                                                                                                                                |
 | Reload, or the tab closed                                   | Preferences survive; they are stored in the browser. Scroll position survives a reload (300px before, 300px after in the 2026-11-05 test). A closed tab was not tested. The open division does not.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Same.                                                                                                                                                                |
 | Network lost mid-request                                    | Nothing loads. In **By Division** the page shows "We couldn't load the teams. Please try again." with a Try Again button. In **All Teams** the same message appears only when nothing was cached; if a stale list is held, it is shown instead with no warning that it is old.                                                                                                                                                                                                                                                                                                                                                                                                                                          | Preferences still save; they never touch the network.                                                                                                                |
 | The request fails or times out                              | The read is retried once, then one of the two states above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | As above.                                                                                                                                                            |
 | The session expires                                         | No effect. The list is public.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | No effect.                                                                                                                                                           |
 | The same record changed in another tab, or by another user  | No realtime. A renamed team, a re-tiered team, or a newly hidden team does not reach an open page until a refetch.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Same. Two tabs can hold two different lists, and the preferences written by the last one to change win.                                                              |
-| Browser autofill or a password manager writes into the form | No effect. There are no fields.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | No effect.                                                                                                                                                           |
+| Browser autofill or a password manager writes into the form | No effect. Find a team asks for no autofill.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | No effect.                                                                                                                                                           |
 | The window loses focus                                      | Nothing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | **Returning refetches the list if it is over five minutes old.** Records and power scores can change; sorted by Power Score, the cards can reorder under the cursor. |
 
 After an interrupt the user gets the page back with the layout and scroll they
@@ -225,8 +247,8 @@ instead.
 **Toasts and notifications.** None from browsing. Deleting a team raises one;
 that belongs to the admin document.
 
-**URL state.** None. The style, the grouping, the sort, and the open division
-are all invisible to the address, so no arrangement of this page can be shared,
+**URL state.** Only the text of Find a team, as `?q=`. The style, the grouping, the sort, and the
+open division are all invisible to the address, so they cannot be shared,
 bookmarked, or reached by a link.
 
 **On a phone.** Grid cards drop to two per row and carry only a logo, a name
@@ -240,7 +262,9 @@ reaches the card's menu. The picture is a second link for a mouse or a finger, o
 of the Tab order. Each division header is a single
 button carrying the division's name and team count, its expanded state, and the
 identity of the list it opens, so it can be reached by Tab and a screen reader
-is told when a section opens or closes. The smooth scroll on opening a division
+is told when a section opens or closes. Find a team is a search field with that name, 44
+pixels tall with 16-pixel text, so an iPhone does not zoom in on it. A screen reader hears
+how many teams were found. The smooth scroll on opening a division
 is not offered as a preference.
 
 **Side effects the user can notice.** Three preference values are written to the

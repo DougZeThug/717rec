@@ -174,5 +174,13 @@ export const trustBracket = (
 export const deniedSeasonOf = (source: SeasonCardSource): string | null => {
   const { season } = source;
   if (!season?.isOver) return null;
-  return trustBracket(source, season, seasonMatches(source, season.id)).isDenied ? season.id : null;
+  return bracketDenies(season, seasonMatches(source, season.id)) ? season.id : null;
 };
+
+/** The same for every closed season of the team: its titles of other years stand on the page too. */
+export const deniedSeasonsOf = (source: SeasonCardSource): ReadonlySet<string> =>
+  new Set(
+    source.seasons
+      .filter((season) => season.isOver && bracketDenies(season, seasonMatches(source, season.id)))
+      .map((season) => season.id)
+  );

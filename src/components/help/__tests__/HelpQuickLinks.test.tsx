@@ -25,9 +25,18 @@ describe('Help sections', () => {
       ['Report a score', '/'],
     ]);
     screen.getAllByRole('link').forEach((link) => expect(link).toHaveClass('min-h-11'));
-    expect(
-      screen.getByText(/In Your matches on Home, tap Score on match night, or Report final/)
-    ).toHaveTextContent('under Pending Scores by the next afternoon');
+    // Two readers, one short instruction each.
+    expect(screen.getAllByRole('term').map((term) => term.textContent)).toEqual([
+      'Approved on your team',
+      'Everyone else',
+    ]);
+    const [member, other] = screen.getAllByRole('definition');
+    expect(member).toHaveTextContent(
+      'In Your matches on Home, tap Score on match night. Once the match says Score owed, tap Report final.'
+    );
+    expect(other).toHaveTextContent(
+      'Look under Pending Scores on Home. A match with no score is there by the next afternoon.'
+    );
   });
 
   it('renders quick link CTAs with expected routes', () => {

@@ -24,7 +24,7 @@ import { describeChart } from '@/utils/charts/chartAccessibility';
 import { getDivisionHexColor } from '@/utils/colors/divisionHexColors';
 import { formatOrdinal } from '@/utils/percentileUtils';
 
-import { useDeniedSeason, withoutDeniedPlace } from './seasonCard/deniedSeason';
+import { useDeniedSeasons, withoutDeniedPlace } from './seasonCard/deniedSeason';
 
 interface TeamCareerPowerScoreChartProps {
   teamId: string;
@@ -226,14 +226,14 @@ const TeamCareerPowerScoreChart = ({
   const { data: storedSeasons, isLoading: isReading } = useTeamCareerPowerScore(teamId);
   const { advancedStats, isLoading: isChecking } = useTeamSeasonBreakdown(teamId);
   const isLoading = isReading || isChecking;
-  const deniedSeason = useDeniedSeason();
+  const deniedSeasons = useDeniedSeasons();
   // A score from before a corrected result is an old one: the season keeps its place on the
   // line with no point, and a note says why. Its table above has the same rule.
   const inReview = new Set(
     advancedStats?.seasons.filter((season) => season.correction).map((season) => season.seasonId)
   );
   const seasonData = storedSeasons?.map((season) => ({
-    ...withoutDeniedPlace(season, deniedSeason),
+    ...withoutDeniedPlace(season, deniedSeasons),
     ...(inReview.has(season.seasonId) && { powerScore: null }),
   }));
   const reviewed = seasonData?.filter((season) => inReview.has(season.seasonId)) ?? [];

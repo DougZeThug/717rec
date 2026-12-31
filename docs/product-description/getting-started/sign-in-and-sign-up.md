@@ -43,8 +43,9 @@ The user arrives at `/auth` and sees a card headed "Welcome to 717Rec", with no
 line under it. Under it are two tabs,
 Login and Sign Up, with Login already chosen. Below the tabs are an Email field
 and a Password field, and a full-width **Login** button. Below those, a divider
-reading "OR CONTINUE WITH" and a **Google** button. At the foot of the card:
-"Don't have an account? Sign up".
+reading "OR CONTINUE WITH" and a **Google** button. The Sign Up tab is the one way to a new
+account (since 2026-12-30; before, "Don't have an account? Sign up" stood at the foot of the card
+too).
 
 Nothing is filled in and **nothing is focused**. No errors appear while the user
 types. They type an address and a password and press Login. The button becomes
@@ -243,11 +244,10 @@ in the address are listed in
 edge (since 2026-11-10; it was 4 pixels). The same holds on `/forgot-password` and
 `/reset-password`. The email field asks for the email
 keyboard. Both tab triggers are at least 44 pixels tall. The "Forgot password?" link
-and the "Sign up" and "Sign in" links under the form have a 44-pixel tap area
+has a 44-pixel tap area
 ("Forgot password?" was 20, then 36). "Back to login" has a 36-pixel tap area on the
 forgot-password page and on the "This link has expired" page (since 2026-11-10; it
-was 20). The "Don't have an account? Sign up" line under the form stays on one
-line at 320 pixels and keeps its look. The bottom tab bar stays visible below the
+was 20). The bottom tab bar stays visible below the
 card.
 
 **Accessibility.** Both fields have real labels tied to them. The failure panel is

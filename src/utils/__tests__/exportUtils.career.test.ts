@@ -73,6 +73,23 @@ describe('exportCareerStatsToCSV', () => {
     const csv = await readCsv();
     expect(csv.split('\n')[1].split(',')[2]).toBe('');
   });
+
+  it('prints no number and no rank for a figure under review', async () => {
+    const readCsv = captureCsv();
+
+    exportCareerStatsToCSV([
+      ranking({
+        teamName: 'Held',
+        careerPowerScore: 90,
+        inReview: { careerPowerScore: { low: 80, high: 90 } },
+      }),
+      ranking({ teamName: 'Known' }),
+    ]);
+
+    const [, first, second] = (await readCsv()).split('\n');
+    expect(first).toMatch(/^2,Known,.*,71\.25$/);
+    expect(second).toMatch(/^,Held,.*8-2.*,Under review$/);
+  });
 });
 
 describe('exportHeadToHeadToCSV', () => {

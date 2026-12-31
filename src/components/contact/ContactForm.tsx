@@ -3,8 +3,10 @@ import React, { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 import {
   CONTACT_TOPIC_OPTIONS,
   type ContactTopic,
@@ -132,7 +134,7 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSent }) => {
         // On the left: a failed send opens its message at the bottom right of a
         // desktop screen, where it covered this button and blocked the next try.
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={isSending} className="gap-2">
+          <Button type="submit" disabled={isSending} className={cn(growingButton, 'gap-2')}>
             <Send className="size-4" />
             {isSending ? 'Sending…' : 'Send message'}
           </Button>

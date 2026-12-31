@@ -95,6 +95,30 @@ describe('CommandPalette team search', () => {
     expect(second).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('shows the crest of each team, or its first letters', async () => {
+    fetchTeams.mockResolvedValue([
+      { ...LISTED[0], name: 'Air Mail', logoUrl: '/air-mail.png' },
+      { ...LISTED[1], name: 'Bag Bandits' },
+    ]);
+    const { dialog } = await openPalette();
+
+    const withCrest = await dialog.findByRole('option', { name: /Air Mail/u });
+    expect(withCrest.querySelector('img')).toHaveAttribute('src', '/air-mail.png');
+    // Decoration: the name of the row still starts with the name of the team.
+    const withLetters = dialog.getByRole('option', { name: /^Bag Bandits/u });
+    expect(withLetters).toHaveTextContent(/^BB/u);
+  });
+
+  // The measured contrast is in e2e/large-text; this pins the class.
+  it('prints the division in the colour of the row that is marked', async () => {
+    const { dialog } = await openPalette();
+    await dialog.findByText('3 Amigos');
+
+    for (const division of dialog.getAllByText('Intermediate')) {
+      expect(division).toHaveClass('in-data-[selected=true]:text-inherit');
+    }
+  });
+
   it('never finds a Hidden team', async () => {
     const { user, dialog, input } = await openPalette();
     await dialog.findByText('3 Amigos');

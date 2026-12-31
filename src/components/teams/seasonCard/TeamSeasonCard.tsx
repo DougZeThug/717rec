@@ -44,6 +44,32 @@ const asOf = () =>
     new Date()
   );
 
+/** The other team's story of the same match: one flat block, one link in each row. */
+const OtherSideLinks: React.FC<{ links: readonly OtherSide[] }> = ({ links }) => (
+  <div className="mt-4 divide-y divide-paper-cream/40 bg-paper-ink text-paper-cream">
+    {links.map(({ night, label, cue, to }) => (
+      <Link
+        key={to}
+        to={to}
+        className="group block space-y-2 p-[min(1rem,5vw)] focus-visible:outline-2 focus-visible:-outline-offset-6 focus-visible:outline-current"
+      >
+        <p className="paper-mono text-xs">
+          {night && (
+            <>
+              {night} <span aria-hidden="true">/</span>{' '}
+            </>
+          )}
+          The other side
+        </p>
+        <p className="paper-display text-balance text-[min(1.75rem,8vw)] [overflow-wrap:anywhere] sm:text-[2rem]">
+          {label}
+        </p>
+        <p className="text-sm underline underline-offset-4 group-hover:decoration-2">{cue}</p>
+      </Link>
+    ))}
+  </div>
+);
+
 /** The card itself: whose season, the story, its results, then the full record. */
 const CardFace: React.FC<{
   card: SeasonCard;
@@ -104,17 +130,18 @@ const CardFace: React.FC<{
         </div>
       ))}
     </dl>
-    <p className="mt-2 flex flex-wrap gap-x-6 border-t border-dashed border-paper-ink pt-1">
+    {otherSide.length > 0 && <OtherSideLinks links={otherSide} />}
+    <p
+      className={cn(
+        'mt-2 flex flex-wrap gap-x-6',
+        otherSide.length === 0 && 'border-t border-dashed border-paper-ink pt-1'
+      )}
+    >
       {shown.link && (
         <Link to={shown.link.to} className={LINK}>
           {shown.link.label}
         </Link>
       )}
-      {otherSide.map(({ label, to }) => (
-        <Link key={to} to={to} className={LINK}>
-          {label}
-        </Link>
-      ))}
       <Link to={historySeasonHref(card.seasonId)} className={LINK}>
         Season standings
       </Link>

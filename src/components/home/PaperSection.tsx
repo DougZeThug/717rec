@@ -13,6 +13,8 @@ interface PaperSectionProps {
   /** A link cell at the end of the label row, such as "View all". */
   action?: { to: string; label: string };
   id?: string;
+  /** For a link that lands on this section's heading. */
+  headingId?: string;
   className?: string;
   /** Bleed to the screen edges on phones, like the Blind Draw card. */
   bleed?: boolean;
@@ -30,6 +32,7 @@ const PaperSection: React.FC<PaperSectionProps> = ({
   meta,
   action,
   id,
+  headingId,
   className,
   bleed = true,
   children,
@@ -43,8 +46,15 @@ const PaperSection: React.FC<PaperSectionProps> = ({
       className
     )}
   >
-    <div className="paper-mono flex items-center text-xs text-paper-ink dark:text-paper-cream">
-      <h2 className="px-3 py-2 text-xs font-semibold">{title}</h2>
+    {/* The link takes a line of its own where the longest words do not fit beside it. */}
+    <div className="paper-mono flex flex-wrap items-center text-xs text-paper-ink dark:text-paper-cream">
+      <h2
+        id={headingId}
+        tabIndex={headingId ? -1 : undefined}
+        className="max-w-max grow-99 basis-[min-content] scroll-mt-24 px-3 py-2 text-xs font-semibold"
+      >
+        {title}
+      </h2>
       {/* Full ink (it holds "Tonight · Thu 12.17"); a lighter weight than the title. */}
       {meta !== undefined && <div className="flex-1 px-3 py-2 font-normal">{meta}</div>}
       {action && (

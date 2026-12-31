@@ -3,6 +3,7 @@ import React from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
 import { cn } from '@/lib/utils';
 
 interface EmptyStateAction {
@@ -108,7 +109,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
                 key={action.href ?? action.label}
                 variant={action.variant || 'default'}
                 onClick={action.onClick}
-                className="min-w-[120px]"
+                className={cn('min-w-[120px]', growingButton)}
                 asChild={Boolean(action.href)}
               >
                 {action.href ? <Link to={action.href}>{content}</Link> : content}

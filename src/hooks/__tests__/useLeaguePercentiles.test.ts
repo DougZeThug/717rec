@@ -216,3 +216,51 @@ describe('useLeaguePercentiles', () => {
     expect(result.current.getTeamPercentiles('team-1')).toBeNull();
   });
 });
+
+describe('useLeaguePercentiles while a corrected result leaves a figure open', () => {
+  const held = careerTeam({
+    teamId: 'held',
+    careerPowerScore: 80,
+    inReview: { careerPowerScore: { low: 74, high: 80 } },
+  });
+  const league = [
+    held,
+    careerTeam({ teamId: 'top', careerPowerScore: 90 }),
+    careerTeam({ teamId: 'near', careerPowerScore: 76 }),
+    careerTeam({ teamId: 'low', careerPowerScore: 60 }),
+  ];
+  const powerRank = (teamId: string) => {
+    const { rank, total } = percentilesFor(league, teamId)?.powerScore ?? {};
+    return [rank, total];
+  };
+
+  it('gives no place to that team, nor to one that it can pass, and moves nobody up', () => {
+    expect(powerRank('held')).toEqual([0, 0]);
+    expect(powerRank('near')).toEqual([0, 0]);
+    expect(powerRank('top')).toEqual([1, 4]);
+    expect(powerRank('low')).toEqual([4, 4]);
+  });
+
+  it('gives no title rank while nobody can say how many teams have a title', () => {
+    const titles = (low: number) => [
+      careerTeam({ teamId: 'two', championships: 2 }),
+      careerTeam({ teamId: 'three', championships: 3 }),
+      careerTeam({
+        teamId: 'open',
+        championships: low,
+        inReview: { championships: { low, high: low + 1 } },
+      }),
+    ];
+    // The open team has its first title or none: "2nd of 2" could be "2nd of 3".
+    expect(percentilesFor(titles(0), 'three')?.championships.rank).toBe(0);
+    expect(percentilesFor(titles(0), 'three')?.winPercentage.rank).toBe(1);
+    // With one sure title it is in the group in any case. Only the team that it can reach
+    // has no place.
+    expect(percentilesFor(titles(1), 'three')?.championships).toMatchObject({ rank: 1, total: 3 });
+    expect(percentilesFor(titles(1), 'two')?.championships.rank).toBe(0);
+  });
+
+  it('keeps the places of the other figures', () => {
+    expect(percentilesFor(league, 'held')?.winPercentage.rank).toBe(1);
+  });
+});

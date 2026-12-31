@@ -16,7 +16,7 @@ const rows: TeamCareerData[] = [
     teamId: 't1',
     teamName: 'Team One',
     divisionName: 'Competitive',
-    seasonData: [{ seasonName: 'Fall 2025', powerScore: 71.2, seasonOrder: 1 }],
+    seasonData: [{ seasonId: 'fall', seasonName: 'Fall 2025', powerScore: 71.2, seasonOrder: 1 }],
   },
 ];
 

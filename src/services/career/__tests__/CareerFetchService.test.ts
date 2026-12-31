@@ -250,7 +250,7 @@ describe('fetchCareerData query flow', () => {
 
       expect(callsOn('teams', 'select')[0][0]).toBe('divisions(division_weight)');
       expect(callsOn('team_season_stats', 'select')[0][0]).toContain(
-        'seasons!inner(name, start_date, is_archived)'
+        'seasons!inner(name, start_date, is_archived, is_active, playoffs_active)'
       );
       expect(callsOn('matches', 'select')[0][0]).toContain('team1:teams!matches_team1_id_fkey');
       expect(callsOn('matches_archive', 'select')[0][0]).toContain('team2_game_wins');
@@ -448,7 +448,7 @@ describe('fetchCareerData query flow', () => {
       expect(recorded.slice(-2).map((q) => q.table)).toEqual(['brackets', 'brackets']);
       expect(bracketQueries[0].calls[0][1][0]).toContain('division_weight');
       expect(bracketQueries[0].calls[0][1][0]).toContain('display_division');
-      expect(bracketQueries[1].calls[0][1][0]).toBe('id, season_id');
+      expect(bracketQueries[1].calls[0][1][0]).toBe('id, season_id, format');
       for (const query of bracketQueries) {
         expect(query.calls.find(([m]) => m === 'in')?.[1]).toEqual(['id', ['b1', 'b2']]);
       }

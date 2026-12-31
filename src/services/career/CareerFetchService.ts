@@ -1,6 +1,8 @@
 import { supabase } from '@/integrations/supabase/client';
 import { fetchRealDivisionOverrides } from '@/services/divisions/RealDivisionService';
 import { fetchAllPages } from '@/services/shared/pagination';
+import { checkCareers } from '@/utils/career/careerCheck';
+import { careerSource } from '@/utils/career/careerSource';
 import { MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
 import { applyRealDivisions } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
@@ -29,7 +31,8 @@ const runCareerQueries = (teamId: string) =>
         sos,
         division_name,
         season_id,
-        seasons!inner(name, start_date, is_archived)
+        power_score,
+        seasons!inner(name, start_date, is_archived, is_active, playoffs_active)
       `
       )
       .eq('team_id', teamId),
@@ -92,7 +95,10 @@ const runCareerQueries = (teamId: string) =>
         team2_score,
         team1_id,
         team2_id,
-        bracket_id
+        bracket_id,
+        round,
+        position,
+        match_type
       `
       )
       .or(`team1_id.eq.${teamId},team2_id.eq.${teamId}`)
@@ -181,14 +187,15 @@ const fetchBracketDivisionInfo = async (
   return { weights, displayNames };
 };
 
-/** Bracket -> season_id map. Brackets with no season are left out. */
-const fetchBracketSeasonMap = async (bracketIds: string[]): Promise<Record<string, string>> => {
+/** Bracket -> season_id map (brackets with no season are left out), and bracket -> format. */
+const fetchBracketSeasons = async (bracketIds: string[]) => {
   const bracketSeasonMap: Record<string, string> = {};
-  if (bracketIds.length === 0) return bracketSeasonMap;
+  const bracketFormats: Record<string, string | null> = {};
+  if (bracketIds.length === 0) return { bracketSeasonMap, bracketFormats };
 
   const { data: bracketSeasonData, error } = await supabase
     .from('brackets')
-    .select('id, season_id')
+    .select('id, season_id, format')
     .in('id', bracketIds);
 
   if (error) handleDatabaseError(error, 'Failed to fetch bracket seasons');
@@ -197,8 +204,9 @@ const fetchBracketSeasonMap = async (bracketIds: string[]): Promise<Record<strin
     if (bracket.season_id) {
       bracketSeasonMap[bracket.id] = bracket.season_id;
     }
+    bracketFormats[bracket.id] = bracket.format;
   }
-  return bracketSeasonMap;
+  return { bracketSeasonMap, bracketFormats };
 };
 
 /** Lookup map: "teamId_seasonId" -> divisionname (from team_details_archive). */
@@ -251,8 +259,23 @@ export const fetchCareerData = async (teamId: string): Promise<CareerData | null
   const bracketIds = uniqueBracketIds(playoffMatches);
   const [
     { weights: bracketDivisionWeights, displayNames: bracketDivisionDisplayNames },
-    bracketSeasonMap,
-  ] = await Promise.all([fetchBracketDivisionInfo(bracketIds), fetchBracketSeasonMap(bracketIds)]);
+    { bracketSeasonMap, bracketFormats },
+  ] = await Promise.all([fetchBracketDivisionInfo(bracketIds), fetchBracketSeasons(bracketIds)]);
+  const currentSeasonId = activeSeason?.id || null;
+
+  // The team's own results say whether its season records are still right. The same
+  // check as the career rankings, which read every team.
+  const checks = checkCareers(
+    careerSource({
+      seasonStats: (seasonStats ?? []).map((row) => ({ ...row, team_id: teamId })),
+      currentMatches: currentMatches ?? [],
+      archivedMatches: archivedMatches ?? [],
+      playoffMatches: playoffMatches ?? [],
+      bracketSeasonMap,
+      bracketFormats,
+      currentSeasonId,
+    })
+  );
 
   return {
     teamData,
@@ -267,6 +290,7 @@ export const fetchCareerData = async (teamId: string): Promise<CareerData | null
     bracketSeasonMap,
     teamDivisionWeight,
     // Use the authoritative active season from seasons table
-    currentSeasonId: activeSeason?.id || null,
+    currentSeasonId,
+    check: checks.get(teamId),
   };
 };

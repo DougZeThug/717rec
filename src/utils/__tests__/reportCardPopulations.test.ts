@@ -7,6 +7,7 @@ import type { LeagueTeamMatchStats } from '@/utils/teamDetailsUtils/leagueMatchS
 import {
   collectCareerPopulations,
   collectSeasonPopulations,
+  gradedCareerFigure,
   isCareerGradeable,
 } from '../reportCardPopulations';
 
@@ -289,5 +290,31 @@ describe('isCareerGradeable', () => {
     ['a team that has never played', 0, 0, false],
   ])('%s', (_label, careerMatchWins, careerMatchLosses, expected) => {
     expect(isCareerGradeable({ careerMatchWins, careerMatchLosses })).toBe(expected);
+  });
+});
+
+describe('collectCareerPopulations while a corrected result leaves a figure open', () => {
+  const held = careerRanking({
+    teamId: 'held',
+    careerPowerScore: 50,
+    inReview: { careerPowerScore: { low: 40, high: 55 } },
+  });
+  const team = (teamId: string, careerPowerScore: number) =>
+    careerRanking({ teamId, careerPowerScore });
+  const ahead = team('ahead', 60);
+  const near = team('near', 45);
+  const behind = team('behind', 30);
+  const all = [held, ahead, near, behind];
+
+  it('still counts that team, so no team behind it moves up', () => {
+    const { powerScores, winPcts } = collectCareerPopulations(all);
+    expect(powerScores).toEqual([40, 60, 45, 30]);
+    expect(winPcts).toHaveLength(4);
+  });
+
+  it('grades only the teams that are ahead of it or behind it for sure', () => {
+    const graded = all.map((row) => gradedCareerFigure(row, all, 'careerPowerScore'));
+    expect(graded).toEqual([null, 60, null, 30]);
+    expect(gradedCareerFigure(held, all, 'careerWinPercentage')).toBe(0.5);
   });
 });

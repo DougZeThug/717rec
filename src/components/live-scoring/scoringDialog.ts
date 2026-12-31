@@ -9,5 +9,5 @@
 export const scoringDialog =
   'w-[calc(100%-min(2rem,10vw))] grid-cols-[minmax(0,1fr)] p-[min(1.5rem,7.5vw)] [overflow-wrap:anywhere]';
 
-/** For its buttons: the words wrap inside the button, 44 px tall at least. */
-export const scoringDialogButton = 'h-auto min-h-[44px] px-[min(1rem,5vw)] whitespace-normal';
+/** For its buttons. */
+export { growingButton as scoringDialogButton } from '@/components/ui/button-variants';

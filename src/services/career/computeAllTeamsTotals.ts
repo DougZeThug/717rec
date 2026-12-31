@@ -3,6 +3,7 @@ import { BulkTeamCareerData, fetchAllTeamsCareerData } from '@/services/career/C
 import { fetchCareerTableData } from '@/services/career/CareerTableFetchService';
 import type { CareerData } from '@/services/career/CareerTypes';
 import { Team } from '@/types';
+import type { CareerCheck, SeasonRecords } from '@/types/career';
 import {
   calculateCareerClutchRate,
   calculateCareerMatchStats,
@@ -13,6 +14,7 @@ import {
 } from '@/utils/career';
 import type { CareerClutchResult } from '@/utils/career/calculateClutchRate';
 import { calculatePlayoffConsistency } from '@/utils/career/calculatePlayoffNarratives';
+import { correctCareer, seasonRecords } from '@/utils/career/careerCheck';
 import { isPlayedPlayoffMatch } from '@/utils/career/isPlayedPlayoffMatch';
 import { playoffRecordBySeason } from '@/utils/career/playoffPlace';
 import { DivisionRecords, PlayoffFinish, SweepRateResult, TeamTotals } from '@/utils/career/types';
@@ -53,6 +55,58 @@ const noDivisionRecords = (): DivisionRecords => ({
   intermediate: { wins: 0, losses: 0 },
   recreational: { wins: 0, losses: 0 },
 });
+
+const recordsOf = (seasonStats: CareerData['seasonStats']): SeasonRecords =>
+  seasonRecords(
+    (seasonStats ?? []).map((row) => ({
+      seasonId: row.season_id ?? '',
+      champion: row.champion === true,
+      runnerUp: row.runner_up === true,
+      playoffRank: row.playoff_rank ?? null,
+      matchWins: row.match_wins ?? 0,
+      matchLosses: row.match_losses ?? 0,
+      gameWins: row.game_wins ?? 0,
+      gameLosses: row.game_losses ?? 0,
+    }))
+  );
+
+/**
+ * The totals with the figures that the league's results give, where they deny a stored
+ * season record. The Power Score stays as it is stored: `in_review` says that it is old.
+ */
+export const correctTotals = (totals: TeamTotals, check: CareerCheck | undefined): TeamTotals => {
+  if (!check) return totals;
+  const { inReview, ...figures } = correctCareer(
+    {
+      careerMatchWins: totals.career_match_wins,
+      careerMatchLosses: totals.career_match_losses,
+      careerGameWins: totals.career_game_wins,
+      careerGameLosses: totals.career_game_losses,
+      careerSweepRate: totals.career_sweep_rate,
+      careerSos: totals.career_sos,
+      careerPowerScore: totals.career_power_score,
+      championships: totals.championships,
+      runnerUps: totals.runner_ups,
+    },
+    check
+  );
+  return {
+    ...totals,
+    career_match_wins: figures.careerMatchWins,
+    career_match_losses: figures.careerMatchLosses,
+    career_game_wins: figures.careerGameWins,
+    career_game_losses: figures.careerGameLosses,
+    championships: figures.championships,
+    runner_ups: figures.runnerUps,
+    playoff_finishes: totals.playoff_finishes.map((finish) =>
+      check.deniedSeasons.has(finish.season_id ?? '')
+        ? { ...finish, rank: null, champion: false, runner_up: false }
+        : finish
+    ),
+    ...(inReview && { in_review: inReview }),
+    check,
+  };
+};
 
 /**
  * Computes TeamTotals for one team from its career data. This is the ONE copy
@@ -209,19 +263,23 @@ export async function computeTotalsFromCareerData(
 
   const playoff_consistency = calculatePlayoffConsistency(seasonStats, playoffRecords);
 
-  return {
-    ...matchStats,
-    ...playoffStats,
-    championships,
-    runner_ups,
-    playoff_finishes,
-    career_power_score,
-    ...sweepStats,
-    ...clutchStats,
-    career_sos,
-    division_records,
-    playoff_consistency,
-  };
+  return correctTotals(
+    {
+      ...matchStats,
+      ...playoffStats,
+      championships,
+      runner_ups,
+      playoff_finishes,
+      career_power_score,
+      ...sweepStats,
+      ...clutchStats,
+      career_sos,
+      division_records,
+      playoff_consistency,
+      season_records: recordsOf(seasonStats),
+    },
+    data.check
+  );
 }
 
 /**

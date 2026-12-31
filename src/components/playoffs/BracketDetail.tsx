@@ -21,7 +21,9 @@ import type { TeamPath } from '@/utils/playoffs/teamPath';
 import BracketAdminToolbar from './admin/BracketAdminToolbar';
 import EditBracketDialog from './admin/EditBracketDialog';
 import RearrangeBracketDialog from './admin/RearrangeBracketDialog';
+import ChampionLead from './ChampionLead';
 import { SeedingUpdateDialog } from './SeedingUpdateDialog';
+import ShowTeamPicker from './ShowTeamPicker';
 import TeamPathList from './TeamPathList';
 
 interface BracketDetailProps {
@@ -36,6 +38,13 @@ interface BracketDetailProps {
   liveUpdates?: boolean;
   /** One team's matches, for a link that is about that team. */
   teamPath?: TeamPath | null;
+  /** The champion's matches. Null when they do not prove the stored champion. */
+  championPath?: TeamPath | null;
+  /** A finished bracket whose result nobody can name now. */
+  isInReview?: boolean;
+  /** The teams that the reader can choose on a finished bracket. */
+  teamPaths?: TeamPath[];
+  onShowTeam?: (teamId: string) => void;
 }
 
 // Softer, league-standard tier accent for the bracket card top border
@@ -79,7 +88,10 @@ const BracketTitleBlock: React.FC<{
   liveUpdates: boolean;
   /** The buttons that jump to the parts of the page below, when there are any. */
   jumps: React.ReactNode;
-}> = ({ bracket, seasonInPlay, liveUpdates, jumps }) => (
+  /** The champion leads the page: the bracket's own name steps back to a small line. */
+  leadPath: TeamPath | null;
+  isInReview: boolean;
+}> = ({ bracket, seasonInPlay, liveUpdates, jumps, leadPath, isInReview }) => (
   <div className="min-w-0">
     <div className="flex flex-wrap items-center gap-x-4">
       <BracketStatusLine
@@ -89,34 +101,74 @@ const BracketTitleBlock: React.FC<{
       />
       {jumps}
     </div>
-    <CardTitle
-      className={cn('paper-title', blueAmber.text.heading, 'text-2xl font-bold tracking-tight')}
-    >
-      {formatBracketName(bracket.name ?? '')}
-    </CardTitle>
-    <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="whitespace-nowrap font-medium">{bracket.division} Division</span>
-      <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
-        <span className="text-muted-foreground">•</span>
-        <span>{bracket.format}</span>
-      </span>
-    </CardDescription>
+    {leadPath ? (
+      <ChampionLead path={leadPath} bracketName={formatBracketName(bracket.name ?? '')} />
+    ) : (
+      <>
+        <CardTitle
+          className={cn('paper-title', blueAmber.text.heading, 'text-2xl font-bold tracking-tight')}
+        >
+          {formatBracketName(bracket.name ?? '')}
+        </CardTitle>
+        <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="whitespace-nowrap font-medium">{bracket.division} Division</span>
+          <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
+            <span className="text-muted-foreground">•</span>
+            <span>{bracket.format}</span>
+          </span>
+        </CardDescription>
+      </>
+    )}
+    {isInReview && <p className="mt-2 font-medium">The result is under review.</p>}
   </div>
 );
 
-/** One team's matches first when the link asked for them, then the whole bracket. */
+interface BracketLeadProps {
+  isCompleted: boolean;
+  teamPath: TeamPath | null;
+  championPath: TeamPath | null;
+  teamPaths: TeamPath[];
+  onShowTeam?: (teamId: string) => void;
+}
+
+/** The matches of the team in the address, else of the champion, and the choice of a team. */
+const BracketLead: React.FC<BracketLeadProps> = ({
+  isCompleted,
+  teamPath,
+  championPath,
+  teamPaths,
+  onShowTeam,
+}) => (
+  <>
+    {/* Above the matches, so it stays in place when another team has more of them. */}
+    {isCompleted && onShowTeam && teamPaths.length > 0 && (
+      <ShowTeamPicker
+        teams={teamPaths}
+        teamId={teamPath?.teamId ?? ''}
+        noTeamLabel={championPath ? 'The champion' : 'Choose a team'}
+        onShowTeam={onShowTeam}
+      />
+    )}
+    {teamPath && <TeamPathList path={teamPath} />}
+    {!teamPath && championPath && <TeamPathList path={championPath} title="Match by match" />}
+  </>
+);
+
+/** One team's matches first, when there is a team to tell about, then the whole bracket. */
 const BracketBody: React.FC<{
   bracketId: string;
   bracket: PlayoffBracket;
   teams: Team[];
-  teamPath: TeamPath | null;
+  /** What stands above the drawing. The drawing then gets a heading of its own. */
+  lead: React.ReactNode;
+  showsChampion: boolean;
   drawingHeadingId: string;
   standingsHeadingId: string;
-}> = ({ bracketId, bracket, teams, teamPath, drawingHeadingId, standingsHeadingId }) => (
+}> = ({ bracketId, bracket, teams, lead, showsChampion, drawingHeadingId, standingsHeadingId }) => (
   <>
-    {teamPath && (
+    {lead && (
       <>
-        <TeamPathList path={teamPath} />
+        {lead}
         <h3
           id={drawingHeadingId}
           tabIndex={-1}
@@ -128,9 +180,9 @@ const BracketBody: React.FC<{
     )}
     <BracketView bracketId={bracketId} bracket={bracket} teams={teams || []} />
 
-    <ChampionDisplay championId={bracket.champion} teams={teams} />
+    {showsChampion && <ChampionDisplay championId={bracket.champion} teams={teams} />}
 
-    {/* Last, so the bracket is on the first screen. */}
+    {/* Last: a button at the top jumps here. */}
     <FinalStandings
       bracketId={bracketId}
       show={bracket.state === 'completed'}
@@ -148,6 +200,10 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
   seasonInPlay = false,
   liveUpdates = false,
   teamPath = null,
+  championPath = null,
+  isInReview = false,
+  teamPaths = [],
+  onShowTeam,
 }) => {
   const { isAdminAccessGranted } = useAdminAccess();
   const { resolvedTheme } = useTheme();
@@ -164,6 +220,8 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
   const standingsHeadingId = `final-standings-${bracketId}`;
   const drawingHeadingId = `full-bracket-${bracketId}`;
   const hasStandings = isCompleted && (standings?.length ?? 0) > 0;
+  const leadPath = teamPath ? null : championPath;
+  const hasLead = isCompleted || teamPath !== null;
 
   // Early return if bracket is not loaded
   if (!bracket) {
@@ -188,7 +246,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
       )}
       id={`bracket-${bracketId}`}
     >
-      <CardHeader className="paper-panel-head bg-gradient-to-r from-transparent via-blue-50/30 to-amber-50/20 dark:from-transparent dark:via-gray-800/30 dark:to-gray-900/80">
+      <CardHeader className="paper-panel-head px-[min(1.5rem,7.5vw)] bg-gradient-to-r from-transparent via-blue-50/30 to-amber-50/20 dark:from-transparent dark:via-gray-800/30 dark:to-gray-900/80">
         <div className="flex justify-between items-center gap-2">
           <BracketTitleBlock
             bracket={bracket}
@@ -197,11 +255,13 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
             jumps={
               bracketLoading ? null : (
                 <>
-                  {teamPath && <JumpTo headingId={drawingHeadingId}>Full bracket</JumpTo>}
+                  {hasLead && <JumpTo headingId={drawingHeadingId}>Full bracket</JumpTo>}
                   {hasStandings && <JumpTo headingId={standingsHeadingId}>Final standings</JumpTo>}
                 </>
               )
             }
+            leadPath={leadPath}
+            isInReview={isInReview}
           />
           {isAdminAccessGranted && (
             <BracketAdminToolbar
@@ -216,7 +276,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
         </div>
       </CardHeader>
       {/* The bracket viewer owns the sideways scrolling, and its swipe hint sits
-          below it — a second scroller here only swallowed the gesture.
+          above it — a second scroller here only swallowed the gesture.
           BracketView keeps a tall box for the drawing. When the viewer leaves the
           drawing out, that box would be empty, so it takes its content's height. */}
       <CardContent className="p-0 has-[[data-drawing-left-out]]:[&>div]:min-h-0">
@@ -229,7 +289,19 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
             bracketId={bracketId}
             bracket={bracket}
             teams={teams}
-            teamPath={teamPath}
+            lead={
+              hasLead && (
+                <BracketLead
+                  isCompleted={isCompleted}
+                  teamPath={teamPath}
+                  championPath={championPath}
+                  teamPaths={teamPaths}
+                  onShowTeam={onShowTeam}
+                />
+              )
+            }
+            // Not under a lead that names the champion already.
+            showsChampion={!isInReview && !leadPath}
             drawingHeadingId={drawingHeadingId}
             standingsHeadingId={standingsHeadingId}
           />

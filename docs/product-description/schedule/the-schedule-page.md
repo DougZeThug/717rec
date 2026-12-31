@@ -28,8 +28,8 @@ says which night is on screen: a label ("Tonight"), the date ("THU 12.17"), an
 arrow on each side of it, **Change date**, and when the matches last arrived
 ("Updated 7:45 PM") with a refresh button.
 
-The page opens on **the next Thursday**, or today if today is Thursday. Once the
-matches arrive, if that date has none, the page moves to **the most recent night
+The page opens on **the next Thursday**, or today if today is Thursday. If that
+date has no matches, it opens on **the most recent night
 that was played** instead — or, before a season starts, to the next night
 scheduled. On a league night itself (Thursday) the order flips to the next
 scheduled night rather than last week's results. A night whose timeslots are
@@ -207,6 +207,12 @@ also waits until it knows why: it reads the season, then the playoffs, and betwe
 seasons the posted nights. In a season there are matches, so it never waits for
 those. The band keeps its height: on a narrow phone "Updated" and the time stand on
 two lines.
+
+**Until the page knows which night it opens on, the band prints no date** (since
+2026-12-30). The space of the date stays empty and the arrows are faded; Change date
+works. Before, it printed the next Thursday, and then another night a moment later. A
+night that the address names is printed at once. When the matches cannot be read, the
+band prints the next Thursday, as before.
 
 In a browser with a saved sign-in the place of **Your night** (two rows) is held
 from the first paint. For a member with two matches nothing moves when the data

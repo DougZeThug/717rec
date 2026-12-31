@@ -69,6 +69,7 @@ const bracket = {
   uses_brackets_manager: true,
   wb_champion_id: teamIds.Aces,
   divisions: { name: 'Competitive', display_division: 'Competitive', division_weight: 1 },
+  seasons: season,
 };
 
 const matches = REGULAR.map(([short, one, games, two, date]) => ({
@@ -132,6 +133,23 @@ export const smallLeague = () => ({
     logo_url: null,
     image_url: null,
     divisions: { name: 'Competitive', display_division: 'Competitive' },
+  })),
+  // The seals that the league gave out on the last night.
+  team_badge_events: (
+    [
+      ['Aces', 'competitive_champion'],
+      ['Bulls', 'competitive_runner_up'],
+    ] as const
+  ).map(([name, badge_type]) => ({
+    id: `badge-${name}`,
+    team_id: teamIds[name],
+    badge_type,
+    season_id: SEASON,
+    awarded_at: '2026-11-19T23:00:00+00:00',
+    created_at: '2026-11-19T23:00:00+00:00',
+    metadata: { season_name: 'Fall 2026', division_name: 'Competitive' },
+    is_active: true,
+    seasons: season,
   })),
   participant: names.map((name, index) => ({
     id: index + 1,
@@ -203,6 +221,63 @@ const isAsked = (row: object, url: URL) =>
       });
   });
 
+/** The two reads that the database works out itself, for the series of two teams. */
+const meetingsOf = (league: SmallLeague, us: string) =>
+  [
+    ...league.matches_archive.map((row) => ({
+      ...row,
+      games: [row.team1_game_wins, row.team2_game_wins],
+    })),
+    ...league.playoff_matches.map((row) => ({
+      ...row,
+      date: '2026-11-01T00:00:00+00:00',
+      games: [row.team1_score, row.team2_score],
+    })),
+  ]
+    .filter((row) => row.team1_id === us || row.team2_id === us)
+    .map((row) => ({ row, side: row.team1_id === us ? 0 : 1 }));
+const headToHead = (league: SmallLeague, us: string) =>
+  names.flatMap((name) => {
+    const met = meetingsOf(league, us).filter(({ row }) =>
+      [row.team1_id, row.team2_id].includes(teamIds[name])
+    );
+    if (teamIds[name] === us || met.length === 0) return [];
+    const wins = met.filter(({ row }) => row.winner_id === us).length;
+    const games = (own: boolean) =>
+      met.reduce((sum, { row, side }) => sum + row.games[own ? side : 1 - side], 0);
+    return {
+      team_id: us,
+      opponent_id: teamIds[name],
+      matches_played: met.length,
+      wins,
+      losses: met.length - wins,
+      game_wins: games(true),
+      game_losses: games(false),
+      // A percentage with one decimal, as the database view gives it: 75, not 0.75.
+      win_pct: Math.round((wins / met.length) * 1000) / 10,
+      last_played_at: '2026-11-19T23:00:00+00:00',
+    };
+  });
+const nameOf = (id: string) => names.find((name) => teamIds[name] === id);
+const matchHistory = (league: SmallLeague, us: string, them: string) =>
+  meetingsOf(league, us)
+    .filter(({ row }) => [row.team1_id, row.team2_id].includes(them))
+    .map(({ row }) => ({
+      id: row.id,
+      date: row.date,
+      location: null,
+      team1_id: row.team1_id,
+      team2_id: row.team2_id,
+      team1_name: nameOf(row.team1_id),
+      team2_name: nameOf(row.team2_id),
+      team1_score: row.games[0],
+      team2_score: row.games[1],
+      team1_game_wins: row.games[0],
+      team2_game_wins: row.games[1],
+      winner_id: row.winner_id,
+      winner_name: nameOf(row.winner_id),
+    }));
+
 /** Answers every page of the app from the rows of `league`, as they are at that moment. */
 export const stubSmallLeague = async (page: Page, league: SmallLeague) => {
   await stubSupabase(page);
@@ -217,4 +292,16 @@ export const stubSmallLeague = async (page: Page, league: SmallLeague) => {
     const isOne = request.headers().accept?.includes('vnd.pgrst.object');
     return route.fulfill(jsonResponse(isOne ? (rows[0] ?? null) : rows));
   });
+  await page.route(
+    /\/rest\/v1\/rpc\/(get_head_to_head_records|get_opponent_match_history)$/,
+    (route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
+      const { p_team_id, p_opponent_id } = request.postDataJSON() as Record<string, string>;
+      const rows = p_opponent_id
+        ? matchHistory(league, p_team_id, p_opponent_id)
+        : headToHead(league, p_team_id);
+      return route.fulfill(jsonResponse(rows));
+    }
+  );
 };

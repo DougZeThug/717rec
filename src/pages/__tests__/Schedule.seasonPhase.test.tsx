@@ -367,6 +367,40 @@ describe('Schedule when the season on screen has no matches', () => {
     expect(noticeTitles()).toEqual(['Between seasons']);
   });
 
+  it('prints no date until it knows the night it opens on', async () => {
+    let answerPosted: (nights: string[]) => void = () => undefined;
+    reads.posted.mockReturnValue(new Promise((resolve) => (answerPosted = resolve)));
+    await openSchedule();
+    // December 31 is only the next Thursday.
+    expect(screen.queryByText(/12\.31|December 31/)).not.toBeInTheDocument();
+    expect(screen.getByText('THU 00.00')).toHaveClass('invisible');
+
+    await act(async () => {
+      answerPosted([NOV_19]);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(screen.getByRole('heading', { name: 'Thursday, January 7' })).toBeInTheDocument();
+    expect(screen.queryByText('THU 00.00')).not.toBeInTheDocument();
+  });
+
+  it('prints a night that the address names at once', async () => {
+    reads.posted.mockReturnValue(new Promise(() => undefined));
+    await openSchedule(`/schedule?date=${NOV_19}`);
+
+    expect(screen.getByRole('heading', { name: 'Thursday, November 19' })).toHaveTextContent(
+      'THU 11.19'
+    );
+  });
+
+  it('falls back to the next Thursday when the matches fail', async () => {
+    reads.matches.mockRejectedValue(new Error('boom'));
+    await openSchedule();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Thursday, December 24' }, { timeout: 5000 })
+    ).toBeInTheDocument();
+  }, 10_000);
+
   // Mid-season: the matches themselves say that a season runs.
   it('is right about a posted night while the season read fails', async () => {
     vi.setSystemTime(leagueNoon(2026, 11, 17));

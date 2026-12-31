@@ -326,3 +326,24 @@ describe('TeamTotals inside its section', () => {
     expect(screen.getByText('Records by Division')).toBeInTheDocument();
   });
 });
+
+describe('TeamTotals while a corrected result leaves figures open', () => {
+  it('says so in those tiles and keeps the known ones', () => {
+    const result = totalsWith({ wins: 1, losses: 0 });
+    mockUseTeamTotals.mockReturnValue({
+      ...result,
+      totals: {
+        ...result.totals,
+        career_match_wins: 8,
+        career_match_losses: 3,
+        career_power_score: 64.2,
+        in_review: { careerPowerScore: { low: 60, high: 64.2 } },
+      },
+    });
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    expect(screen.getAllByText('Under review')).toHaveLength(1);
+    expect(screen.queryByText('64.2')).not.toBeInTheDocument();
+    expect(screen.getByText('8-3')).toBeInTheDocument();
+  });
+});

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,9 +18,9 @@ vi.mock('@/hooks/scheduling/useSeasonPhase', () => ({
 }));
 // The edition has its own tests; here only when it shows, and with what.
 vi.mock('../offseason/OffseasonEdition', () => ({
-  default: ({ phase, nextStart }: { phase: string; nextStart: string | null }) => (
-    <p>
-      offseason edition: {phase}, {nextStart ?? 'no date'}
+  default: (props: { phase: string; nextStart: string | null; hasReaderMoved: boolean }) => (
+    <p data-moved={props.hasReaderMoved}>
+      offseason edition: {props.phase}, {props.nextStart ?? 'no date'}
     </p>
   ),
 }));
@@ -71,6 +71,22 @@ describe('LeagueInsightsContainer season phases', () => {
 
   beforeEach(() => {
     mockUseLeagueInsights.mockReturnValue({ ...base });
+  });
+
+  it('tells the edition that the reader moved, also before it was there', async () => {
+    phaseIs('unknown', null, true);
+    const { rerender } = render(<LeagueInsightsContainer />);
+    // Enter on the link that led here, still held down.
+    fireEvent.keyDown(document.body, { key: 'Enter', repeat: true });
+    phaseIs('between');
+    rerender(<LeagueInsightsContainer />);
+    expect(await screen.findByText(/offseason edition/)).toHaveAttribute('data-moved', 'false');
+    phaseIs('unknown', null, true);
+    rerender(<LeagueInsightsContainer />);
+    fireEvent.wheel(window);
+    phaseIs('between');
+    rerender(<LeagueInsightsContainer />);
+    expect(await screen.findByText(/offseason edition/)).toHaveAttribute('data-moved', 'true');
   });
 
   it('shows the edition between seasons and never starts the live reads', async () => {

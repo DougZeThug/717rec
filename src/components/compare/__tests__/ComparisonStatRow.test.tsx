@@ -99,4 +99,24 @@ describe('ComparisonStatRow', () => {
     expect(screen.getByText('4')).toHaveClass('text-primary-text');
     expect(screen.getByText('4')).not.toHaveClass('text-primary');
   });
+
+  it('marks nobody ahead while one side is under review, and shows no number for it', () => {
+    // The side that can be read has the higher number, so only the review keeps it unmarked.
+    setup({ isInReview2: true });
+
+    expect(screen.getByText('Under review')).toBeInTheDocument();
+    expect(screen.queryByText(/41\.0/)).not.toBeInTheDocument();
+    expect(screen.getByText(/62\.5/)).not.toHaveClass('text-primary-text');
+  });
+
+  it('gives a figure under review no rank, also when the ranks are of an older read', () => {
+    setup({
+      percentile1: ranked(3, 12, 80),
+      percentile2: ranked(9, 12, 25),
+      isInReview1: true,
+    });
+
+    expect(screen.queryByText('3rd')).not.toBeInTheDocument();
+    expect(screen.getByText('9th')).toBeInTheDocument();
+  });
 });

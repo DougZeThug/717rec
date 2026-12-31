@@ -166,11 +166,9 @@ export const transformBracketsManagerData = ({
 
   // Resolve participants to teams by team_id (rename-safe): participant id →
   // team_id, then team_id → canonical team detail. Names are display-only and
-  // always come from the teams table when a link exists.
-  const participantToTeamIdMap = new Map<number, string | null>();
-  participants.forEach((p) => {
-    participantToTeamIdMap.set(p.id, p.team_id);
-  });
+  // come from the teams table. A team whose row is gone keeps the name that the
+  // bracket stored.
+  const participantById = new Map(participants.map((p) => [p.id, p]));
 
   const teamLookup = new Map<string, TeamDetail>();
   teamDetails.forEach((team) => {
@@ -181,8 +179,10 @@ export const transformBracketsManagerData = ({
 
   const resolveTeam = (participantId: number | null): TeamDetail | null => {
     if (!participantId) return null;
-    const teamId = participantToTeamIdMap.get(participantId);
-    return (teamId && teamLookup.get(teamId)) || null;
+    const participant = participantById.get(participantId);
+    if (!participant?.team_id) return null;
+    const { team_id: id, name } = participant;
+    return teamLookup.get(id) ?? { id, name };
   };
 
   // Transform matches

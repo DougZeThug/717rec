@@ -16,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useChartColors } from '@/hooks/useChartColors';
 import { ReportCardMode, useTeamReportCard } from '@/hooks/useTeamReportCard';
 import { cn } from '@/lib/utils';
+import { UNDER_REVIEW } from '@/utils/career/careerReview';
 import { formatOrdinal } from '@/utils/percentileUtils';
 import {
   getGradeBgColor,
@@ -43,7 +44,9 @@ const GradeCard: React.FC<{ category: GradeCategory }> = ({ category }) => {
       <div className="paper-grade-row flex items-center justify-between p-3 rounded-lg border bg-muted/30">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-muted-foreground">{category.label}</p>
-          <p className="text-xs text-muted-foreground truncate">Not enough data yet</p>
+          <p className="text-xs text-muted-foreground truncate">
+            {category.isInReview ? UNDER_REVIEW : 'Not enough data yet'}
+          </p>
         </div>
         <div className="flex items-center gap-2 ml-3">
           <span aria-hidden="true" className="text-2xl font-bold font-mono text-muted-foreground">
@@ -80,7 +83,21 @@ const GradeCard: React.FC<{ category: GradeCategory }> = ({ category }) => {
   );
 };
 
-const GPADisplay: React.FC<{ gpa: number }> = ({ gpa }) => {
+const GPA_ROW =
+  'paper-grade-row flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-muted/50 border';
+
+const GPADisplay: React.FC<{ gpa: number | null }> = ({ gpa }) => {
+  if (gpa === null) {
+    return (
+      <div className={GPA_ROW}>
+        <span className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+          GPA
+        </span>
+        <span className="text-sm text-muted-foreground">{UNDER_REVIEW}</span>
+      </div>
+    );
+  }
+
   const getGpaColor = () => {
     if (gpa >= 3.5) return 'text-emerald-600 dark:text-emerald-400';
     if (gpa >= 3.0) return 'text-blue-600 dark:text-blue-400';
@@ -90,7 +107,7 @@ const GPADisplay: React.FC<{ gpa: number }> = ({ gpa }) => {
   };
 
   return (
-    <div className="paper-grade-row flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-muted/50 border">
+    <div className={GPA_ROW}>
       <span className="text-sm font-medium text-muted-foreground uppercase tracking-wide">GPA</span>
       <span className={cn('text-3xl font-bold font-mono', getGpaColor())}>{gpa.toFixed(2)}</span>
       <span className="text-sm text-muted-foreground">/ 4.00</span>

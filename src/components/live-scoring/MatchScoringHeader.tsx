@@ -47,7 +47,7 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
   const isLive = realtimeStatus === 'SUBSCRIBED';
 
   return (
-    <div className="paper-live-card rounded-lg border bg-card p-4">
+    <div className="paper-live-card @container rounded-lg border bg-card p-4">
       {!canScore && (
         <div className="mb-2 flex justify-end">
           <Badge variant="secondary" className="gap-1">
@@ -56,10 +56,14 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-center gap-3">
+      {/* The names wrap and are never cut. With large text the teams stand one under the
+          other (the width counts in rem). */}
+      <div className="flex items-start justify-center gap-1 sm:gap-3 @max-[15rem]:flex-col @max-[15rem]:items-stretch">
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
           <TeamLogo imageUrl={team1Logo} teamName={team1Name} size="md" />
-          <span className="max-w-full truncate text-sm font-semibold">{team1Name}</span>
+          <span className="max-w-full text-center text-sm font-semibold [overflow-wrap:anywhere]">
+            {team1Name}
+          </span>
         </div>
 
         <div className="flex flex-col items-center px-2">
@@ -74,7 +78,9 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
 
         <div className="flex min-w-0 flex-1 flex-col items-center gap-1">
           <TeamLogo imageUrl={team2Logo} teamName={team2Name} size="md" />
-          <span className="max-w-full truncate text-sm font-semibold">{team2Name}</span>
+          <span className="max-w-full text-center text-sm font-semibold [overflow-wrap:anywhere]">
+            {team2Name}
+          </span>
         </div>
       </div>
 

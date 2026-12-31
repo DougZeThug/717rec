@@ -187,12 +187,32 @@ When the root text size grows (checked at 200% on 320 and 390 pixel phones):
   figure's value goes under its label. A last-season record, shown alone on its
   line, keeps its value beside its label.
 
-At normal text size none of this changes anything: each rule only starts when
-the text is large for the screen.
+- **The words in this list are never cut (2026-12-30).** Checked at 150% and
+  200% on 320 and 390 pixel phones:
+  - The buttons of the Join, sign-in, password, contact and score forms wrap their
+    words and grow.
+  - On Home the "Thursday nights" stamp goes under the logo when there is no room
+    beside it, and the link of a section ("View all") goes under its title. A
+    member's team name is printed whole.
+  - The footer puts "Contact us" under the mail address, with no dot between them.
+  - On the Schedule, **Change date** goes under the label. The date stays on one line
+    between its arrows, so it grows less than the other text (to about 160%).
+  - In live scoring the winner and the points are whole before Save Round
+    ([enter a round](../live-scoring/enter-a-round.md#while-editing)). Team names in the
+    scoreboard, the match header, the "throwing" labels and the round history take as
+    many lines as they need.
+  - The quick links on Help and the chosen topic on the Contact form show all their words.
 
-**One known gap:** the signed-in user menu (the pop-up under the profile
-button) is wider than a 390 pixel phone at double text size. It is not part of
-this work.
+At normal text size these rules change nothing, with two exceptions. On a 320 pixel
+phone a long team name above a score grid takes two lines instead of ending in "…". In
+live scoring a long team name takes a second line in the four places named above.
+
+**Known gaps** at large text:
+
+- The signed-in user menu (the pop-up under the profile button) is wider than a 390
+  pixel phone at double text size.
+- A long player's name on a thrower button ends in "…", also at normal text size.
+- A long team name on a Top Teams card is cut after two lines.
 
 > _Technical note:_ these are container queries measured in rem (the nav and
 > the Standings header), `min()` caps on the tab label and the page title, a
@@ -332,8 +352,11 @@ history, playoffs, help — and three tabs of the admin dashboard: timeslots,
 scores, and teams. A Lighthouse run on four pages — home, `/schedule`, `/stats`
 and one team's page — also blocks merges below an accessibility score of 0.9.
 
+Since 2026-12-30 the browser tests also scan Help, Contact and Sign in at phone width, in light and dark
+(`e2e/first-steps.spec.ts`).
+
 Everything else gets no axe scan. That includes `/schedule` and a team's own
-page (Lighthouse checks those two, with a smaller rule set), `/compare`, `/insights`, `/message-board`, `/my-team`, `/contact`, `/auth`,
+page (Lighthouse checks those two, with a smaller rule set), `/compare`, `/insights`, `/message-board`, `/my-team`,
 `/setup-profile`, `/oauth/consent`, the page-not-found screen, and **the whole
 of live scoring** — the one surface used under pressure, on a phone, by two
 people at once.
@@ -460,4 +483,6 @@ The text-only shade for blue text on a blue tint came in the Wave 2 phone polish
 (2026-11-09), measured as described in its paragraph.
 The Large text section came after that commit too. It was checked on
 2026-12-22 at commit `c09b2e5` (PR 1907), in headless Chromium against fake
-data, by doubling the root font size. No real phone was used.
+data, by doubling the root font size. No real phone was used. The passage on words
+that are not cut was measured the same way on 2026-12-30, and is pinned by
+`e2e/large-text.spec.ts`.

@@ -3,6 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { fetchRealDivisionOverrides } from '@/services/divisions/RealDivisionService';
 import { fetchDivisionWeightsByName } from '@/services/divisionWeightsCache';
 import { fetchAllPages, SUPABASE_PAGE_SIZE } from '@/services/shared/pagination';
+import { checkCareers } from '@/utils/career/careerCheck';
+import { careerSource } from '@/utils/career/careerSource';
 import { ArchivedMatchData, MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
 import { applyRealDivisions } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
@@ -17,6 +19,7 @@ let bracketCache: {
   bracketDivisionWeights: Record<string, number>;
   bracketDivisionDisplayNames: Record<string, string>;
   bracketSeasonMap: Record<string, string>;
+  bracketFormats: Record<string, string | null>;
   /** Every bracket id already queried — including ids the query returned no row
    *  for, so a deleted bracket isn't re-queried on every call. */
   queriedBracketIds: Set<string>;
@@ -39,7 +42,7 @@ interface RawSeasonStatsRow {
   season_id: string | null;
   power_score: number | null;
   career_power_score: number | null;
-  seasons: { name: string; start_date?: string | null } | null;
+  seasons: SeasonStats['seasons'];
 }
 
 /** Per-team data extracted from bulk queries, plus power score prefetch data */
@@ -147,13 +150,14 @@ async function fetchBracketsInto(
   bracketIds: string[],
   bracketDivisionWeights: Record<string, number>,
   bracketDivisionDisplayNames: Record<string, string>,
-  bracketSeasonMap: Record<string, string>
+  bracketSeasonMap: Record<string, string>,
+  bracketFormats: Record<string, string | null>
 ): Promise<void> {
   if (bracketIds.length === 0) return;
 
   const { data: bracketData, error } = await supabase
     .from('brackets')
-    .select('id, season_id, divisions(division_weight, display_division)')
+    .select('id, season_id, format, divisions(division_weight, display_division)')
     .in('id', bracketIds);
 
   // Throw before anything is written: a failed read must not be cached or
@@ -168,6 +172,7 @@ async function fetchBracketsInto(
     bracketDivisionWeights[bracket.id] = divisions?.division_weight ?? DEFAULT_DIVISION_WEIGHT;
     bracketDivisionDisplayNames[bracket.id] = divisions?.display_division ?? '';
     if (bracket.season_id) bracketSeasonMap[bracket.id] = bracket.season_id;
+    bracketFormats[bracket.id] = bracket.format;
   }
 }
 
@@ -182,6 +187,7 @@ async function loadBracketLookups(allPlayoffMatches: PlayoffMatchData[]): Promis
   bracketDivisionWeights: Record<string, number>;
   bracketDivisionDisplayNames: Record<string, string>;
   bracketSeasonMap: Record<string, string>;
+  bracketFormats: Record<string, string | null>;
 }> {
   const now = Date.now();
   const requestedBracketIds = [
@@ -197,7 +203,8 @@ async function loadBracketLookups(allPlayoffMatches: PlayoffMatchData[]): Promis
         missingIds,
         cache.bracketDivisionWeights,
         cache.bracketDivisionDisplayNames,
-        cache.bracketSeasonMap
+        cache.bracketSeasonMap,
+        cache.bracketFormats
       );
       // Record even ids with no matching row so they aren't re-queried every call.
       // The timestamp is left alone so merging never extends the cache's lifetime.
@@ -208,33 +215,38 @@ async function loadBracketLookups(allPlayoffMatches: PlayoffMatchData[]): Promis
       bracketDivisionWeights: cache.bracketDivisionWeights,
       bracketDivisionDisplayNames: cache.bracketDivisionDisplayNames,
       bracketSeasonMap: cache.bracketSeasonMap,
+      bracketFormats: cache.bracketFormats,
     };
   }
 
   const bracketDivisionWeights: Record<string, number> = {};
   const bracketDivisionDisplayNames: Record<string, string> = {};
   const bracketSeasonMap: Record<string, string> = {};
+  const bracketFormats: Record<string, string | null> = {};
 
   await fetchBracketsInto(
     requestedBracketIds,
     bracketDivisionWeights,
     bracketDivisionDisplayNames,
-    bracketSeasonMap
+    bracketSeasonMap,
+    bracketFormats
   );
 
   bracketCache = {
     bracketDivisionWeights,
     bracketDivisionDisplayNames,
     bracketSeasonMap,
+    bracketFormats,
     queriedBracketIds: new Set(requestedBracketIds),
     timestamp: now,
   };
-  return { bracketDivisionWeights, bracketDivisionDisplayNames, bracketSeasonMap };
+  return { bracketDivisionWeights, bracketDivisionDisplayNames, bracketSeasonMap, bracketFormats };
 }
 
 interface BracketLookupRow {
   id: string;
   season_id: string | null;
+  format: string | null;
   divisions: { division_weight: number; display_division: string | null } | null;
 }
 
@@ -254,7 +266,7 @@ export async function primeBracketCache(): Promise<void> {
       (from, to) =>
         supabase
           .from('brackets')
-          .select('id, season_id, divisions(division_weight, display_division)')
+          .select('id, season_id, format, divisions(division_weight, display_division)')
           .order('id', { ascending: true })
           .range(from, to) as unknown as PromiseLike<{
           data: BracketLookupRow[] | null;
@@ -265,16 +277,19 @@ export async function primeBracketCache(): Promise<void> {
     const bracketDivisionWeights: Record<string, number> = {};
     const bracketDivisionDisplayNames: Record<string, string> = {};
     const bracketSeasonMap: Record<string, string> = {};
+    const bracketFormats: Record<string, string | null> = {};
     for (const bracket of rows) {
       bracketDivisionWeights[bracket.id] =
         bracket.divisions?.division_weight ?? DEFAULT_DIVISION_WEIGHT;
       bracketDivisionDisplayNames[bracket.id] = bracket.divisions?.display_division ?? '';
       if (bracket.season_id) bracketSeasonMap[bracket.id] = bracket.season_id;
+      bracketFormats[bracket.id] = bracket.format;
     }
     bracketCache = {
       bracketDivisionWeights,
       bracketDivisionDisplayNames,
       bracketSeasonMap,
+      bracketFormats,
       queriedBracketIds: new Set(rows.map((bracket) => bracket.id)),
       timestamp: Date.now(),
     };
@@ -298,22 +313,25 @@ const SEASON_STATS_COLUMNS = `
         season_id,
         power_score,
         career_power_score,
-        seasons!inner(name, start_date, is_archived)
+        seasons!inner(name, start_date, is_archived, is_active, playoffs_active)
       `;
 
 /**
- * Every team_season_stats row of these teams, or of every team when `teamIds`
- * is null. One row per team and season, so (season_id, team_id) is a unique
- * order. The caller keeps only its own teams' rows (groupSeasonStats).
+ * Every team_season_stats row, of every team: the check of a season weighs its
+ * records against each other. One row per team and season, so (season_id,
+ * team_id) is a unique order. The caller keeps its own teams' rows (groupSeasonStats).
  */
-export function readSeasonStats(teamIds: string[] | null) {
-  return fetchAllPages((from, to) => {
-    const query = supabase.from('team_season_stats').select(SEASON_STATS_COLUMNS);
-    return (teamIds ? query.in('team_id', teamIds) : query)
-      .order('season_id', { ascending: true })
-      .order('team_id', { ascending: true })
-      .range(from, to);
-  }, 'Failed to fetch bulk team season stats');
+export function readSeasonStats() {
+  return fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('team_season_stats')
+        .select(SEASON_STATS_COLUMNS)
+        .order('season_id', { ascending: true })
+        .order('team_id', { ascending: true })
+        .range(from, to),
+    'Failed to fetch bulk team season stats'
+  );
 }
 
 /**
@@ -334,7 +352,10 @@ export function readPlayoffMatchesWithBrackets(bracketsPrimed: Promise<void>) {
         team2_score,
         team1_id,
         team2_id,
-        bracket_id
+        bracket_id,
+        round,
+        position,
+        match_type
       `
         )
         .not('winner_id', 'is', null)
@@ -378,6 +399,8 @@ interface CareerDataParts {
   teamDivisionMap: Map<string, string>;
   bracketLookups: Awaited<ReturnType<typeof loadBracketLookups>>;
   currentSeasonId: string | null;
+  /** What the results say about the season records. The table read has too few of them. */
+  checks?: ReturnType<typeof checkCareers>;
 }
 
 /** One BulkTeamCareerData per team id, from the grouped career reads. */
@@ -391,6 +414,7 @@ export function assembleCareerData({
   teamDivisionMap,
   bracketLookups,
   currentSeasonId,
+  checks,
 }: CareerDataParts): Map<string, BulkTeamCareerData> {
   const { bracketDivisionWeights, bracketDivisionDisplayNames, bracketSeasonMap } = bracketLookups;
   const result = new Map<string, BulkTeamCareerData>();
@@ -424,6 +448,7 @@ export function assembleCareerData({
       bracketSeasonMap,
       teamDivisionWeight: teamDivisionWeights.get(teamId) ?? null,
       currentSeasonId,
+      check: checks?.get(teamId),
       seasonPowerScores,
     });
   }
@@ -463,8 +488,8 @@ export const fetchAllTeamsCareerData = async (
   ] = await Promise.all([
     // All teams with division weights
     supabase.from('teams').select('id, divisions(division_weight)').in('id', teamIds),
-    // All team_season_stats of these teams
-    readSeasonStats(teamIds),
+    // All team_season_stats
+    readSeasonStats(),
     // All completed matches with team division info
     fetchAllPages(
       (from, to) =>
@@ -550,6 +575,20 @@ export const fetchAllTeamsCareerData = async (
 
   const currentSeasonId = activeSeasonIdFrom(activeSeasonResult);
 
+  // A result corrected after its season closed leaves the stored record old. Every
+  // result is here already, so all careers are checked in one go.
+  const checks = checkCareers(
+    careerSource({
+      seasonStats: allSeasonStats,
+      currentMatches: allMatches,
+      archivedMatches: allArchivedMatches,
+      playoffMatches: allPlayoffMatches,
+      bracketSeasonMap: bracketLookups.bracketSeasonMap,
+      bracketFormats: bracketLookups.bracketFormats,
+      currentSeasonId,
+    })
+  );
+
   // 3. Group per-team data from bulk results, 4. with the bracket lookup maps
   // (cache-backed) read alongside the playoff matches above, 5. into
   // per-team CareerData.
@@ -563,5 +602,6 @@ export const fetchAllTeamsCareerData = async (
     teamDivisionMap,
     bracketLookups,
     currentSeasonId,
+    checks,
   });
 };

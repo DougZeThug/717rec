@@ -55,7 +55,7 @@ const run = (first: string | null, useCard: (name: string) => unknown = () => nu
   );
   const view = renderHook(
     ({ name }: { name: string | null }) => {
-      const answer = useChecksOfCard('us', name).deniedSeason;
+      const answer = [...useChecksOfCard('us', name).deniedSeasons].join(' ') || null;
       useCard(name ?? 'last');
       return answer;
     },
@@ -141,4 +141,19 @@ it('counts the record of any closed season again from the rows of the card', asy
     });
   });
   await waitFor(() => expect(result.current.correctionOf('summer')).toBeNull());
+});
+
+it('names an older season too, whose final was corrected', async () => {
+  const older = { ...season, id: 'spring', startDate: '2026-03-01' };
+  const rows = {
+    ...agreed,
+    seasons: [season, older],
+    matches: [
+      ...agreed.matches,
+      ...denied.matches.map((match) => ({ ...match, id: `old-${match.id}`, seasonId: 'spring' })),
+    ],
+  };
+  fetchSeasonCardSource.mockReset().mockResolvedValueOnce(rows);
+  const { result } = run('last', useCard);
+  await waitFor(() => expect(result.current).toBe('spring'));
 });

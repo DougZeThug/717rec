@@ -3,6 +3,8 @@ import { useMemo } from 'react';
 
 import type { HeadToHeadData } from '@/hooks/useBatchHeadToHead';
 import { fetchDivisionWeights } from '@/services/divisionWeightsCache';
+import type { CareerRanking } from '@/types/career';
+import { isPredictionInReview } from '@/utils/career/careerReview';
 import type { HeadToHeadStats, PredictionResult, TeamStats } from '@/utils/predictions';
 import { isUpset, predictMatch } from '@/utils/predictions';
 
@@ -30,6 +32,16 @@ interface UseMatchPredictionResult {
   isUpsetResult: boolean;
   isLoading: boolean;
 }
+
+/** The career figures a prediction uses: none while one of them is under review. */
+const careerStats = (career: CareerRanking | undefined) => {
+  const known = isPredictionInReview(career?.inReview) ? undefined : career;
+  return {
+    career_power_score: known?.careerPowerScore ?? null,
+    career_sos: known?.careerSos ?? null,
+    career_win_percentage: known?.careerWinPercentage ?? null,
+  };
+};
 
 /**
  * Hook to compute match prediction and detect upsets
@@ -76,9 +88,7 @@ export function useMatchPrediction({
       sos: team1Details.sos,
       division_id: team1Details.division_id,
       // Career stats
-      career_power_score: team1Career?.careerPowerScore ?? null,
-      career_sos: team1Career?.careerSos ?? null,
-      career_win_percentage: team1Career?.careerWinPercentage ?? null,
+      ...careerStats(team1Career),
     };
 
     const team2Stats: TeamStats = {
@@ -87,9 +97,7 @@ export function useMatchPrediction({
       sos: team2Details.sos,
       division_id: team2Details.division_id,
       // Career stats
-      career_power_score: team2Career?.careerPowerScore ?? null,
-      career_sos: team2Career?.careerSos ?? null,
-      career_win_percentage: team2Career?.careerWinPercentage ?? null,
+      ...careerStats(team2Career),
     };
 
     // Prepare H2H data for prediction (if available)

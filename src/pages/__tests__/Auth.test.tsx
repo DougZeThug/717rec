@@ -50,7 +50,8 @@ vi.mock('@/components/layout/PageLayout', () => ({
 }));
 
 vi.mock('@/components/auth/AuthContainer', () => ({
-  default: ({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) => (
+  // With its footer, so a second way to the other form would be seen here.
+  default: ({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) => (
     <div data-testid="auth-container">
       {children}
       {footer}
@@ -196,40 +197,12 @@ describe('Auth page', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
   });
 
-  it('shows footer link to switch from login to signup', () => {
-    mockUseAuthForm.mockReturnValue({ ...defaultAuthFormValues, activeTab: 'login' });
-
-    render(
-      <MemoryRouter>
-        <Auth />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByText("Don't have an account?")).toBeInTheDocument();
-    // A 44px tap area; the drawn link does not grow.
-    expect(screen.getByRole('button', { name: 'Sign up' })).toHaveClass('hit-area-44');
-  });
-
-  it('shows footer link to switch from signup to login', () => {
-    mockUseAuthForm.mockReturnValue({ ...defaultAuthFormValues, activeTab: 'signup' });
-
-    render(
-      <MemoryRouter>
-        <Auth />
-      </MemoryRouter>
-    );
-
-    expect(screen.getByText('Already have an account?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign in' })).toHaveClass('hit-area-44');
-  });
-
-  it('calls setActiveTab when footer Sign up button is clicked', () => {
+  it.each([
+    ['login', 'Sign up', 'signup'],
+    ['signup', 'Sign in', 'login'],
+  ])('on the %s form the "%s" tab is the one way to the other form', (activeTab, name, next) => {
     const setActiveTab = vi.fn();
-    mockUseAuthForm.mockReturnValue({
-      ...defaultAuthFormValues,
-      activeTab: 'login',
-      setActiveTab,
-    });
+    mockUseAuthForm.mockReturnValue({ ...defaultAuthFormValues, activeTab, setActiveTab });
 
     render(
       <MemoryRouter>
@@ -237,27 +210,12 @@ describe('Auth page', () => {
       </MemoryRouter>
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
-    expect(setActiveTab).toHaveBeenCalledWith('signup');
+    expect(screen.queryByText(/have an account/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name }));
+    expect(setActiveTab).toHaveBeenCalledWith(next);
   });
 
-  it('calls setActiveTab when footer Sign in button is clicked', () => {
-    const setActiveTab = vi.fn();
-    mockUseAuthForm.mockReturnValue({
-      ...defaultAuthFormValues,
-      activeTab: 'signup',
-      setActiveTab,
-    });
-
-    render(
-      <MemoryRouter>
-        <Auth />
-      </MemoryRouter>
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(setActiveTab).toHaveBeenCalledWith('login');
-  });
   // The Google button must carry the page the user came from, or a sign-in
   // started from a deep link drops them back on the home page.
   it('passes the sanitized return path to the Google sign-in handler', () => {

@@ -131,6 +131,34 @@ describe('transformBracketsManagerData', () => {
     });
   });
 
+  it('keeps the stored name of a team whose row is gone, and its win', () => {
+    const result = transformBracketsManagerData({
+      ...baseInput,
+      participants: [
+        { id: 1, name: 'Gone Team', position: 1, team_id: 't-gone', tournament_id: 'b-1' },
+        { id: 2, name: 'Bravo', position: 2, team_id: 't-2', tournament_id: 'b-1' },
+      ],
+      matches: [
+        {
+          id: 100,
+          opponent1_id: 1,
+          opponent2_id: 2,
+          opponent1_result: 'win',
+          opponent2_result: 'loss',
+          opponent1_score: 2,
+          opponent2_score: 1,
+          status: 4,
+          group_id: 10,
+          round_id: 1,
+          number: 1,
+        },
+      ],
+      teamDetails: [{ id: 't-2', name: 'Bravo' }],
+    });
+
+    expect(result.matches[0]).toMatchObject({ team1Name: 'Gone Team', winnerId: 't-gone' });
+  });
+
   it('leaves a match with no opponents unresolved rather than guessing', () => {
     const result = transformBracketsManagerData({
       ...baseInput,
