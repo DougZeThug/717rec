@@ -190,6 +190,22 @@ describe('results that do not tell the whole season', () => {
     expect([c, d].map((team) => team.isStale)).toEqual([false, false]);
   });
 
+  // A beat B twice, D beat C. All three went the other way, and matches of B and D against E
+  // are not stored. The win that C gained must not hide one of the two that B can have more.
+  it('counts both wins that a team can have, also when another change goes the other way', () => {
+    const stats = [row('a', [2, 0]), row('b', [2, 2]), row('c', [0, 1]), row('d', [2, 1])];
+    const check = checkTotals({
+      ...league('a', 'a'),
+      seasonStats: [...stats, row('e', [1, 3])],
+      regularMatches: [beats('b', 'a', 1), beats('b', 'a', 2), beats('c', 'd')],
+      playoffMatches: [],
+    });
+    const [a, b, c] = stats.map(check);
+    expect(a.record).toEqual({ wins: 0, losses: 2 });
+    expect(c.record).toEqual({ wins: 1, losses: 0 });
+    expect(b).toMatchObject({ record: null, fewestWins: 2, mostWins: 4, fewestLosses: 0 });
+  });
+
   it('names nobody when the results deny a record and cannot replace it', () => {
     expect(wins(league('a', 'b', torn))).toBe('under review');
   });

@@ -227,25 +227,31 @@ const spreadToGaps = (
   if (low <= 0 && high >= 0) return season;
 
   const isGain = high < 0;
-  const moved = new Set(
+  // By how many wins each team went the way of the change.
+  const moved = new Map(
     season
-      .filter(({ row, check }) =>
-        isGain ? check.fewestWins < row.matchWins : check.mostWins > row.matchWins
-      )
-      .map(({ row }) => keyOf(row))
+      .map(({ row, check }): [string, number] => [
+        keyOf(row),
+        isGain ? row.matchWins - check.fewestWins : check.mostWins - row.matchWins,
+      ])
+      .filter(([, by]) => by > 0)
   );
   return season.map(({ row, check }) => {
     const { matchWins, matchLosses } = row;
     const { wins, losses } = counts.get(keyOf(row)) ?? NO_RESULTS;
     if (check.isStale || wins + losses >= matchWins + matchLosses) return { row, check };
-    // The matches with a changed team that went the way the change did.
-    const met = matches.filter(({ seasonId, team1Id, team2Id, winnerId, isTie }) => {
-      if (isTie || seasonId !== row.seasonId || !team1Id || !team2Id) return false;
-      if (team1Id !== row.teamId && team2Id !== row.teamId) return false;
-      const teamId = team1Id === row.teamId ? team2Id : team1Id;
-      return (winnerId === row.teamId) === isGain && moved.has(keyOf({ teamId, seasonId }));
-    }).length;
-    const most = Math.min(met, isGain ? -low : high, isGain ? matchLosses : matchWins);
+    // The matches with a changed team that went the way the change did. Not more than that
+    // team changed. The sum of the season says less: changes the other way hide in it.
+    const met = new Map<string, number>();
+    for (const { seasonId, team1Id, team2Id, winnerId, isTie } of matches) {
+      if (isTie || seasonId !== row.seasonId || !team1Id || !team2Id) continue;
+      if (team1Id !== row.teamId && team2Id !== row.teamId) continue;
+      const key = keyOf({ teamId: team1Id === row.teamId ? team2Id : team1Id, seasonId });
+      if ((winnerId === row.teamId) !== isGain || !moved.has(key)) continue;
+      met.set(key, (met.get(key) ?? 0) + 1);
+    }
+    const changed = [...met].reduce((sum, [key, n]) => sum + Math.min(n, moved.get(key) ?? 0), 0);
+    const most = Math.min(changed, isGain ? matchLosses : matchWins);
     if (most === 0) return { row, check };
     return {
       row,
