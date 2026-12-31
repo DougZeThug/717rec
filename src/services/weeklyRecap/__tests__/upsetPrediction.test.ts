@@ -46,15 +46,21 @@ describe('fetchUpsetPredictionInputs', () => {
     });
   });
 
-  it('leaves out each figure that a corrected result put under review', async () => {
-    const range = { low: 0, high: 1 };
-    expect(await read({ in_review: { careerPowerScore: range } })).toMatchObject({
-      career_power_score: null,
-      career_sos: 0.8,
-      career_win_percentage: 0.75,
+  it.each([['careerPowerScore'], ['careerWinPercentage'], ['careerSos']])(
+    'hands over no career figure while %s is under review',
+    async (figure) => {
+      expect(await read({ in_review: { [figure]: { low: 0, high: 1 } } })).toMatchObject({
+        power_score: 60,
+        career_power_score: null,
+        career_sos: null,
+        career_win_percentage: null,
+      });
+    }
+  );
+
+  it('keeps them while only the titles are open', async () => {
+    expect(await read({ in_review: { championships: { low: 1, high: 2 } } })).toMatchObject({
+      career_power_score: 70,
     });
-    expect(
-      await read({ in_review: { careerWinPercentage: range, careerSos: range } })
-    ).toMatchObject({ career_power_score: 70, career_sos: null, career_win_percentage: null });
   });
 });

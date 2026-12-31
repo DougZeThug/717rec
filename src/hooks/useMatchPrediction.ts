@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import type { HeadToHeadData } from '@/hooks/useBatchHeadToHead';
 import { fetchDivisionWeights } from '@/services/divisionWeightsCache';
 import type { CareerRanking } from '@/types/career';
-import { isInReview } from '@/utils/career/careerReview';
+import { isPredictionInReview } from '@/utils/career/careerReview';
 import type { HeadToHeadStats, PredictionResult, TeamStats } from '@/utils/predictions';
 import { isUpset, predictMatch } from '@/utils/predictions';
 
@@ -33,14 +33,13 @@ interface UseMatchPredictionResult {
   isLoading: boolean;
 }
 
-/** The career figures a prediction uses. One under review is left out, not guessed. */
+/** The career figures a prediction uses: none while one of them is under review. */
 const careerStats = (career: CareerRanking | undefined) => {
-  const known = (figure: 'careerPowerScore' | 'careerSos' | 'careerWinPercentage') =>
-    career && !isInReview(career, figure) ? career[figure] : null;
+  const known = isPredictionInReview(career?.inReview) ? undefined : career;
   return {
-    career_power_score: known('careerPowerScore'),
-    career_sos: known('careerSos'),
-    career_win_percentage: known('careerWinPercentage'),
+    career_power_score: known?.careerPowerScore ?? null,
+    career_sos: known?.careerSos ?? null,
+    career_win_percentage: known?.careerWinPercentage ?? null,
   };
 };
 

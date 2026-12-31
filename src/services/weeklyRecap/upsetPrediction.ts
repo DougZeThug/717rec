@@ -2,6 +2,7 @@ import { computeAllTeamsTotals } from '@/services/career/computeAllTeamsTotals';
 import { fetchDivisionWeights } from '@/services/divisionWeightsCache';
 import { fetchBatchHeadToHead, type HeadToHeadData } from '@/services/TeamCareerStatsService';
 import type { Team } from '@/types';
+import { isPredictionInReview } from '@/utils/career/careerReview';
 import type { TeamTotals } from '@/utils/career/types';
 import type { HeadToHeadStats, TeamStats } from '@/utils/predictions';
 
@@ -48,17 +49,14 @@ export const toHeadToHeadStats = (data: HeadToHeadData | undefined): HeadToHeadS
       }
     : null;
 
-/** The career figures the model reads. One that is under review is no figure to predict from. */
+/** The career figures the model reads: none while one of them is under review. */
 const careerStats = (career: TeamTotals | undefined) => {
-  const review = career?.in_review;
-  const matches = career ? career.career_match_wins + career.career_match_losses : 0;
+  const known = isPredictionInReview(career?.in_review) ? undefined : career;
+  const matches = known ? known.career_match_wins + known.career_match_losses : 0;
   return {
-    career_power_score: review?.careerPowerScore ? null : (career?.career_power_score ?? null),
-    career_sos: review?.careerSos ? null : (career?.career_sos ?? null),
-    career_win_percentage:
-      career && matches > 0 && !review?.careerWinPercentage
-        ? career.career_match_wins / matches
-        : null,
+    career_power_score: known?.career_power_score ?? null,
+    career_sos: known?.career_sos ?? null,
+    career_win_percentage: known && matches > 0 ? known.career_match_wins / matches : null,
   };
 };
 

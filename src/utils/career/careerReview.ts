@@ -1,5 +1,5 @@
 /** How a page reads a career figure that can be under review (see careerCheck.ts). */
-import type { CareerFigure, CareerRanking, FigureRange } from '@/types/career';
+import type { CareerFigure, CareerRanking, CareerReview, FigureRange } from '@/types/career';
 
 type Reviewed = Pick<CareerRanking, 'inReview'>;
 
@@ -9,6 +9,17 @@ export const UNDER_REVIEW = 'Under review';
 /** True when the page must print "Under review" and not the figure. */
 export const isInReview = (row: Reviewed | null | undefined, figure: string): boolean =>
   row?.inReview?.[figure as CareerFigure] !== undefined;
+
+/**
+ * True when a figure that a prediction reads is under review. The model then uses the
+ * season alone: it would put a guess in the place of a single figure that is missing.
+ */
+export const isPredictionInReview = (review: CareerReview | undefined): boolean =>
+  Boolean(review?.careerPowerScore ?? review?.careerSos ?? review?.careerWinPercentage);
+
+/** "7 or 8", "2 to 4". */
+export const rangeText = ({ low, high }: FigureRange): string =>
+  `${low} ${high - low === 1 ? 'or' : 'to'} ${high}`;
 
 /**
  * A count of titles or second places while a corrected final leaves one of them open:
@@ -22,7 +33,7 @@ export const countText = (
   const range = row?.inReview?.[figure];
   if (!range) return `${count}`;
   if (range.low <= 0) return UNDER_REVIEW;
-  return `${range.low} ${range.high - range.low === 1 ? 'or' : 'to'} ${range.high}`;
+  return rangeText(range);
 };
 
 /** What the figure can be: one number, unless it is under review. */
