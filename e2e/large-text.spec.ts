@@ -59,6 +59,25 @@ const atEachSize = async (
 const nothingIsCut = (part: Locator, about: string) =>
   expect.poll(() => cutText(part), { message: about }).toEqual([]);
 
+test('the check itself: only a box that can scroll lets a reader reach hidden words', async ({
+  page,
+}) => {
+  /** A box of 100 px that hides the rest, round a box that is wider and may scroll. */
+  const cutsWith = async (inner: string, words: string) => {
+    await page.setContent(
+      `<div style="width: 100px; overflow: hidden"><div style="${inner}">${words}</div></div>`
+    );
+    return (await cutText(page.locator('body'))).length;
+  };
+  const words =
+    '<span style="display: inline-block; width: 200px">A name of many words here</span>';
+  expect(await cutsWith('width: 300px; overflow: visible', words)).toBe(1);
+  // `auto` with no room to scroll, and a box that is itself half out of sight.
+  expect(await cutsWith('width: 300px; overflow: auto', words)).toBe(1);
+  expect(await cutsWith('width: 180px; overflow: auto; white-space: nowrap', words)).toBe(1);
+  expect(await cutsWith('width: 100px; overflow: auto; white-space: nowrap', words)).toBe(0);
+});
+
 const start = async (page: Page, theme = 'light') => {
   await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
   await stubSupabase(page);
@@ -141,8 +160,11 @@ test('the footer shows both ways to write, one under the other where they need i
   await expect(mail).toBeVisible();
   await atEachSize(page, async (about) => {
     await nothingIsCut(footer, about);
-    const isStacked = (await boxOf(contact)).top > (await boxOf(mail)).top;
-    await expect(footer.getByText('·'), about).toBeVisible({ visible: !isStacked });
+    // Again until it holds: the page can still move between the two reads.
+    await expect(async () => {
+      const isStacked = (await boxOf(contact)).top > (await boxOf(mail)).top;
+      expect(await footer.getByText('·').isVisible(), about).toBe(!isStacked);
+    }).toPass({ timeout: 5000 });
   });
   await setSize(page, 390, 100);
   await expect(footer.getByText('·')).toBeVisible();

@@ -24,54 +24,51 @@ export const cutText = (root: Locator): Promise<CutText[]> =>
       if (!text || !parent?.checkVisibility({ visibilityProperty: true })) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      const letters = [...range.getClientRects()].filter((rect) => rect.width > 0);
-      const clips: { by: string; left: number; right: number; top: number; bottom: number }[] = [];
+      // What must be in sight: the letters. The box of a letter is taller than its ink.
+      let inSight = [...range.getClientRects()]
+        .filter((rect) => rect.width > 0)
+        .map(({ left, right, top, bottom, height }) => {
+          const air = height * 0.2;
+          return { left, right, top: top + air, bottom: bottom - air };
+        });
+      const cuts: { by: string; px: number }[] = [];
+      const cutAt = (by: string, side: { x?: Element; y?: Element }) => {
+        const [x, y] = [side.x?.getBoundingClientRect(), side.y?.getBoundingClientRect()];
+        const px = Math.max(
+          ...inSight.flatMap(({ left, right, top, bottom }) => [
+            ...(x ? [x.left - left, right - x.right] : []),
+            ...(y ? [y.top - top, bottom - y.bottom] : []),
+          ])
+        );
+        // 1.5: the space after the last letter of a spaced label is not ink.
+        if (px > 1.5) cuts.push({ by: by.slice(0, 60), px: Math.round(px) });
+      };
       let isForScreenReaders = false;
-      // Past a box that scrolls, a clip hides nothing for good: the reader can scroll to it.
-      let [scrollsX, scrollsY] = [false, false];
       for (let box: Element | null = parent; box; box = box.parentElement) {
         const { overflowX, overflowY, position } = getComputedStyle(box);
-        const { left, right, top, bottom, width } = box.getBoundingClientRect();
-        if (width <= 1 && overflowX === 'hidden') isForScreenReaders = true;
+        const port = box.getBoundingClientRect();
+        if (port.width <= 1 && overflowX === 'hidden') isForScreenReaders = true;
+        // A box that can scroll hides nothing for good: the reader brings the letters into
+        // it. From there on the box itself must be in sight. `auto` with no room to scroll
+        // is only a clip.
+        const scrollsX = /auto|scroll/.test(overflowX) && box.scrollWidth > box.clientWidth;
+        const scrollsY = /auto|scroll/.test(overflowY) && box.scrollHeight > box.clientHeight;
         const isButton = box.tagName === 'BUTTON';
-        const cutsX = !scrollsX && (isButton || /hidden|clip/.test(overflowX));
-        const cutsY = !scrollsY && (isButton || /hidden|clip/.test(overflowY));
-        if (box !== document.body && (cutsX || cutsY)) {
-          clips.push({
-            by: isButton ? 'button' : (box.getAttribute('class') ?? box.tagName),
-            left: cutsX ? left : -Infinity,
-            right: cutsX ? right : Infinity,
-            top: cutsY ? top : -Infinity,
-            bottom: cutsY ? bottom : Infinity,
+        if (box !== document.body) {
+          cutAt(isButton ? 'button' : (box.getAttribute('class') ?? box.tagName), {
+            x: !scrollsX && (isButton || overflowX !== 'visible') ? box : undefined,
+            y: !scrollsY && (isButton || overflowY !== 'visible') ? box : undefined,
           });
         }
-        scrollsX ||= /auto|scroll/.test(overflowX);
-        scrollsY ||= /auto|scroll/.test(overflowY);
+        if (scrollsX)
+          inSight = inSight.map((it) => ({ ...it, left: port.left, right: port.right }));
+        if (scrollsY)
+          inSight = inSight.map((it) => ({ ...it, top: port.top, bottom: port.bottom }));
         if (position === 'fixed') break;
       }
       if (isForScreenReaders) continue;
-      if (!scrollsX) {
-        const right = document.documentElement.clientWidth;
-        clips.push({ by: 'window', left: 0, right, top: -Infinity, bottom: Infinity });
-      }
-      for (const clip of clips) {
-        const px = Math.max(
-          ...letters.flatMap(({ left, right, top, bottom, height }) => {
-            // The box of a letter is taller than its ink.
-            const air = height * 0.2;
-            return [
-              clip.left - left,
-              right - clip.right,
-              clip.top - top - air,
-              bottom - air - clip.bottom,
-            ];
-          })
-        );
-        // 1.5: the space after the last letter of a spaced label is not ink.
-        if (px <= 1.5) continue;
-        found.push({ text, by: clip.by.slice(0, 60), px: Math.round(px) });
-        break;
-      }
+      cutAt('window', { x: document.documentElement });
+      if (cuts[0]) found.push({ text, ...cuts[0] });
     }
     return found;
   });
