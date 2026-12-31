@@ -187,6 +187,24 @@ describe('TeamsContainer integration states', () => {
       rerender(<TeamsContainer {...view} search={search('hole')} />);
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
+
+    it.each(['grouped', 'all'] as const)(
+      'offers the read again when the last one failed and no older team matches (%s)',
+      async (displayMode) => {
+        const refetch = vi.fn();
+        const failed = { ...base, teams, error: new Error('boom'), refetch };
+        mockUseTeamManagement.mockReturnValue(failed);
+        const view = { displayMode, viewMode: 'grid', sortMode: 'rank' } as const;
+        const { rerender } = render(<TeamsContainer {...view} search={search('new team')} />);
+        await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+        expect(refetch).toHaveBeenCalledTimes(1);
+
+        // A team of the older read still helps the reader.
+        rerender(<TeamsContainer {...view} search={search(teams[0].name)} />);
+        expect(screen.getByText(teams[0].name)).toBeVisible();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      }
+    );
   });
 
   it('opens delete dialog and confirms action', async () => {

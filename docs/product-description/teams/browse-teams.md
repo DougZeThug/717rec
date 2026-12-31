@@ -65,7 +65,8 @@ the teams that match, best match first, in the chosen style, also when the view 
 Division: a team is found in every division, not only in the open one. The search is the
 same one as in the top bar: it forgives case, quotes, dots and spaces, and "and" for "&". A line says
 "3 teams found". With no match it says "No team matches “xyz”." with a **Clear search**
-button. The × in the field clears it too. With no text the page is the normal one, with the
+button. If the last read of the teams failed, "We couldn't load the teams. Please try again."
+stands there too, because the team can be new (2026-12-31). The × in the field clears it too. With no text the page is the normal one, with the
 same division open.
 
 The user opens a team, reads it, and presses Back. `/teams` returns with the

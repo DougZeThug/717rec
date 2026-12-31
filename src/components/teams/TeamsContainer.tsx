@@ -104,6 +104,14 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({
     [uniqueTeams, searchText]
   );
   const hasNoMatch = found?.length === 0 && uniqueTeams.length > 0;
+  const hasFailed = !isLoading && Boolean(error);
+  const loadError = (
+    <ErrorDisplay
+      variant="card"
+      error="We couldn't load the teams. Please try again."
+      onRetry={refetch}
+    />
+  );
 
   return (
     <div>
@@ -118,6 +126,8 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({
           Clear search
         </Button>
       )}
+      {/* The teams of an older read: the one the reader looks for can be new. */}
+      {hasNoMatch && hasFailed && <div className="pt-3">{loadError}</div>}
       {teamToEdit && (
         <div key={teamToEdit.id}>
           <DeferredForm
@@ -140,12 +150,8 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({
         {displayMode === 'grouped' && (
           // Only out of sight during a search: the open division is there again after it.
           <div hidden={Boolean(found)}>
-            {!isLoading && error ? (
-              <ErrorDisplay
-                variant="card"
-                error="We couldn't load the teams. Please try again."
-                onRetry={refetch}
-              />
+            {hasFailed ? (
+              loadError
             ) : (
               <TeamsByDivision
                 teamsByDivision={sortedTeamsByDivision}
