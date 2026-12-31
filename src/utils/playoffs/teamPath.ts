@@ -140,13 +140,17 @@ const finalsOf = (bracket: PathBracket): PathMatch[] => {
  * champion. The proof: the bracket is over, the last final that was needed was
  * played against another team, and the stored champion won it. A team that
  * lost a match it could not lose (two in a double elimination) won no title.
+ * Two matches in the last round of a single elimination are semi-finals: that
+ * draw holds no final.
  */
 export const readChampionPath = (bracket: PathBracket | null | undefined): TeamPath | null => {
   if (bracket?.state !== BRACKET_STATES.COMPLETED) return null;
   const path = readTeamPath(bracket, bracket.champion ?? null);
   if (!path) return null;
 
-  const final = finalsOf(bracket).at(-1);
+  const finals = finalsOf(bracket);
+  const final = finals.at(-1);
+  if (isSingle(bracket) && finals.at(-2)?.round === final?.round) return null;
   // A bye is no step, so a final without a second team is never the last step.
   const wonFinal = final?.winnerId === path.teamId && path.steps.at(-1)?.id === final.id;
   return wonFinal && !lostTooMany(bracket, path) ? path : null;

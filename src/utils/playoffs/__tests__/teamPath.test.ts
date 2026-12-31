@@ -242,6 +242,14 @@ describe('readChampionPath', () => {
     expect(championOf(matches, { ...single, champion: 'b' })).toBeNull();
   });
 
+  it('takes no semi-final for the final that a single elimination bracket does not hold', () => {
+    const single = { format: 'Single Elimination' };
+    const semis = [match('winners 1 | a 2-0 b'), match('winners 1 | me 2-0 c', { position: 2 })];
+    expect(championOf(semis, single)).toBeNull();
+    // A draw of two teams is its final.
+    expect(tell(championOf([match('winners 1 | me 2-0 c')], single))).toHaveLength(1);
+  });
+
   it('names nobody without a stored champion, or before the bracket is over', () => {
     const matches = [...toTheFinal(), match('finals 1 | me 2-1 a')];
     expect(championOf(matches, { champion: null })).toBeNull();
