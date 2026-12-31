@@ -138,7 +138,8 @@ checked as above, and the answers are added up:
 - **A title or second place that a corrected final denies** is not counted. Its seal goes
   too, at the top of the page and in Career & Achievements. When a team has titles that are
   sure, the number says what it can be: "7 or 8". With none it reads "Under review". The
-  line under the header seals says the same: "7 or 8 titles", or no line.
+  line under the header seals says the same: "7 or 8 titles", or no line. A count of second
+  places that is sure stays next to it, here and in the career table.
 - **A team whose results are not all stored** proves nothing alone. But when a team that it
   met lost or gained a win, and no other team shows the other half of that change, its
   record can be off by that match. Then its record is "Under review" too.

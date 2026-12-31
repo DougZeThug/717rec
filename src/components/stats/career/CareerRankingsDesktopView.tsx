@@ -49,16 +49,25 @@ const HELD = (
   </span>
 );
 
-/** The seals of a team's titles and second places, or words while one of the titles is open. */
+/** In the place of the title seals while one of the titles is open. */
+const OpenTitles: React.FC<{ ranking: CareerRanking }> = ({ ranking }) => {
+  const titles = countText(ranking, 'championships', ranking.championships);
+  return titles === UNDER_REVIEW ? HELD : <>{titles} titles</>;
+};
+
+/** The seals of a team's titles and second places. */
 const Places: React.FC<{ ranking: CareerRanking }> = ({ ranking }) => {
   const { championships, runnerUps } = ranking;
-  const titles = countText(ranking, 'championships', championships);
-  if (titles === UNDER_REVIEW) return HELD;
-  if (isInReview(ranking, 'championships')) return <>{titles} titles</>;
-  if (championships + runnerUps === 0) return <span className="text-muted-foreground">-</span>;
+  const isTitleOpen = isInReview(ranking, 'championships');
+  if (!isTitleOpen && championships + runnerUps === 0) {
+    return <span className="text-muted-foreground">-</span>;
+  }
   return (
-    <span className="inline-flex items-center gap-1.5">
-      {championships > 0 && <PlacementCount placement="champion" count={championships} />}
+    <span className="inline-flex flex-wrap items-center justify-center gap-1.5">
+      {isTitleOpen && <OpenTitles ranking={ranking} />}
+      {!isTitleOpen && championships > 0 && (
+        <PlacementCount placement="champion" count={championships} />
+      )}
       {runnerUps > 0 && <PlacementCount placement="runner_up" count={runnerUps} />}
     </span>
   );

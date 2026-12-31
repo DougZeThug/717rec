@@ -101,11 +101,22 @@ describe('ComparisonStatRow', () => {
   });
 
   it('marks nobody ahead while one side is under review, and shows no number for it', () => {
-    setup({ isInReview1: true });
+    // The side that can be read has the higher number, so only the review keeps it unmarked.
+    setup({ isInReview2: true });
 
     expect(screen.getByText('Under review')).toBeInTheDocument();
-    expect(screen.queryByText(/62\.5/)).not.toBeInTheDocument();
-    const other = screen.getByText(/41\.0/);
-    expect(other.className).not.toContain('text-primary');
+    expect(screen.queryByText(/41\.0/)).not.toBeInTheDocument();
+    expect(screen.getByText(/62\.5/)).not.toHaveClass('text-primary-text');
+  });
+
+  it('gives a figure under review no rank, also when the ranks are of an older read', () => {
+    setup({
+      percentile1: ranked(3, 12, 80),
+      percentile2: ranked(9, 12, 25),
+      isInReview1: true,
+    });
+
+    expect(screen.queryByText('3rd')).not.toBeInTheDocument();
+    expect(screen.getByText('9th')).toBeInTheDocument();
   });
 });

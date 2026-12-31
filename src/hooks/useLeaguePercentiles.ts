@@ -72,6 +72,12 @@ export function useLeaguePercentiles(): LeaguePercentilesData {
     const championshipValues = measured
       .filter((r) => r.championships > 0)
       .map((r) => r.championships);
+    // A team whose only title is under review can be one of them or not, so nobody can say
+    // how many they are.
+    const isTitleGroupKnown = measured.every((r) => {
+      const { low, high } = rangeOf(r, 'championships');
+      return low > 0 || high === 0;
+    });
     // Playoffs have always been counted this way: a team with no playoff match
     // has no playoff rate to rank, so it is left out rather than counted as a 0.
     const playoffWinPctValues = measured
@@ -110,7 +116,7 @@ export function useLeaguePercentiles(): LeaguePercentilesData {
         sos: rankAmong(ranking, measured, 'careerSos', sosValues), // Higher SOS = tougher opponents
         sweepRate: rankAmong(ranking, measured, 'careerSweepRate', sweepRateValues),
         championships:
-          ranking.championships > 0
+          ranking.championships > 0 && isTitleGroupKnown
             ? {
                 ...rankAmong(ranking, measured, 'championships', championshipValues),
                 group: 'current teams with a title',

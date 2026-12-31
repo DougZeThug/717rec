@@ -411,7 +411,23 @@ describe('CareerRankingsMobileView', () => {
       const { container } = renderView({ rows: [{ ranking: open, place: null }] });
 
       expect(container).toHaveTextContent('2 or 3 titles');
-      expect(container.querySelector('[data-placement]')).toBeNull();
+      expect(container.querySelector('[data-placement="champion"]')).toBeNull();
+      // The second place is sure. Only the detailed card shows it.
+      expect(container.querySelectorAll('[data-placement="runner_up"]')).toHaveLength(
+        view === 'true' ? 1 : 0
+      );
+    });
+
+    it.each([['false'], ['true']])('says so with no sure title (detailed: %s)', (view) => {
+      localStorage.setItem('careerRankingsDetailedView', view);
+      const open = ranking({
+        championships: 0,
+        runnerUps: 0,
+        inReview: { championships: { low: 0, high: 1 } },
+      });
+      const { container } = renderView({ rows: [{ ranking: open, place: null }] });
+
+      expect(container).toHaveTextContent('Titles under review');
     });
   });
 });

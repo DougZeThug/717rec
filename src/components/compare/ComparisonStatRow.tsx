@@ -82,8 +82,9 @@ export const ComparisonStatRow: React.FC<ComparisonStatRowProps> = ({
         {/* PercentileFromResult, not PercentileBadge: it hides the badge for a
             team with nothing to measure. Called directly, the badge painted that
             team a red "0%" pill, which reads as worst in the league rather than
-            not measured. The team page has always gone through this component. */}
-        {showPercentiles && percentile1 && (
+            not measured. The team page has always gone through this component.
+            A figure under review has no rank: the ranks can be of an older read. */}
+        {showPercentiles && !isInReview1 && percentile1 && (
           <PercentileFromResult result={percentile1} size="xs" statName={label} />
         )}
       </div>
@@ -101,7 +102,7 @@ export const ComparisonStatRow: React.FC<ComparisonStatRowProps> = ({
           {value2}
           {suffix}
         </Value>
-        {showPercentiles && percentile2 && (
+        {showPercentiles && !isInReview2 && percentile2 && (
           <PercentileFromResult result={percentile2} size="xs" statName={label} />
         )}
       </div>

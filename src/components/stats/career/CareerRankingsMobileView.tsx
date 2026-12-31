@@ -199,10 +199,30 @@ const DetailedStatGrid: React.FC<{ ranking: CareerRanking; playoff: boolean; wid
   </div>
 );
 
-/** In the place of the seals while a corrected final leaves a title open. */
-const OpenTitles = ({ ranking }: { ranking: CareerRanking }) => {
+/** A title, or one that a corrected final leaves open. */
+const hasTitles = (ranking: CareerRanking) =>
+  ranking.championships > 0 || isInReview(ranking, 'championships');
+
+/** The seal of the titles, and words in its place while one of them is open. */
+const Titles: React.FC<{ ranking: CareerRanking; sealClassName?: string }> = ({
+  ranking,
+  sealClassName,
+}) => {
+  if (!isInReview(ranking, 'championships')) {
+    return (
+      <PlacementCount
+        placement="champion"
+        count={ranking.championships}
+        sealClassName={sealClassName}
+      />
+    );
+  }
   const text = countText(ranking, 'championships', ranking.championships);
-  return text === UNDER_REVIEW ? 'Titles under review' : `${text} titles`;
+  return (
+    <span className="text-xs text-muted-foreground">
+      {text === UNDER_REVIEW ? 'Titles under review' : `${text} titles`}
+    </span>
+  );
 };
 
 // Compact card - mirrors standings compact design
@@ -229,13 +249,9 @@ const CareerCompactCard: React.FC<{
         <CompactTeamLink ranking={ranking} row={row} />
 
         {/* Championship trophies; ranked by titles, the number on the right says it */}
-        {ranking.championships > 0 && sortField !== 'championships' && (
+        {hasTitles(ranking) && sortField !== 'championships' && (
           <div className="shrink-0 text-xs">
-            {isInReview(ranking, 'championships') ? (
-              <OpenTitles ranking={ranking} />
-            ) : (
-              <PlacementCount placement="champion" count={ranking.championships} />
-            )}
+            <Titles ranking={ranking} />
           </div>
         )}
 
@@ -261,6 +277,7 @@ const CareerDetailedCard: React.FC<{
   playoff: boolean;
   wide: boolean;
 }> = ({ ranking, place, row, playoff, wide }) => {
+  const hasPlaces = hasTitles(ranking) || ranking.runnerUps > 0;
   return (
     <EntityCard className="paper-panel ranking-card p-3" withGradient={false}>
       {/* Top row: Rank + championship trophies */}
@@ -270,30 +287,18 @@ const CareerDetailedCard: React.FC<{
             {place === null ? '–' : `#${place}`}
           </span>
         </div>
-        {isInReview(ranking, 'championships') && (
-          <div className="text-xs text-muted-foreground">
-            <OpenTitles ranking={ranking} />
-          </div>
-        )}
-        {!isInReview(ranking, 'championships') && ranking.championships > 0 && (
+        {hasPlaces && (
           <div className="flex items-center gap-1 text-sm">
-            <PlacementCount
-              placement="champion"
-              count={ranking.championships}
-              sealClassName="size-5"
-            />
+            {hasTitles(ranking) && <Titles ranking={ranking} sealClassName="size-5" />}
             {ranking.runnerUps > 0 && (
-              <PlacementCount placement="runner_up" count={ranking.runnerUps} className="ml-1" />
+              <PlacementCount
+                placement="runner_up"
+                count={ranking.runnerUps}
+                className={cn(hasTitles(ranking) && 'ml-1')}
+              />
             )}
           </div>
         )}
-        {!isInReview(ranking, 'championships') &&
-          ranking.championships === 0 &&
-          ranking.runnerUps > 0 && (
-            <div className="text-sm">
-              <PlacementCount placement="runner_up" count={ranking.runnerUps} />
-            </div>
-          )}
       </div>
 
       {/* Team row: logo + name + record */}

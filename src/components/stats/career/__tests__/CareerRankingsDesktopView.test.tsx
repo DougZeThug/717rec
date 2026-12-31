@@ -162,6 +162,7 @@ describe('CareerRankingsDesktopView', () => {
     const open = {
       ...ranking('t1', 'Rail Riders'),
       championships,
+      runnerUps: 2,
       inReview: { championships: { low: championships, high: championships + 1 } },
     };
     render(
@@ -175,5 +176,7 @@ describe('CareerRankingsDesktopView', () => {
     );
 
     expect(screen.getByText(text)).toBeInTheDocument();
+    // The second places are sure.
+    expect(screen.getByText('2 runner-up finishes')).toBeInTheDocument();
   });
 });
