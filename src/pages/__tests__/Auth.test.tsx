@@ -50,8 +50,12 @@ vi.mock('@/components/layout/PageLayout', () => ({
 }));
 
 vi.mock('@/components/auth/AuthContainer', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="auth-container">{children}</div>
+  // With its footer, so a second way to the other form would be seen here.
+  default: ({ children, footer }: { children: React.ReactNode; footer?: React.ReactNode }) => (
+    <div data-testid="auth-container">
+      {children}
+      {footer}
+    </div>
   ),
 }));
 
