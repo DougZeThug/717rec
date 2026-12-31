@@ -183,7 +183,7 @@ describe('useTeamTotalsComputed', () => {
 
   describe('after a corrected result', () => {
     const sure = { low: 0, high: 0 };
-    const check = (wins: number, records = { fall: '10 5 0 0 1 0' }) => ({
+    const check = (wins: number, records = { fall: '10 5 0 0 1 0 1' }) => ({
       wins: { low: wins, high: wins },
       losses: { low: -wins, high: -wins },
       gameWins: sure,
@@ -224,9 +224,12 @@ describe('useTeamTotalsComputed', () => {
     });
 
     it('leaves the answer of the league out when it is about older records', async () => {
-      const old = { teamId: 'team-1', check: check(-2, { fall: '11 4 0 0 1 0' }) };
-      expect(await winsShown(undefined, [old])).toBe(10);
-      expect(await winsShown(check(-1), [old])).toBe(9);
+      // Other wins, then the same wins with another place.
+      for (const fall of ['11 4 0 0 1 0 1', '10 5 0 0 1 0 2']) {
+        const old = { teamId: 'team-1', check: check(-2, { fall }) };
+        expect(await winsShown(undefined, [old])).toBe(10);
+        expect(await winsShown(check(-1), [old])).toBe(9);
+      }
     });
   });
 });
