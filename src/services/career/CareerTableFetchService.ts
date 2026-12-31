@@ -59,7 +59,7 @@ export const fetchCareerTableData = async (
           .range(from, to),
       'Failed to fetch bulk team divisions'
     ),
-    readSeasonStats(null),
+    readSeasonStats(),
     // All completed matches, no season filter (same rows as the full read),
     // without the opponent divisions only division records use.
     fetchAllPages(

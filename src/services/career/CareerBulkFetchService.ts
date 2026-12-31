@@ -317,18 +317,21 @@ const SEASON_STATS_COLUMNS = `
       `;
 
 /**
- * Every team_season_stats row of these teams, or of every team when `teamIds`
- * is null. One row per team and season, so (season_id, team_id) is a unique
- * order. The caller keeps only its own teams' rows (groupSeasonStats).
+ * Every team_season_stats row, of every team: the check of a season weighs its
+ * records against each other. One row per team and season, so (season_id,
+ * team_id) is a unique order. The caller keeps its own teams' rows (groupSeasonStats).
  */
-export function readSeasonStats(teamIds: string[] | null) {
-  return fetchAllPages((from, to) => {
-    const query = supabase.from('team_season_stats').select(SEASON_STATS_COLUMNS);
-    return (teamIds ? query.in('team_id', teamIds) : query)
-      .order('season_id', { ascending: true })
-      .order('team_id', { ascending: true })
-      .range(from, to);
-  }, 'Failed to fetch bulk team season stats');
+export function readSeasonStats() {
+  return fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('team_season_stats')
+        .select(SEASON_STATS_COLUMNS)
+        .order('season_id', { ascending: true })
+        .order('team_id', { ascending: true })
+        .range(from, to),
+    'Failed to fetch bulk team season stats'
+  );
 }
 
 /**
@@ -485,8 +488,8 @@ export const fetchAllTeamsCareerData = async (
   ] = await Promise.all([
     // All teams with division weights
     supabase.from('teams').select('id, divisions(division_weight)').in('id', teamIds),
-    // All team_season_stats of these teams
-    readSeasonStats(teamIds),
+    // All team_season_stats
+    readSeasonStats(),
     // All completed matches with team division info
     fetchAllPages(
       (from, to) =>

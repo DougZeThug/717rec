@@ -62,7 +62,9 @@ import { useCheckedCareerTable } from '@/hooks/career/useCheckedCareerTable';
 import { useTeamTotalsComputed } from '@/hooks/career/useTeamTotalsComputed';
 import { useRecordBook } from '@/hooks/history/useRecordBook';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
+import { computeAllTeamsTotals } from '@/services/career/computeAllTeamsTotals';
 import { clearDivisionWeightsCache } from '@/services/divisionWeightsCache';
+import type { Team } from '@/types';
 
 const TEAMS = ['Aces', 'Bulls', 'Chips', 'Dukes'] as const;
 const ACES = teamId('Aces');
@@ -280,6 +282,31 @@ describe('career figures after a late correction', () => {
     expect(league.Bulls).toMatchObject(bulls);
     expect(table).toEqual(league);
     expect(alone).toEqual(league);
+  });
+});
+
+describe('a career read of some teams only (the weekly recap)', () => {
+  it('holds back no more than the read of the whole league', async () => {
+    // The Aces beat the Bulls in Spring now, and one match of the Chips is not stored. The win
+    // that the Aces gained is the one that the Bulls lost, so it says nothing of the Chips.
+    build((league) => {
+      league.matches_archive = league.matches_archive.filter(({ id }) => id !== 's3');
+      const lost = league.matches_archive.find(({ id }) => id === 's2');
+      Object.assign(lost ?? {}, { winner_id: ACES, loser_id: BULLS });
+      Object.assign(lost ?? {}, { team1_game_wins: 1, team2_game_wins: 2 });
+      const records = { [ACES]: [1, 1], [BULLS]: [1, 0], [CHIPS]: [1, 1] };
+      for (const row of league.team_season_stats) {
+        if (row.season_id !== SPRING) continue;
+        [row.match_wins, row.match_losses] = records[row.team_id];
+      }
+    });
+    const teams = db.teams as Team[];
+    const all = await computeAllTeamsTotals(teams);
+    expect(all.get(CHIPS)?.in_review?.careerMatchWins).toBeUndefined();
+    const some = teams.filter(({ id }) => id !== BULLS);
+    for (const [id, totals] of await computeAllTeamsTotals(some)) {
+      expect(totals).toEqual(all.get(id));
+    }
   });
 });
 
