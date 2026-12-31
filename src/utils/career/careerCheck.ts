@@ -85,6 +85,7 @@ export const seasonRecords = (
         row.gameLosses,
         Number(row.champion),
         Number(row.runnerUp ?? false),
+        row.playoffRank ?? '-',
       ].join(' '),
     ])
   );
@@ -111,8 +112,16 @@ const addOldSeason = (check: CareerCheck, row: RecordSeasonStat, totals: Checked
     widen(check.gameWins, -Math.min(gameWins, moved * GAMES_TO_WIN), moved * GAMES_TO_WIN);
     widen(check.gameLosses, -Math.min(gameLosses, moved * GAMES_TO_WIN), moved * GAMES_TO_WIN);
   }
-  if (row.powerScore === null) return;
+  // Matches with a winner and no score: nobody rated them, and nobody will now.
+  if (row.powerScore === null && matchWins + matchLosses > 0) return;
   check.isScoreKnown = false;
+  if (row.powerScore === null) {
+    // A season of ties has no score, and a result that is decided now can give it one:
+    // anything from 0 to 100, for the matches that count then.
+    const most = 100 * (totals.mostWins + totals.mostLosses);
+    widen(check.seasonScores, -most, most);
+    return;
+  }
   const score = scoreRange(row, totals);
   const share = 100 * (matchWins + matchLosses);
   widen(

@@ -62,6 +62,7 @@ const recordsOf = (seasonStats: CareerData['seasonStats']): SeasonRecords =>
       seasonId: row.season_id ?? '',
       champion: row.champion === true,
       runnerUp: row.runner_up === true,
+      playoffRank: row.playoff_rank ?? null,
       matchWins: row.match_wins ?? 0,
       matchLosses: row.match_losses ?? 0,
       gameWins: row.game_wins ?? 0,

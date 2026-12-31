@@ -272,6 +272,41 @@ describe('careers checked against the results', () => {
     expect(bulls).toMatchObject({ careerMatchWins: 3, careerMatchLosses: 1 });
   });
 
+  it('does not use a check from before the stored place was put right', () => {
+    const withPlace = (playoffRank: number) =>
+      STATS.map((row) => (row.champion ? { ...row, playoffRank } : row));
+    const league = leagueOf({ stats: withPlace(1), final: ['final', 'aces', 'bulls', [0, 2]] });
+    expect(corrected(league).aces.inReview?.championships).toEqual({ low: 0, high: 1 });
+    expect(corrected(league, rowsOf(withPlace(2))).aces.inReview).toBeUndefined();
+  });
+
+  it('holds the Power Score when a season without one can have one now', () => {
+    // A season of one tie has no score. The tie is a win of the Aces now.
+    const tied = STATS.filter(({ seasonId }) => seasonId === 'fall').concat(
+      ['aces', 'chips'].map((team) => ({
+        ...stat(team, 'spring', [0, 0, 1, 1], 0),
+        powerScore: null,
+      }))
+    );
+    const { aces, chips } = corrected(
+      leagueOf({ stats: tied, spring: [['s1', 'aces', 'chips', [2, 0]]] })
+    );
+    for (const { inReview } of [aces, chips]) {
+      expect(inReview?.careerMatchWins).toBeDefined();
+      expect(inReview?.careerPowerScore?.low).toBeLessThan(60);
+      expect(inReview?.careerPowerScore?.high).toBeGreaterThan(60);
+    }
+  });
+
+  it('keeps the Power Score when the corrected season was never rated', () => {
+    const unrated = STATS.map((row) =>
+      row.seasonId === 'fall' ? { ...row, powerScore: null } : row
+    );
+    const { aces } = corrected(leagueOf({ stats: unrated, fall: change(FALL, 'f1', [0, 2]) }));
+    expect(aces).toMatchObject({ careerMatchWins: 3, careerPowerScore: 60 });
+    expect(aces.inReview).toBeUndefined();
+  });
+
   it('keeps the correction while the season that runs changes between the two reads', () => {
     const runs = (wins: number) => stat('aces', 'winter', [wins, 0, wins * 2, 0], 0.9);
     const league = leagueOf({ fall: change(FALL, 'f1', [0, 2]), stats: [...STATS, runs(1)] });
@@ -359,8 +394,9 @@ describe('one career, from the whole league or from the rows of the team', () =>
         spring,
         final: pick(2) === 0 ? ['final', 'aces', 'bulls', [1, 2]] : FINAL,
       });
-      const all = corrected(league);
-      for (const row of rowsOf()) {
+      const rows = rowsOf();
+      const all = corrected(league, rows);
+      for (const row of rows) {
         const [alone] = correctRankings([row], ownRows(league, row.teamId));
         const whole = all[row.teamId];
         if (whole !== row) changed += 1;
