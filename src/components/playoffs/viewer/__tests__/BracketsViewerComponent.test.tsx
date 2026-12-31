@@ -314,13 +314,16 @@ describe('BracketsViewerComponent', () => {
       const region = screen.getByRole('region', { name: /Playoff Bracket: Championship/i });
       resizeTo(region, 900, 390);
 
-      const line = region.previousElementSibling;
+      const hint = screen.getByText(/swipe to see later rounds/i);
+      expect(hint).not.toHaveClass('invisible');
 
       fireEvent.scroll(region);
 
-      expect(screen.queryByText(/swipe to see later rounds/i)).not.toBeInTheDocument();
-      // Its empty line stays, so the drawing does not jump under the finger.
-      expect(region.previousElementSibling).toBe(line);
+      // Out of sight with its words, so its lines stay and the drawing does not jump
+      // under the finger.
+      expect(hint).toHaveClass('invisible');
+      expect(region.previousElementSibling).toBe(hint);
+      expect(hint).toHaveTextContent(/swipe/i);
     });
 
     // Without a pointer, the arrow keys are the only way to reach the final.

@@ -2,6 +2,7 @@ import React, { useCallback, useRef, useState } from 'react';
 
 import { LoadingState } from '@/components/ui/loading-state';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
+import { cn } from '@/lib/utils';
 import { PlayoffBracket, PlayoffTeam } from '@/types/playoffTypes';
 import { bracketLog, errorLog, warnLog } from '@/utils/logger';
 
@@ -153,17 +154,20 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
       )}
       {/*
         Outside the scrolling box, so it stays put instead of sliding away with
-        round one. The line keeps its height after the first scroll, or the
-        drawing would jump under the finger. Hidden from screen readers: the
-        instruction is already in the region's name.
+        round one. The line keeps its height after the first scroll, also when
+        large text gives it two, or the drawing would jump under the finger.
+        Hidden from screen readers: the instruction is already in the region's
+        name.
       */}
       {isWider && (
-        <p aria-hidden="true" className="min-h-9 px-4 pt-3 text-sm font-semibold sm:px-6">
-          {!hasScrolled && (
-            <>
-              Swipe<span className="hidden md:inline"> or scroll</span> to see later rounds →
-            </>
+        <p
+          aria-hidden="true"
+          className={cn(
+            'min-h-9 px-4 pt-3 text-sm font-semibold sm:px-6',
+            hasScrolled && 'invisible'
           )}
+        >
+          Swipe<span className="hidden md:inline"> or scroll</span> to see later rounds →
         </p>
       )}
       <div

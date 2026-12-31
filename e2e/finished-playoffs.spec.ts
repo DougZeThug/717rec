@@ -114,7 +114,7 @@ for (const [name, viewport] of [
       const [line, box] = await Promise.all([hint.boundingBox(), drawing(page).boundingBox()]);
       expect((line?.y ?? 0) + (line?.height ?? 0)).toBeLessThanOrEqual((box?.y ?? 0) + 1);
       await drawing(page).evaluate((element) => element.scrollBy({ left: 200 }));
-      await expect(hint).toHaveCount(0);
+      await expect(hint).toBeHidden();
       expect((await drawing(page).boundingBox())?.y).toBeCloseTo(box?.y ?? 0, 0);
     });
 
@@ -162,6 +162,14 @@ for (const [name, viewport] of [
   });
 }
 
+/** After the page is there: a script that runs before it has no page to change yet. */
+const enlargeText = async (page: Page) => {
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await expect(page.locator('html')).toHaveCSS('font-size', '32px');
+};
+
 test.describe('the first screen of a finished bracket', () => {
   test('names the champion, the other team and the score on a small phone', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 568 });
@@ -177,17 +185,32 @@ test.describe('the first screen of a finished bracket', () => {
 
   test('keeps names whole with text at 200%', async ({ page }) => {
     await stub(page);
-    await page.addInitScript(() => {
-      document.documentElement.style.fontSize = '200%';
-    });
     for (const viewport of [PHONE, { width: 320, height: 568 }]) {
       await page.setViewportSize(viewport);
       await page.goto(BRACKET);
       await expect(headline(page)).toBeVisible();
+      await enlargeText(page);
       await page.evaluate(() => document.fonts.ready);
       const names = 'h3.paper-title, .paper-panel-head b, section li p.font-medium';
       expect(await cutWords(page, names)).toEqual([]);
     }
+  });
+
+  test('keeps the drawing still when a hint of two lines goes away', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await stub(page);
+    await page.goto(BRACKET);
+    await expect(headline(page)).toBeVisible();
+    await enlargeText(page);
+    await page.getByRole('button', { name: 'Full bracket' }).click();
+    const hint = page.getByText(/^Swipe.* to see later rounds/);
+    await expect(hint).toBeVisible();
+    // Taller than its smallest height (2.25rem): the words take more than one line.
+    const tall = (await hint.boundingBox())?.height ?? 0;
+    expect(tall).toBeGreaterThan(73);
+    await drawing(page).evaluate((element) => element.scrollBy({ left: 200 }));
+    await expect(hint).toBeHidden();
+    expect((await hint.boundingBox())?.height).toBe(tall);
   });
 
   for (const theme of ['light', 'dark']) {
