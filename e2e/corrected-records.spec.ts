@@ -62,6 +62,15 @@ const compareRow = (page: Page, label: string) =>
   main(page)
     .getByText(label, { exact: true })
     .locator('xpath=ancestor::*[contains(@class,"grid")][1]');
+/** One figure of a team in the career table, found by the name of its column. */
+const careerCell = async (page: Page, team: string, column: string) => {
+  const row = main(page).getByRole('row').filter({ hasText: team });
+  await expect(row).toBeVisible();
+  const columns = await main(page).getByRole('columnheader').allInnerTexts();
+  const index = columns.findIndex((name) => name.trim().toLowerCase() === column.toLowerCase());
+  expect(index, `the column ${column}`).toBeGreaterThan(-1);
+  return row.getByRole('cell').nth(index);
+};
 /** One figure under "Career & Achievements". The figures of last season stand above it. */
 const careerTile = (page: Page, label: string) =>
   page.locator('#career').getByText(label, { exact: true }).first().locator('xpath=..');
@@ -271,9 +280,7 @@ test('a career with an unknown record is out of every comparison', async ({ page
   await expect(compareRow(page, 'Match Record')).toContainText('6-2');
   await expect(main(page)).not.toContainText(OLD);
   await page.goto(CAREER_TABLE);
-  await expect(main(page).getByRole('row').filter({ hasText: 'Aces' })).toContainText(
-    'Under review'
-  );
+  await expect(await careerCell(page, 'Aces', 'Record')).toHaveText('Under review');
   await expect(main(page)).not.toContainText(OLD);
   await page.goto('/history#record-book');
   // The Aces have six or seven wins. The Bulls have six: nobody can say who leads.

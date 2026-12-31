@@ -253,7 +253,8 @@ const headToHead = (league: SmallLeague, us: string) =>
       losses: met.length - wins,
       game_wins: games(true),
       game_losses: games(false),
-      win_pct: wins / met.length,
+      // A percentage with one decimal, as the database view gives it: 75, not 0.75.
+      win_pct: Math.round((wins / met.length) * 1000) / 10,
       last_played_at: '2026-11-19T23:00:00+00:00',
     };
   });
