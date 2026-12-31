@@ -165,6 +165,8 @@ export interface PowerScoreHolder extends TeamRef {
 
 export interface LeagueRecord<Holder> {
   value: number;
+  /** The holder leads for certain and can have up to this many. Missing: it has `value`. */
+  mostValue?: number;
   holders: Holder[];
 }
 
@@ -277,20 +279,31 @@ const verifiedTitles = (
 ): Pick<RecordBook, 'titles' | 'isTitlesInReview'> => {
   const { stats, doubted } = verifiedStats(source, alsoDoubted);
   const titles = computeMostTitles(stats, seasons, teams);
-  const most = new Map<string, number>();
+  // The seasons that a team with an open one can have won, each once.
+  const seasonsOf = new Map<string, Set<string>>();
   for (const row of doubted) {
     for (const teamId of [row.teamId, findDeniedPlace(source, row)?.winnerId]) {
       if (!teamId) continue;
-      const known = stats.filter((stat) => stat.champion && stat.teamId === teamId).length;
-      most.set(teamId, (most.get(teamId) ?? known) + 1);
+      const sure = stats
+        .filter((stat) => stat.champion && stat.teamId === teamId)
+        .map(({ seasonId }) => seasonId);
+      // The winner of the final can be stored as a champion already.
+      if (sure.includes(row.seasonId)) continue;
+      const won = seasonsOf.get(teamId) ?? new Set(sure);
+      seasonsOf.set(teamId, won.add(row.seasonId));
     }
   }
   const leaders = titles?.holders.map((holder) => holder.teamId) ?? [];
-  const isTitlesInReview = [...most].some(
-    ([teamId, count]) =>
-      count >= (titles?.value ?? 0) && !(leaders.length === 1 && leaders[0] === teamId)
+  const isTitlesInReview = [...seasonsOf].some(
+    ([teamId, won]) =>
+      won.size >= (titles?.value ?? 0) && !(leaders.length === 1 && leaders[0] === teamId)
   );
-  return { titles: isTitlesInReview ? null : titles, isTitlesInReview };
+  if (!titles || isTitlesInReview) return { titles: null, isTitlesInReview };
+  const most = seasonsOf.get(leaders[0])?.size ?? 0;
+  return {
+    titles: most > titles.value ? { ...titles, mostValue: most } : titles,
+    isTitlesInReview,
+  };
 };
 
 // ── Most career match wins ──────────────────────────────────────────────────

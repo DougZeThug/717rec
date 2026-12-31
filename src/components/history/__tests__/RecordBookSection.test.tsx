@@ -525,6 +525,18 @@ describe('RecordBookSection', () => {
     expect(item).not.toHaveTextContent('Alpha');
   });
 
+  it.each([
+    [4, '3 or 4 titles'],
+    [5, '3 to 5 titles'],
+  ])('says how many titles the leader can have (up to %i)', async (mostValue, text) => {
+    const titles = { ...BOOK.titles, value: 3, mostValue };
+    mockUseRecordBook.mockReturnValue(state({ book: { ...BOOK, titles } }));
+    renderSection();
+    await openBook();
+
+    expect(recordItem('Most championships')).toHaveTextContent(text);
+  });
+
   it('names no champion while a title in doubt could make another team lead', async () => {
     mockUseRecordBook.mockReturnValue(
       state({ book: { ...BOOK, titles: null, isTitlesInReview: true } })

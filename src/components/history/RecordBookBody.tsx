@@ -6,6 +6,7 @@ import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { useRecordBook } from '@/hooks/history/useRecordBook';
 import { cn } from '@/lib/utils';
+import { rangeText } from '@/utils/career/careerReview';
 import { formatDatelineDay } from '@/utils/dateline';
 import type {
   CareerWinsHolder,
@@ -211,8 +212,10 @@ const TitlesRecord: React.FC<{
     const text = isInReview ? IN_REVIEW : 'No champion recorded yet.';
     return <EmptyRecord place="lead" title={title} text={text} />;
   }
+  const { value: low, mostValue: high } = record;
+  const value = high ? `${rangeText({ low, high })} titles` : count(low, 'title', 'titles');
   return (
-    <RecordEntry place="lead" title={title} value={count(record.value, 'title', 'titles')}>
+    <RecordEntry place="lead" title={title} value={value}>
       {record.holders.map((holder) => (
         <Holder
           key={holderKey(holder)}

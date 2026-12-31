@@ -219,8 +219,36 @@ describe('the headlines, with the last title denied', () => {
       seasonStats: [...old, ...source.seasonStats],
     };
     const { titles, isTitlesInReview } = buildRecordBook(longer);
-    expect(titles).toMatchObject({ value: 3, holders: [{ teamName: 'Harbor Hawks' }] });
+    // They lead in any case. The title in doubt can still be their fourth.
+    expect(titles).toMatchObject({
+      value: 3,
+      mostValue: 4,
+      holders: [{ teamName: 'Harbor Hawks' }],
+    });
     expect(isTitlesInReview).toBe(false);
+  });
+
+  it('gives the winner of the final no second title for a season it already has', () => {
+    // The Owls are stored as champions of Fall too, so the lost final adds nothing to them.
+    const source = book(RESET_LOST);
+    const crew = ['one', 'two'].map((id) => stat('crew', id, 'Competitive', [9, 1], true));
+    const { titles, isTitlesInReview } = buildRecordBook({
+      ...source,
+      seasons: [
+        season('one', 'Spring 2025', '2025-03-05'),
+        season('two', 'Fall 2025', '2025-09-04'),
+        ...source.seasons,
+      ],
+      seasonStats: [
+        ...crew,
+        ...source.seasonStats
+          .filter(({ seasonId }) => seasonId === 'fall')
+          .map((row) => (row.teamId === 'owls' ? { ...row, champion: true } : row)),
+      ],
+    });
+    expect(isTitlesInReview).toBe(false);
+    expect(titles).toMatchObject({ value: 2, holders: [{ teamName: 'Ridge Crew' }] });
+    expect(titles?.mostValue).toBeUndefined();
   });
 
   it('counts an older denied title for nobody, with the last one verified', () => {
